@@ -67,6 +67,18 @@ export type RemediationTriggerResult = components["schemas"]["RemediationTrigger
 export type IaCPlan = components["schemas"]["IaCPlan"];
 export type DRDrill = components["schemas"]["DRDrill"];
 export type GatewayMigrationCheck = components["schemas"]["GatewayMigrationCheck"];
+export type Incident = components["schemas"]["Incident"];
+export type SLODefinition = components["schemas"]["SLODefinition"];
+export type MQTopic = components["schemas"]["MQTopic"];
+export type MQReplayResult = components["schemas"]["MQReplayResult"];
+export type DBRestoreDrill = components["schemas"]["DBRestoreDrill"];
+export type DialectCapability = components["schemas"]["DialectCapability"];
+export type ExternalConfigSync = components["schemas"]["ExternalConfigSync"];
+export type GitOpsSyncState = components["schemas"]["GitOpsSyncState"];
+export type OSPatchBatch = components["schemas"]["OSPatchBatch"];
+export type RunnerQuotaPool = components["schemas"]["RunnerQuotaPool"];
+export type CredentialRotation = components["schemas"]["CredentialRotation"];
+export type AuditExportArchive = components["schemas"]["AuditExportArchive"];
 
 export class OpsDockApiError extends Error {
   readonly status: number;
@@ -543,6 +555,41 @@ export class OpsDockClient {
     return this.request<GatewayMigrationCheck>("/api/v1/p3/gateway/migration-check", {
       method: "POST",
       body: JSON.stringify({ sourceGateway, targetGateway, policies }),
+    });
+  }
+
+  // --- v0.7.0 Full Appendix A Ecosystem Completion ---
+  listIncidents() {
+    return this.request<{ items: Incident[] }>("/api/v1/ecosystem/incidents");
+  }
+  listSLOs() {
+    return this.request<{ items: SLODefinition[] }>("/api/v1/ecosystem/slos");
+  }
+  listMQTopics() {
+    return this.request<{ items: MQTopic[] }>("/api/v1/ecosystem/mq/topics");
+  }
+  listDialectCapabilities() {
+    return this.request<{ items: DialectCapability[] }>("/api/v1/ecosystem/db/dialects");
+  }
+  listExternalConfigs() {
+    return this.request<{ items: ExternalConfigSync[] }>("/api/v1/ecosystem/external-configs");
+  }
+  listGitOpsSyncStates() {
+    return this.request<{ items: GitOpsSyncState[] }>("/api/v1/ecosystem/gitops");
+  }
+  listOSPatchBatches() {
+    return this.request<{ items: OSPatchBatch[] }>("/api/v1/ecosystem/os-patches");
+  }
+  listRunnerQuotaPools() {
+    return this.request<{ items: RunnerQuotaPool[] }>("/api/v1/ecosystem/runner-quotas");
+  }
+  listCredentialRotations() {
+    return this.request<{ items: CredentialRotation[] }>("/api/v1/ecosystem/rotations");
+  }
+  exportAuditArchive(retentionDays = 90) {
+    return this.request<AuditExportArchive>("/api/v1/ecosystem/audit/export", {
+      method: "POST",
+      body: JSON.stringify({ retentionDays }),
     });
   }
 }

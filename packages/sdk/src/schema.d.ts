@@ -2889,6 +2889,384 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/ecosystem/incidents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 查询事件响应与复盘记录 (OBS-08) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description 事故列表 */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            items: components["schemas"]["Incident"][];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ecosystem/slos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 查询 SLO 可用性目标与错误预算 (OBS-09) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description SLO 列表 */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            items: components["schemas"]["SLODefinition"][];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ecosystem/mq/topics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 查询 Kafka/RabbitMQ 主题与死信积压 (DB-14) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description MQ 主题列表 */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            items: components["schemas"]["MQTopic"][];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ecosystem/db/dialects": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 查询多方言数据库能力矩阵 (DB-11) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description 方言能力矩阵 */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            items: components["schemas"]["DialectCapability"][];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ecosystem/external-configs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 查询外部配置中心同步与漂移状态 (TPL-08) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description 外部配置列表 */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            items: components["schemas"]["ExternalConfigSync"][];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ecosystem/gitops": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 查询 Argo CD / Flux GitOps 同步状态 (RUN-11) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description GitOps 状态列表 */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            items: components["schemas"]["GitOpsSyncState"][];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ecosystem/os-patches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 查询系统基线与补丁批次 (OPS-09) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description 补丁批次列表 */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            items: components["schemas"]["OSPatchBatch"][];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ecosystem/runner-quotas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 查询构建执行器项目配额隔离池 (CI-09) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description 执行器配额池列表 */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            items: components["schemas"]["RunnerQuotaPool"][];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ecosystem/rotations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 查询密钥与证书轮换记录 (IAM-08) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description 轮换记录列表 */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            items: components["schemas"]["CredentialRotation"][];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ecosystem/audit/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 执行带痕加密摘要审计日志导出 (IAM-12) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description 归档摘要 */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AuditExportArchive"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -3661,6 +4039,131 @@ export interface components {
             targetGateway: string;
             incompatiblePolicies: string[];
             compatible: boolean;
+        };
+        Incident: {
+            id: string;
+            workspaceId: string;
+            serviceId: string;
+            severity: string;
+            commander: string;
+            onCall: string;
+            linkedReleaseId?: string;
+            summary: string;
+            actionItems: string[];
+            status: string;
+            createdAt: string;
+        };
+        SLODefinition: {
+            id: string;
+            workspaceId: string;
+            serviceId: string;
+            targetAvailability: number;
+            budgetRemainingPct: number;
+            trafficState: string;
+            releaseRestricted: boolean;
+            updatedAt: string;
+        };
+        MQTopic: {
+            id: string;
+            workspaceId: string;
+            broker: string;
+            topic: string;
+            consumerGroup: string;
+            lag: number;
+            dlqCount: number;
+            updatedAt: string;
+        };
+        MQReplayResult: {
+            topicId: string;
+            impactedMessages: number;
+            offsetApproved: boolean;
+            idempotencyAck: boolean;
+            status: string;
+            message: string;
+        };
+        DBRestoreDrill: {
+            id: string;
+            workspaceId: string;
+            dataSourceId: string;
+            backupSuccess: boolean;
+            isolatedRestoreOk: boolean;
+            recoverySeconds: number;
+            prodSwitchApprovalId?: string;
+            executedAt: string;
+        };
+        DialectCapability: {
+            engine: string;
+            connect: boolean;
+            readQuery: boolean;
+            astParse: boolean;
+            audit: boolean;
+            dmlWrite: boolean;
+            restore: boolean;
+            unsupportedNote?: string;
+        };
+        ExternalConfigSync: {
+            id: string;
+            workspaceId: string;
+            provider: string;
+            configKey: string;
+            singleWriter: string;
+            expectedDigest: string;
+            actualDigest: string;
+            driftDetected: boolean;
+            status: string;
+            updatedAt: string;
+        };
+        GitOpsSyncState: {
+            id: string;
+            workspaceId: string;
+            tool: string;
+            application: string;
+            gitMerged: boolean;
+            workloadReady: boolean;
+            releaseStatus: string;
+            checkedAt: string;
+        };
+        OSPatchBatch: {
+            id: string;
+            workspaceId: string;
+            batchName: string;
+            baselineVersion: string;
+            targetNodes: string[];
+            failedNodes: string[];
+            incompleteNodes: string[];
+            status: string;
+            updatedAt: string;
+        };
+        RunnerQuotaPool: {
+            id: string;
+            workspaceId: string;
+            projectId: string;
+            labels: string[];
+            priority: number;
+            maxConcurrent: number;
+            activeJobs: number;
+            protectedPool: boolean;
+            updatedAt: string;
+        };
+        CredentialRotation: {
+            id: string;
+            workspaceId: string;
+            kind: string;
+            targetId: string;
+            newCredVerified: boolean;
+            oldCredRetired: boolean;
+            remainingTargets: string[];
+            status: string;
+            updatedAt: string;
+        };
+        AuditExportArchive: {
+            exportId: string;
+            workspaceId: string;
+            exportedBy: string;
+            retentionDays: number;
+            eventCount: number;
+            archiveSha256: string;
+            exportedAt: string;
         };
     };
     responses: never;

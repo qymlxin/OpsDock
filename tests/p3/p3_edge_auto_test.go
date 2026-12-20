@@ -222,7 +222,7 @@ func TestP3_DisabledPlugins_ZeroInstantiation(t *testing.T) {
 	}
 	t.Cleanup(func() { _ = app.Stop(ctx) })
 	for _, st := range app.Plugins.Statuses(ctx) {
-		if (st.ID == "edgeauto" || st.ID == "opsgov") && st.FactoryCalls != 0 {
+		if (st.ID == "edgeauto" || st.ID == "opsgov" || st.ID == "ecosystem") && st.FactoryCalls != 0 {
 			t.Fatalf("disabled plugin %s instantiated: factoryCalls=%d", st.ID, st.FactoryCalls)
 		}
 	}

@@ -53,6 +53,7 @@ test("Full P1 / P2 / P3 lazy module navigation & bilingual toggle E2E (zero runt
       ["nav-cloudops", "多云成本分摊"],
       ["nav-opsgov", "生命周期阻断"],
       ["nav-edgeauto", "边缘节点"],
+      ["nav-ecosystem", "SLO 错误预算"],
     ] as const) {
       await page.getByTestId(navId).click();
       await expect(page.getByText(expectedText).first()).toBeVisible({ timeout: 10_000 });
@@ -60,7 +61,7 @@ test("Full P1 / P2 / P3 lazy module navigation & bilingual toggle E2E (zero runt
 
     // Switch locale to English (en-US) and verify instant bilingual re-render
     await page.getByTestId("lang-toggle").click();
-    await expect(page.getByText("Edge & Offline Nodes").first()).toBeVisible();
+    await expect(page.getByText("SLO Error Budgets").first()).toBeVisible();
     await page.getByTestId("nav-cloudops").click();
     await expect(page.getByText("Multi-Cloud FinOps").first()).toBeVisible();
 

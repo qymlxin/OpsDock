@@ -932,6 +932,155 @@ components:
         targetGateway: { type: string }
         incompatiblePolicies: { type: array, items: { type: string } }
         compatible: { type: boolean }
+    Incident:
+      type: object
+      required: [id, workspaceId, serviceId, severity, commander, onCall, summary, actionItems, status, createdAt]
+      properties:
+        id: { type: string }
+        workspaceId: { type: string }
+        serviceId: { type: string }
+        severity: { type: string }
+        commander: { type: string }
+        onCall: { type: string }
+        linkedReleaseId: { type: string }
+        summary: { type: string }
+        actionItems: { type: array, items: { type: string } }
+        status: { type: string }
+        createdAt: { type: string }
+    SLODefinition:
+      type: object
+      required: [id, workspaceId, serviceId, targetAvailability, budgetRemainingPct, trafficState, releaseRestricted, updatedAt]
+      properties:
+        id: { type: string }
+        workspaceId: { type: string }
+        serviceId: { type: string }
+        targetAvailability: { type: number }
+        budgetRemainingPct: { type: number }
+        trafficState: { type: string }
+        releaseRestricted: { type: boolean }
+        updatedAt: { type: string }
+    MQTopic:
+      type: object
+      required: [id, workspaceId, broker, topic, consumerGroup, lag, dlqCount, updatedAt]
+      properties:
+        id: { type: string }
+        workspaceId: { type: string }
+        broker: { type: string }
+        topic: { type: string }
+        consumerGroup: { type: string }
+        lag: { type: integer }
+        dlqCount: { type: integer }
+        updatedAt: { type: string }
+    MQReplayResult:
+      type: object
+      required: [topicId, impactedMessages, offsetApproved, idempotencyAck, status, message]
+      properties:
+        topicId: { type: string }
+        impactedMessages: { type: integer }
+        offsetApproved: { type: boolean }
+        idempotencyAck: { type: boolean }
+        status: { type: string }
+        message: { type: string }
+    DBRestoreDrill:
+      type: object
+      required: [id, workspaceId, dataSourceId, backupSuccess, isolatedRestoreOk, recoverySeconds, executedAt]
+      properties:
+        id: { type: string }
+        workspaceId: { type: string }
+        dataSourceId: { type: string }
+        backupSuccess: { type: boolean }
+        isolatedRestoreOk: { type: boolean }
+        recoverySeconds: { type: integer }
+        prodSwitchApprovalId: { type: string }
+        executedAt: { type: string }
+    DialectCapability:
+      type: object
+      required: [engine, connect, readQuery, astParse, audit, dmlWrite, restore]
+      properties:
+        engine: { type: string }
+        connect: { type: boolean }
+        readQuery: { type: boolean }
+        astParse: { type: boolean }
+        audit: { type: boolean }
+        dmlWrite: { type: boolean }
+        restore: { type: boolean }
+        unsupportedNote: { type: string }
+    ExternalConfigSync:
+      type: object
+      required: [id, workspaceId, provider, configKey, singleWriter, expectedDigest, actualDigest, driftDetected, status, updatedAt]
+      properties:
+        id: { type: string }
+        workspaceId: { type: string }
+        provider: { type: string }
+        configKey: { type: string }
+        singleWriter: { type: string }
+        expectedDigest: { type: string }
+        actualDigest: { type: string }
+        driftDetected: { type: boolean }
+        status: { type: string }
+        updatedAt: { type: string }
+    GitOpsSyncState:
+      type: object
+      required: [id, workspaceId, tool, application, gitMerged, workloadReady, releaseStatus, checkedAt]
+      properties:
+        id: { type: string }
+        workspaceId: { type: string }
+        tool: { type: string }
+        application: { type: string }
+        gitMerged: { type: boolean }
+        workloadReady: { type: boolean }
+        releaseStatus: { type: string }
+        checkedAt: { type: string }
+    OSPatchBatch:
+      type: object
+      required: [id, workspaceId, batchName, baselineVersion, targetNodes, failedNodes, incompleteNodes, status, updatedAt]
+      properties:
+        id: { type: string }
+        workspaceId: { type: string }
+        batchName: { type: string }
+        baselineVersion: { type: string }
+        targetNodes: { type: array, items: { type: string } }
+        failedNodes: { type: array, items: { type: string } }
+        incompleteNodes: { type: array, items: { type: string } }
+        status: { type: string }
+        updatedAt: { type: string }
+    RunnerQuotaPool:
+      type: object
+      required: [id, workspaceId, projectId, labels, priority, maxConcurrent, activeJobs, protectedPool, updatedAt]
+      properties:
+        id: { type: string }
+        workspaceId: { type: string }
+        projectId: { type: string }
+        labels: { type: array, items: { type: string } }
+        priority: { type: integer }
+        maxConcurrent: { type: integer }
+        activeJobs: { type: integer }
+        protectedPool: { type: boolean }
+        updatedAt: { type: string }
+    CredentialRotation:
+      type: object
+      required: [id, workspaceId, kind, targetId, newCredVerified, oldCredRetired, remainingTargets, status, updatedAt]
+      properties:
+        id: { type: string }
+        workspaceId: { type: string }
+        kind: { type: string }
+        targetId: { type: string }
+        newCredVerified: { type: boolean }
+        oldCredRetired: { type: boolean }
+        remainingTargets: { type: array, items: { type: string } }
+        status: { type: string }
+        updatedAt: { type: string }
+    AuditExportArchive:
+      type: object
+      required: [exportId, workspaceId, exportedBy, retentionDays, eventCount, archiveSha256, exportedAt]
+      properties:
+        exportId: { type: string }
+        workspaceId: { type: string }
+        exportedBy: { type: string }
+        retentionDays: { type: integer }
+        eventCount: { type: integer }
+        archiveSha256: { type: string }
+        exportedAt: { type: string }
 paths:
   /health/ready:
     get:
@@ -2057,3 +2206,139 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/GatewayMigrationCheck' }
+  /api/v1/ecosystem/incidents:
+    get:
+      security: [{ bearerAuth: [] }]
+      summary: 查询事件响应与复盘记录 (OBS-08)
+      responses:
+        "200":
+          description: 事故列表
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/Incident' } }
+  /api/v1/ecosystem/slos:
+    get:
+      security: [{ bearerAuth: [] }]
+      summary: 查询 SLO 可用性目标与错误预算 (OBS-09)
+      responses:
+        "200":
+          description: SLO 列表
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/SLODefinition' } }
+  /api/v1/ecosystem/mq/topics:
+    get:
+      security: [{ bearerAuth: [] }]
+      summary: 查询 Kafka/RabbitMQ 主题与死信积压 (DB-14)
+      responses:
+        "200":
+          description: MQ 主题列表
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/MQTopic' } }
+  /api/v1/ecosystem/db/dialects:
+    get:
+      security: [{ bearerAuth: [] }]
+      summary: 查询多方言数据库能力矩阵 (DB-11)
+      responses:
+        "200":
+          description: 方言能力矩阵
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/DialectCapability' } }
+  /api/v1/ecosystem/external-configs:
+    get:
+      security: [{ bearerAuth: [] }]
+      summary: 查询外部配置中心同步与漂移状态 (TPL-08)
+      responses:
+        "200":
+          description: 外部配置列表
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/ExternalConfigSync' } }
+  /api/v1/ecosystem/gitops:
+    get:
+      security: [{ bearerAuth: [] }]
+      summary: 查询 Argo CD / Flux GitOps 同步状态 (RUN-11)
+      responses:
+        "200":
+          description: GitOps 状态列表
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/GitOpsSyncState' } }
+  /api/v1/ecosystem/os-patches:
+    get:
+      security: [{ bearerAuth: [] }]
+      summary: 查询系统基线与补丁批次 (OPS-09)
+      responses:
+        "200":
+          description: 补丁批次列表
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/OSPatchBatch' } }
+  /api/v1/ecosystem/runner-quotas:
+    get:
+      security: [{ bearerAuth: [] }]
+      summary: 查询构建执行器项目配额隔离池 (CI-09)
+      responses:
+        "200":
+          description: 执行器配额池列表
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/RunnerQuotaPool' } }
+  /api/v1/ecosystem/rotations:
+    get:
+      security: [{ bearerAuth: [] }]
+      summary: 查询密钥与证书轮换记录 (IAM-08)
+      responses:
+        "200":
+          description: 轮换记录列表
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/CredentialRotation' } }
+  /api/v1/ecosystem/audit/export:
+    post:
+      security: [{ bearerAuth: [] }]
+      summary: 执行带痕加密摘要审计日志导出 (IAM-12)
+      responses:
+        "200":
+          description: 归档摘要
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AuditExportArchive' }
