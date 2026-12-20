@@ -10,9 +10,10 @@
 3. **双语国际化规范**：
    - **系统功能界面（Web / Desktop / Mobile）** 支持中英双语（`zh-CN` / `en-US`），**默认中文（`zh-CN`）**。
    - **README 与所有项目文档** 默认英文（`*.md`），并同步维护简体中文配套文档（`*.zh-CN.md`）。
-3. **架构红线**：
+4. **架构红线**：
    - 严禁破坏 `tests/arch/boundary_test.go`（`internal/kernel` 零业务/驱动依赖、`internal/modules` 零 `database/sql`/`chi`/`k8s.io/`、`plugins/` 零 `func init()`）。
    - 严禁修改或删除 `docs/opsdock-handoff/`。
-4. **提交流程**：
-   - 按功能模块清晰拆分为独立 Git 提交。
-   - 提交前执行 `./scripts/check-codegen.sh` 验证 sqlc、OpenAPI SDK、Go、前端与桌面壳全量通过。
+5. **小功能提交与大版本可用打包规范**：
+   - 按小功能模块清晰拆分为可独立编译的 Git 提交（`docs(design)`、`feat(<module>)`、`test(<scope>)`、`ci(<scope>)`、`docs(<scope>)`），保证变更链路清晰可追溯。
+   - 推送前执行 `./scripts/check-codegen.sh`（及对应真实容器/E2E 验证）确保 sqlc、OpenAPI SDK、Go、前端与桌面壳全量通过。
+   - 每完成一个可用大版本里程碑，及时打语义化标签（`vX.Y.Z`）触发 GitHub Actions 全平台打包发布，并确认 CI 与 Release 全绿。

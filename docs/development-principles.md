@@ -37,7 +37,8 @@ Required workflow (see [`ADR-0002`](decisions/0002-ui-prototype-first.md)):
 - **Zero Plaintext Secrets & Zero Auto-Replay**: DSNs and external tokens only accept `env:` or `file:` references; logs and audit entries are scrubbed; non-idempotent `RESULT_UNKNOWN` operations never auto-replay.
 - **Server-Side Authority**: Frontend capability gating hides unavailable controls, while the Go server enforces Casbin policies, workspace/target scope, and approval digest binding on every request.
 
-## 5. Feature-Scoped Git Commit Convention
+## 5. Small Feature-Scoped Commits & Milestone Release Packaging
 
-- Split commits cleanly by feature or milestone (`feat(<scope>): ...`, `fix(<scope>): ...`, `docs(<scope>): ...`, `ci(<scope>): ...`).
+- Split every change into small, self-contained, buildable Git commits (`docs(design): ...`, `feat(<scope>): ...`, `fix(<scope>): ...`, `test(<scope>): ...`, `ci(<scope>): ...`, `docs(<scope>): ...`) so the evolution chain remains clean and auditable.
+- After completing each usable milestone version, run full self-verification (`./scripts/check-codegen.sh`, Playwright E2E, and Docker integration tests where applicable), push `main`, cut a SemVer tag (`vX.Y.Z`), and confirm both GitHub Actions CI and full-platform Release packaging complete green.
 - Never modify or delete the read-only handoff baseline under `docs/opsdock-handoff/`.

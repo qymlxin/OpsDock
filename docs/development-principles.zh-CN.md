@@ -37,8 +37,9 @@
 - **零明文凭据与零自动重放**：数据源 DSN 与外部密钥仅接受 `env:` / `file:` 引用，日志与审计自动脱敏；非幂等操作出现 `RESULT_UNKNOWN` 严禁自动重放。
 - **最终权限在服务端**：前端能力门控用于隐藏不可用入口，最终授权与审批摘要校验始终由 Go 服务端实时复核。
 
-## 四、按功能粒度提交的 Git 规范
+## 四、小功能提交与大版本可用打包规范
 
-- 必须按清晰的功能模块或里程碑拆分提交（Conventional Commits：`feat(<scope>): ...`、`fix(<scope>): ...`、`docs(<scope>): ...`、`test(<scope>): ...`），禁止将多个不相关的大模块混入单个模糊提交。
+- 必须按清晰的小功能模块拆分可独立编译的 Git 提交（Conventional Commits：`docs(design): ...`、`feat(<scope>): ...`、`fix(<scope>): ...`、`test(<scope>): ...`、`ci(<scope>): ...`、`docs(<scope>): ...`），禁止将多个不相关的大模块混入单个模糊提交。
 - 每次提交前须运行对应测试与边界检查，确保仓库历史可追溯、可独立回退。
+- 每完成一个可用大版本里程碑，须完成全量自验（`./scripts/check-codegen.sh`、Playwright E2E 及适用时的真实容器集成测试），随后推送并打语义化标签（`vX.Y.Z`）触发 GitHub Actions 全平台打包发布，确认 CI 与 Release 全绿。
 - `docs/opsdock-handoff/` 原始交接规范为只读基线，任何时候不得篡改或删除。
