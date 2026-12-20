@@ -1,0 +1,6 @@
+apiVersion: v2
+name: opsdock
+description: OpsDock unified plugin-driven operations and release control plane (multi-replica api/scheduler/worker)
+type: application
+version: 0.6.0
+appVersion: "v0.6.0"

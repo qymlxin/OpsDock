@@ -1,0 +1,66 @@
+name: opsdock-prod
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: opsdock
+      POSTGRES_PASSWORD: ${OPSDOCK_PG_PASSWORD:?Set OPSDOCK_PG_PASSWORD}
+      POSTGRES_DB: opsdock
+    volumes:
+      - opsdock_pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U opsdock -d opsdock"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  opsdock-migrate:
+    image: ${OPSDOCK_IMAGE:-ghcr.io/qymlxin/opsdock:latest}
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      OPSDOCK_DATABASE_URL: postgres://opsdock:${OPSDOCK_PG_PASSWORD}@postgres:5432/opsdock?sslmode=disable
+    command: ["migrate", "--config", "/app/configs/server.yaml"]
+    restart: "no"
+
+  opsdock-api:
+    image: ${OPSDOCK_IMAGE:-ghcr.io/qymlxin/opsdock:latest}
+    restart: unless-stopped
+    depends_on:
+      opsdock-migrate:
+        condition: service_completed_successfully
+    environment:
+      OPSDOCK_DATABASE_URL: postgres://opsdock:${OPSDOCK_PG_PASSWORD}@postgres:5432/opsdock?sslmode=disable
+      OPSDOCK_HTTP_STATIC_DIR: /app/web
+    ports:
+      - "8080:8080"
+    command: ["start", "--config", "/app/configs/server.yaml", "--roles", "api", "--listen", "0.0.0.0:8080"]
+
+  opsdock-scheduler:
+    image: ${OPSDOCK_IMAGE:-ghcr.io/qymlxin/opsdock:latest}
+    restart: unless-stopped
+    depends_on:
+      opsdock-migrate:
+        condition: service_completed_successfully
+    environment:
+      OPSDOCK_DATABASE_URL: postgres://opsdock:${OPSDOCK_PG_PASSWORD}@postgres:5432/opsdock?sslmode=disable
+    command: ["start", "--config", "/app/configs/server.yaml", "--roles", "scheduler", "--listen", "0.0.0.0:8081"]
+
+  opsdock-worker:
+    image: ${OPSDOCK_IMAGE:-ghcr.io/qymlxin/opsdock:latest}
+    restart: unless-stopped
+    depends_on:
+      opsdock-migrate:
+        condition: service_completed_successfully
+    environment:
+      OPSDOCK_DATABASE_URL: postgres://opsdock:${OPSDOCK_PG_PASSWORD}@postgres:5432/opsdock?sslmode=disable
+    command: ["start", "--config", "/app/configs/server.yaml", "--roles", "worker", "--listen", "0.0.0.0:8082"]
+
+volumes:
+  opsdock_pg_data:

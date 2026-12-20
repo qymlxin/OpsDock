@@ -1,0 +1,14 @@
+.git
+.github
+.opsdock-data
+bin
+dist
+node_modules
+**/node_modules
+apps/desktop/src-tauri/target
+apps/desktop/src-tauri/binaries
+apps/mobile/.expo
+deploy/test-stack/.runtime
+docs/evidence
+docs/design/prototypes/previews
+*.log
