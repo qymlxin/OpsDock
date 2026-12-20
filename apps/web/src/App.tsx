@@ -21,6 +21,7 @@ const LazyP1Panels = React.lazy(() => import("./LazyP1Panels"));
 const LazyGovernancePanels = React.lazy(() => import("./LazyGovernancePanels"));
 const LazyP2InsightsPanel = React.lazy(() => import("./LazyP2InsightsPanel"));
 const LazyCloudOpsPanel = React.lazy(() => import("./LazyCloudOpsPanel"));
+const LazyOpsGovPanel = React.lazy(() => import("./LazyOpsGovPanel"));
 
 const serviceFormSchema = z.object({
   id: z.string().min(1, "服务 ID 不能为空"),
@@ -70,7 +71,8 @@ type Tab =
   | "ci"
   | "governance"
   | "insights"
-  | "cloudops";
+  | "cloudops"
+  | "opsgov";
 
 export function App() {
   const store = useConnectionStore();
@@ -298,6 +300,7 @@ export function App() {
     { id: "governance", label: t(store.locale, "nav.governance"), icon: <Server size={14} />, visible: hasFeature(caps, "governance.center") },
     { id: "insights", label: t(store.locale, "nav.insights"), icon: <Workflow size={14} />, visible: hasFeature(caps, "insights.center") },
     { id: "cloudops", label: t(store.locale, "nav.cloudops"), icon: <Globe size={14} />, visible: hasFeature(caps, "cloudops.center") },
+    { id: "opsgov", label: t(store.locale, "nav.opsgov"), icon: <Server size={14} />, visible: hasFeature(caps, "opsgov.center") },
     { id: "audit", label: t(store.locale, "nav.audit"), icon: <History size={14} />, visible: hasAction(caps, "audit.read") },
     { id: "plugins", label: t(store.locale, "nav.plugins"), icon: <PlugZap size={14} />, visible: hasAction(caps, "admin.plugins.read") },
   ] as Array<{ id: Tab; label: string; icon: React.ReactNode; visible: boolean }>).filter((n) => n.visible);
@@ -846,6 +849,11 @@ export function App() {
           {tab === "cloudops" && (
             <React.Suspense fallback={<div className="od-card">{t(store.locale, "p1.loading")}</div>}>
               <LazyCloudOpsPanel client={client} locale={store.locale} />
+            </React.Suspense>
+          )}
+          {tab === "opsgov" && (
+            <React.Suspense fallback={<div className="od-card">{t(store.locale, "p1.loading")}</div>}>
+              <LazyOpsGovPanel client={client} locale={store.locale} />
             </React.Suspense>
           )}
         </main>

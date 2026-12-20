@@ -2171,6 +2171,422 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/opsgov/lifecycles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 查询服务生命周期清单 (CAT-07) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description 生命周期列表 */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            items: components["schemas"]["ServiceLifecycle"][];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** 保存服务生命周期元数据 (CAT-07) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description 保存成功 */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ServiceLifecycle"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/opsgov/lifecycles/{serviceId}/decommission": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 发起服务下线前流量与依赖检查 (CAT-07) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    serviceId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description 下线成功 */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ServiceLifecycle"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/opsgov/ephemeral-envs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 查询临时 PR 环境清单 (CAT-08) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description 临时环境列表 */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            items: components["schemas"]["EphemeralEnv"][];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** 创建分支/PR 临时环境 (CAT-08) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description 创建成功 */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["EphemeralEnv"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/opsgov/scheduled-jobs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 查询受控定时任务 (OPS-07) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description 定时任务列表 */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            items: components["schemas"]["ScheduledJob"][];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/opsgov/file-distributions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 查询受控文件分发记录 (OPS-08) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description 分发记录列表 */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            items: components["schemas"]["FileDistribution"][];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/opsgov/db-diagnostics/{dataSourceId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 查询数据库实时运行会话诊断 (DB-09) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    dataSourceId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description 诊断报告 */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DBDiagnosticReport"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/opsgov/api-contracts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 查询 API 契约与破坏性变更记录 (GW-06) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description 契约列表 */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            items: components["schemas"]["APIContract"][];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/opsgov/third-party-apis": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 查询第三方外部 API 依赖清单 (GW-08) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description 第三方 API 列表 */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            items: components["schemas"]["ThirdPartyAPI"][];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/opsgov/helm/diff": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 渲染 Helm 快照摘要与不可逆钩子校验 (RUN-09) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Helm 快照差异 */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["HelmDiffResult"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/opsgov/k8s/node-maintenance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 校验 K8s 节点维护 PDB 与可用性影响 (RUN-12) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description 节点维护评估结果 */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["NodeMaintenanceCheck"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2764,6 +3180,104 @@ export interface components {
             newlyAllowed: string[];
             unchanged: string[];
             mutated: boolean;
+        };
+        ServiceLifecycle: {
+            id: string;
+            workspaceId: string;
+            serviceId: string;
+            purpose: string;
+            costCenter: string;
+            retentionDays: number;
+            status: string;
+            updatedAt: string;
+        };
+        EphemeralEnv: {
+            id: string;
+            workspaceId: string;
+            branch: string;
+            prNumber: number;
+            namespace: string;
+            domain: string;
+            status: string;
+            createdAt: string;
+            reclaimedAt?: string;
+        };
+        ScheduledJob: {
+            id: string;
+            workspaceId: string;
+            name: string;
+            cronExpr: string;
+            timezone: string;
+            templateId: string;
+            dangerous: boolean;
+            missedPolicy: string;
+            status: string;
+            updatedAt: string;
+        };
+        FileDistribution: {
+            id: string;
+            workspaceId: string;
+            targetHost: string;
+            destPath: string;
+            sha256: string;
+            backupPath: string;
+            status: string;
+            verified: boolean;
+            createdAt: string;
+        };
+        APIContract: {
+            id: string;
+            workspaceId: string;
+            serviceId: string;
+            version: string;
+            requiredFields: string[];
+            consumers: string[];
+            breakingChanges: string[];
+            createdAt: string;
+        };
+        ThirdPartyAPI: {
+            id: string;
+            workspaceId: string;
+            serviceId: string;
+            vendor: string;
+            credRef: string;
+            dailyQuota: number;
+            usedQuota: number;
+            keyExpiresAt: string;
+            status: string;
+            updatedAt: string;
+        };
+        DBDiagnosticSession: {
+            sessionId: string;
+            user: string;
+            state: string;
+            durationSec: number;
+            querySample: string;
+        };
+        DBDiagnosticReport: {
+            dataSourceId: string;
+            engine: string;
+            sessions: components["schemas"]["DBDiagnosticSession"][];
+            checkedAt: string;
+        };
+        DBSessionKillResult: {
+            dataSourceId: string;
+            sessionId: string;
+            terminated: boolean;
+            message: string;
+        };
+        HelmDiffResult: {
+            chart: string;
+            version: string;
+            digest: string;
+            irreversibleHooks: string[];
+            changedResources: string[];
+        };
+        NodeMaintenanceCheck: {
+            nodeName: string;
+            safeToDrain: boolean;
+            impactedServices: string[];
+            reason: string;
         };
     };
     responses: never;

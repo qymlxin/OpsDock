@@ -49,6 +49,16 @@ export type APIConsumer = components["schemas"]["APIConsumer"];
 export type CreateAPIConsumerResult = components["schemas"]["CreateAPIConsumerResult"];
 export type Runbook = components["schemas"]["Runbook"];
 export type PolicySimulationResult = components["schemas"]["PolicySimulationResult"];
+export type ServiceLifecycle = components["schemas"]["ServiceLifecycle"];
+export type EphemeralEnv = components["schemas"]["EphemeralEnv"];
+export type ScheduledJob = components["schemas"]["ScheduledJob"];
+export type FileDistribution = components["schemas"]["FileDistribution"];
+export type APIContract = components["schemas"]["APIContract"];
+export type ThirdPartyAPI = components["schemas"]["ThirdPartyAPI"];
+export type DBDiagnosticReport = components["schemas"]["DBDiagnosticReport"];
+export type DBSessionKillResult = components["schemas"]["DBSessionKillResult"];
+export type HelmDiffResult = components["schemas"]["HelmDiffResult"];
+export type NodeMaintenanceCheck = components["schemas"]["NodeMaintenanceCheck"];
 
 export class OpsDockApiError extends Error {
   readonly status: number;
@@ -458,6 +468,44 @@ export class OpsDockClient {
     return this.request<PolicySimulationResult>("/api/v1/policies/simulate", {
       method: "POST",
       body: JSON.stringify(body),
+    });
+  }
+
+  // --- v0.4.0 P2-OpsGov Extended Operations & Governance ---
+  listServiceLifecycles() {
+    return this.request<{ items: ServiceLifecycle[] }>("/api/v1/opsgov/lifecycles");
+  }
+  decommissionService(serviceId: string) {
+    return this.request<ServiceLifecycle>(`/api/v1/opsgov/lifecycles/${encodeURIComponent(serviceId)}/decommission`, { method: "POST" });
+  }
+  listEphemeralEnvs() {
+    return this.request<{ items: EphemeralEnv[] }>("/api/v1/opsgov/ephemeral-envs");
+  }
+  createEphemeralEnv(body: { branch: string; prNumber: number }) {
+    return this.request<EphemeralEnv>("/api/v1/opsgov/ephemeral-envs", { method: "POST", body: JSON.stringify(body) });
+  }
+  reclaimEphemeralEnv(id: string) {
+    return this.request<{ status: string }>(`/api/v1/opsgov/ephemeral-envs/${encodeURIComponent(id)}/reclaim`, { method: "POST" });
+  }
+  listScheduledJobs() {
+    return this.request<{ items: ScheduledJob[] }>("/api/v1/opsgov/scheduled-jobs");
+  }
+  listFileDistributions() {
+    return this.request<{ items: FileDistribution[] }>("/api/v1/opsgov/file-distributions");
+  }
+  inspectDBSessions(dataSourceId: string) {
+    return this.request<DBDiagnosticReport>(`/api/v1/opsgov/db-diagnostics/${encodeURIComponent(dataSourceId)}`);
+  }
+  listAPIContracts() {
+    return this.request<{ items: APIContract[] }>("/api/v1/opsgov/api-contracts");
+  }
+  listThirdPartyAPIs() {
+    return this.request<{ items: ThirdPartyAPI[] }>("/api/v1/opsgov/third-party-apis");
+  }
+  checkNodeMaintenance(nodeName: string, workloads: Array<{ serviceId: string; replicas: number; minAvailable: number }>) {
+    return this.request<NodeMaintenanceCheck>("/api/v1/opsgov/k8s/node-maintenance", {
+      method: "POST",
+      body: JSON.stringify({ nodeName, workloads }),
     });
   }
 }

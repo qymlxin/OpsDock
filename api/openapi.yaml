@@ -715,6 +715,126 @@ components:
         newlyAllowed: { type: array, items: { type: string } }
         unchanged: { type: array, items: { type: string } }
         mutated: { type: boolean }
+    ServiceLifecycle:
+      type: object
+      required: [id, workspaceId, serviceId, purpose, costCenter, retentionDays, status, updatedAt]
+      properties:
+        id: { type: string }
+        workspaceId: { type: string }
+        serviceId: { type: string }
+        purpose: { type: string }
+        costCenter: { type: string }
+        retentionDays: { type: integer }
+        status: { type: string }
+        updatedAt: { type: string }
+    EphemeralEnv:
+      type: object
+      required: [id, workspaceId, branch, prNumber, namespace, domain, status, createdAt]
+      properties:
+        id: { type: string }
+        workspaceId: { type: string }
+        branch: { type: string }
+        prNumber: { type: integer }
+        namespace: { type: string }
+        domain: { type: string }
+        status: { type: string }
+        createdAt: { type: string }
+        reclaimedAt: { type: string }
+    ScheduledJob:
+      type: object
+      required: [id, workspaceId, name, cronExpr, timezone, templateId, dangerous, missedPolicy, status, updatedAt]
+      properties:
+        id: { type: string }
+        workspaceId: { type: string }
+        name: { type: string }
+        cronExpr: { type: string }
+        timezone: { type: string }
+        templateId: { type: string }
+        dangerous: { type: boolean }
+        missedPolicy: { type: string }
+        status: { type: string }
+        updatedAt: { type: string }
+    FileDistribution:
+      type: object
+      required: [id, workspaceId, targetHost, destPath, sha256, backupPath, status, verified, createdAt]
+      properties:
+        id: { type: string }
+        workspaceId: { type: string }
+        targetHost: { type: string }
+        destPath: { type: string }
+        sha256: { type: string }
+        backupPath: { type: string }
+        status: { type: string }
+        verified: { type: boolean }
+        createdAt: { type: string }
+    APIContract:
+      type: object
+      required: [id, workspaceId, serviceId, version, requiredFields, consumers, breakingChanges, createdAt]
+      properties:
+        id: { type: string }
+        workspaceId: { type: string }
+        serviceId: { type: string }
+        version: { type: string }
+        requiredFields: { type: array, items: { type: string } }
+        consumers: { type: array, items: { type: string } }
+        breakingChanges: { type: array, items: { type: string } }
+        createdAt: { type: string }
+    ThirdPartyAPI:
+      type: object
+      required: [id, workspaceId, serviceId, vendor, credRef, dailyQuota, usedQuota, keyExpiresAt, status, updatedAt]
+      properties:
+        id: { type: string }
+        workspaceId: { type: string }
+        serviceId: { type: string }
+        vendor: { type: string }
+        credRef: { type: string }
+        dailyQuota: { type: integer }
+        usedQuota: { type: integer }
+        keyExpiresAt: { type: string }
+        status: { type: string }
+        updatedAt: { type: string }
+    DBDiagnosticSession:
+      type: object
+      required: [sessionId, user, state, durationSec, querySample]
+      properties:
+        sessionId: { type: string }
+        user: { type: string }
+        state: { type: string }
+        durationSec: { type: number }
+        querySample: { type: string }
+    DBDiagnosticReport:
+      type: object
+      required: [dataSourceId, engine, sessions, checkedAt]
+      properties:
+        dataSourceId: { type: string }
+        engine: { type: string }
+        sessions: { type: array, items: { $ref: '#/components/schemas/DBDiagnosticSession' } }
+        checkedAt: { type: string }
+    DBSessionKillResult:
+      type: object
+      required: [dataSourceId, sessionId, terminated, message]
+      properties:
+        dataSourceId: { type: string }
+        sessionId: { type: string }
+        terminated: { type: boolean }
+        message: { type: string }
+    HelmDiffResult:
+      type: object
+      required: [chart, version, digest, irreversibleHooks, changedResources]
+      properties:
+        chart: { type: string }
+        version: { type: string }
+        digest: { type: string }
+        irreversibleHooks: { type: array, items: { type: string } }
+        changedResources: { type: array, items: { type: string } }
+    NodeMaintenanceCheck:
+      type: object
+      required: [nodeName, safeToDrain, impactedServices, reason]
+      properties:
+        nodeName: { type: string }
+        safeToDrain: { type: boolean }
+        impactedServices: { type: array, items: { type: string } }
+        reason: { type: string }
 paths:
   /health/ready:
     get:
@@ -1578,3 +1698,155 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/PolicySimulationResult' }
+  /api/v1/opsgov/lifecycles:
+    get:
+      security: [{ bearerAuth: [] }]
+      summary: 查询服务生命周期清单 (CAT-07)
+      responses:
+        "200":
+          description: 生命周期列表
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/ServiceLifecycle' } }
+    post:
+      security: [{ bearerAuth: [] }]
+      summary: 保存服务生命周期元数据 (CAT-07)
+      responses:
+        "201":
+          description: 保存成功
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ServiceLifecycle' }
+  /api/v1/opsgov/lifecycles/{serviceId}/decommission:
+    post:
+      security: [{ bearerAuth: [] }]
+      summary: 发起服务下线前流量与依赖检查 (CAT-07)
+      parameters:
+        - name: serviceId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: 下线成功
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ServiceLifecycle' }
+  /api/v1/opsgov/ephemeral-envs:
+    get:
+      security: [{ bearerAuth: [] }]
+      summary: 查询临时 PR 环境清单 (CAT-08)
+      responses:
+        "200":
+          description: 临时环境列表
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/EphemeralEnv' } }
+    post:
+      security: [{ bearerAuth: [] }]
+      summary: 创建分支/PR 临时环境 (CAT-08)
+      responses:
+        "201":
+          description: 创建成功
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/EphemeralEnv' }
+  /api/v1/opsgov/scheduled-jobs:
+    get:
+      security: [{ bearerAuth: [] }]
+      summary: 查询受控定时任务 (OPS-07)
+      responses:
+        "200":
+          description: 定时任务列表
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/ScheduledJob' } }
+  /api/v1/opsgov/file-distributions:
+    get:
+      security: [{ bearerAuth: [] }]
+      summary: 查询受控文件分发记录 (OPS-08)
+      responses:
+        "200":
+          description: 分发记录列表
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/FileDistribution' } }
+  /api/v1/opsgov/db-diagnostics/{dataSourceId}:
+    get:
+      security: [{ bearerAuth: [] }]
+      summary: 查询数据库实时运行会话诊断 (DB-09)
+      parameters:
+        - name: dataSourceId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: 诊断报告
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DBDiagnosticReport' }
+  /api/v1/opsgov/api-contracts:
+    get:
+      security: [{ bearerAuth: [] }]
+      summary: 查询 API 契约与破坏性变更记录 (GW-06)
+      responses:
+        "200":
+          description: 契约列表
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/APIContract' } }
+  /api/v1/opsgov/third-party-apis:
+    get:
+      security: [{ bearerAuth: [] }]
+      summary: 查询第三方外部 API 依赖清单 (GW-08)
+      responses:
+        "200":
+          description: 第三方 API 列表
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/ThirdPartyAPI' } }
+  /api/v1/opsgov/helm/diff:
+    post:
+      security: [{ bearerAuth: [] }]
+      summary: 渲染 Helm 快照摘要与不可逆钩子校验 (RUN-09)
+      responses:
+        "200":
+          description: Helm 快照差异
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/HelmDiffResult' }
+  /api/v1/opsgov/k8s/node-maintenance:
+    post:
+      security: [{ bearerAuth: [] }]
+      summary: 校验 K8s 节点维护 PDB 与可用性影响 (RUN-12)
+      responses:
+        "200":
+          description: 节点维护评估结果
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/NodeMaintenanceCheck' }
