@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>OpsDock · v0.10.0 Visual RBAC Matrix &amp; Controlled Audited Console Prototype</title>
+  <style>
+    :root {
+      --od-bg: #f5f6f8;
+      --od-surface: #ffffff;
+      --od-surface-muted: #f0f2f5;
+      --od-border: #e1e4e8;
+      --od-text: #1f2328;
+      --od-text-muted: #59636e;
+      --od-accent: #2f54eb;
+      --od-accent-soft: #eef2ff;
+      --od-success: #237804;
+      --od-danger: #cf1322;
+      --od-prod-bg: #fff1f0;
+      --od-prod-border: #ffa39e;
+      --od-prod-text: #a8071a;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", sans-serif; font-size: 13px; background: var(--od-bg); color: var(--od-text); padding: 20px; }
+    .wrap { max-width: 1220px; margin: 0 auto; display: grid; gap: 14px; }
+    .od-card { background: var(--od-surface); border: 1px solid var(--od-border); border-radius: 8px; padding: 14px 16px; }
+    .row { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .two-col { display: grid; grid-template-columns: 1.15fr 1fr; gap: 14px; }
+    .od-badge { display: inline-flex; align-items: center; gap: 4px; padding: 2px 7px; border-radius: 4px; font-size: 11px; font-weight: 600; border: 1px solid var(--od-border); background: var(--od-surface-muted); }
+    .od-badge-ok { color: var(--od-success); border-color: var(--od-success); }
+    .od-badge-err { color: var(--od-danger); border-color: var(--od-danger); background: var(--od-prod-bg); }
+    .od-btn { padding: 5px 10px; border-radius: 5px; border: 1px solid var(--od-border); background: var(--od-surface); color: var(--od-text); font-size: 12px; cursor: pointer; }
+    .od-btn-primary { background: var(--od-accent); color: #fff; border-color: var(--od-accent); }
+    .od-table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 8px; }
+    .od-table th, .od-table td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--od-border); }
+    .od-table th { background: var(--od-surface-muted); color: var(--od-text-muted); }
+    .terminal { background: #0d1117; color: #e6edf3; border-radius: 6px; padding: 12px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; min-height: 170px; display: grid; gap: 6px; align-content: start; }
+    .guard-bar { background: var(--od-prod-bg); border: 1px solid var(--od-prod-border); color: var(--od-prod-text); border-radius: 6px; padding: 8px 12px; font-size: 12px; font-weight: 500; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11.5px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="od-card row">
+      <div>
+        <strong style="font-size:15px">OpsDock · 可视化 RBAC 权限矩阵与受控审计控制台（v0.10.0）</strong>
+        <div style="color:var(--od-text-muted);font-size:12px;margin-top:3px">角色与主体绑定实时同步 Casbin 策略表 · 权限效果即时验算 · 受控命令终端全程录屏留痕与高危命令阻断</div>
+      </div>
+      <span class="od-badge od-badge-ok">Team / Enterprise 能力</span>
+    </div>
+
+    <div class="two-col">
+      <div class="od-card">
+        <div class="row"><strong>角色与 Casbin 权限矩阵</strong><button class="od-btn od-btn-primary" type="button">+ 新增自定义角色</button></div>
+        <table class="od-table">
+          <thead><tr><th>角色 ID</th><th>说明</th><th>核心动作集合</th></tr></thead>
+          <tbody>
+            <tr><td class="mono">owner</td><td>工作区全权管理员</td><td class="mono">*（全部受控动作）</td></tr>
+            <tr><td class="mono">release_manager</td><td>发布经理</td><td class="mono">catalog.*, material.*, release.*, template.*</td></tr>
+            <tr><td class="mono">approver</td><td>独立审批人</td><td class="mono">approval.read, approval.decide, release.read</td></tr>
+            <tr><td class="mono">operator</td><td>值班运维</td><td class="mono">ops.*, db.query, console.exec, release.rollback</td></tr>
+            <tr><td class="mono">auditor</td><td>安全审计员</td><td class="mono">audit.read, ecosystem.read</td></tr>
+            <tr><td class="mono">viewer</td><td>只读观察员</td><td class="mono">catalog.read, target.read, release.read</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="od-card" style="display:grid;gap:10px;align-content:start">
+        <strong>主体角色绑定与实时权限模拟器</strong>
+        <table class="od-table">
+          <thead><tr><th>主体</th><th>绑定角色</th><th>目标范围</th><th>效果</th></tr></thead>
+          <tbody>
+            <tr><td class="mono">alice</td><td class="mono">release_manager</td><td class="mono">T-DEMO-A</td><td><span class="od-badge od-badge-ok">allow</span></td></tr>
+            <tr><td class="mono">bob</td><td class="mono">approver</td><td class="mono">*</td><td><span class="od-badge od-badge-ok">allow</span></td></tr>
+            <tr><td class="mono">intern-1</td><td class="mono">viewer</td><td class="mono">T-PROD-A</td><td><span class="od-badge od-badge-err">deny write</span></td></tr>
+          </tbody>
+        </table>
+        <div style="border-top:1px solid var(--od-border);padding-top:8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+          <span class="mono">Check(alice, T-PROD-A, release.submit) →</span>
+          <span class="od-badge od-badge-err">DENY (scope mismatch: only T-DEMO-A)</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="od-card" style="display:grid;gap:10px">
+      <div class="row">
+        <strong>受控审计运维控制台（目标级 RBAC + 高危命令阻断 + 不可篡改会话录屏）</strong>
+        <span class="od-badge">Session: cs-demo-01 · Target: T-DEMO-A</span>
+      </div>
+      <div class="guard-bar">🛡 安全护栏已启用：严禁执行 rm -rf /、mkfs、dd if=、shutdown、DROP DATABASE 等破坏性命令；每条输入与输出实时写入审计录屏。</div>
+      <div class="terminal">
+        <div><span style="color:#58a6ff">$</span> status --service order-api</div>
+        <div style="color:#3fb950">[OK] target=T-DEMO-A service=order-api state=healthy rev=3</div>
+        <div><span style="color:#58a6ff">$</span> rm -rf /</div>
+        <div style="color:#f85149">[BLOCKED_DANGEROUS_COMMAND] matched safety rule "rm -rf /" — recorded in immutable audit log</div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
