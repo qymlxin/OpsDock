@@ -207,6 +207,7 @@ export default function LazyRbacConsolePanel({
               <button
                 type="button"
                 className="od-btn od-btn-primary"
+                style={{ whiteSpace: "nowrap", flexShrink: 0 }}
                 data-testid="console-exec-btn"
                 onClick={async () => {
                   await client.execConsoleCommand(effectiveSessionId, cmdText);

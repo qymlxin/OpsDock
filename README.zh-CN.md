@@ -20,7 +20,8 @@ OpsDock 面向需要在多个环境与集群之间发布、审批和恢复服务
   - **P3 边缘节点、受控自愈与容灾（`v0.5.0`）**：边缘离线节点过期命令跳过与繁忙窗暂缓重启（`RUN-13`/`PLT-11`）、Runbook 自愈冷却期与超限熔断转人工（`PLT-10`）、IaC 摘要审批与销毁备份门禁（`CLD-08`）、跨区容灾演练（`CLD-09`）、多网关迁移零静默丢弃鉴权检查（`GW-09`）。
   - **附录 A 100% 全生态闭环（`v0.7.0`）**：SLO 错误预算与限制发布（`OBS-09`）、事件复盘与脱敏链路（`OBS-07/08`）、Kafka/RabbitMQ 死信受控重放（`DB-14`）、DB 恢复演练/多方言矩阵/多租户 RLS（`DB-10/11/13`）、Nacos/Apollo 漂移（`TPL-08`）、K8s CRD 与 ArgoCD GitOps（`RUN-10/11`）、Caddy/Kong 流量策略（`GW-04/05`）、补丁分批（`OPS-09`）、CI 配额池（`CI-09`）、凭据轮换（`IAM-08`）及带痕 SHA-256 审计导出（`IAM-12`）。
 - **用户体验、新手引导与命令面板（`v0.8.0`）**：五大分组能力门控侧边栏、`⌘K`/`Ctrl+K` 全局命令面板、工作台四步新手引导与一键填充演示数据、选中生产目标自动亮起高对比 `PROD` 守卫横幅、可折叠授权能力抽屉、统一空状态引导卡、模式分签登录页及中英双语零残留。
-- **生产容器、Helm 与全平台桌面发布（`v0.6.1`+）**：多架构 `Dockerfile`（`linux/amd64` + `linux/arm64` 推送 GHCR）、`deploy/docker-compose.prod.yml`、Kubernetes Helm Chart（`deploy/helm/opsdock/`），以及覆盖 **macOS（`.app`）、Linux（`.deb`）、Windows（`NSIS .exe`）** 的全平台 Tauri 2 桌面安装包发布流水线。
+- **个人 / 团队 / 企业分级版本、动态功能开关与可视化 RBAC 审计控制台（`v0.9.0` – `v1.0.0` GA）**：单一二进制支持 `configs/editions/{personal,team,enterprise}.yaml` 三级预设，支持运行期热切换分级、单功能三态覆写（`inherit`/`enabled`/`disabled`）、功能清单 JSON 热更新、接口限流与安全响应头、生产就绪度评分卡、实时同步 Casbin 的可视化 RBAC 角色矩阵，以及带高危命令阻断的留痕运维终端。
+- **生产容器、Helm 与全平台桌面发布（`v1.0.0` 正式版）**：多架构 `Dockerfile`（`linux/amd64` + `linux/arm64` 推送 GHCR）、`deploy/docker-compose.prod.yml`、Kubernetes Helm Chart（`deploy/helm/opsdock/`），以及覆盖 **macOS（`.app`）、Linux（`.deb`）、Windows（`NSIS .exe`）** 的全平台 Tauri 2 桌面安装包发布流水线。
 
 ## 快速开始
 
@@ -57,6 +58,10 @@ export OPSDOCK_DATABASE_URL="postgres://..."
 - [验收与交付报告（含 7 问解答与基准实测）](docs/verification-report.md)
 - [技术栈决策记录 ADR-0001](docs/decisions/0001-stack.md)
 - [UI 原型先行决策记录 ADR-0002](docs/decisions/0002-ui-prototype-first.md)
+- [更新日志（`v0.1.0` → `v1.0.0` 正式版）](CHANGELOG.zh-CN.md)（[English](CHANGELOG.md)）
+- [个人/团队/企业分级版本与功能开关指南](docs/guides/edition-management.zh-CN.md)（[English](docs/guides/edition-management.md)）
+- [原地升级、备份与回滚运维手册](docs/guides/upgrade-and-rollback.zh-CN.md)（[English](docs/guides/upgrade-and-rollback.md)）
+- [生产安全上线自检清单](docs/guides/production-security-checklist.zh-CN.md)（[English](docs/guides/production-security-checklist.md)）
 - [本地快速启动指南](docs/guides/local-quickstart.md)
 - [服务端部署、多副本与备份恢复指南](docs/guides/server-deployment.md)
 - [插件开发指南](docs/guides/plugin-development.md)

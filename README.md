@@ -21,7 +21,8 @@ OpsDock serves teams deploying, approving, and recovering services across multip
   - **P3 Edge, Self-Healing & Resilience (`v0.5.0`)**: Edge & offline node rollout with expired-command skip & busy-window reboot defer (`RUN-13`/`PLT-11`), Runbook auto-remediation circuit breaker to human escalation (`PLT-10`), IaC Terraform/OpenTofu plan digest approval & destroy backup gate (`CLD-08`), cross-region DR drills (`CLD-09`), and multi-gateway migration zero-silent-auth-drop guard (`GW-09`).
   - **100% Appendix A Full Ecosystem Completion (`v0.7.0`)**: SLO error-budget release restriction (`OBS-09`), incident postmortems & masked trace samples (`OBS-07/08`), Kafka/RabbitMQ DLQ controlled replay with offset approval (`DB-14`), database restore drills / multi-dialect matrix / multi-tenant RLS isolation (`DB-10/11/13`), Nacos/Apollo external config drift (`TPL-08`), K8s CRD & ArgoCD GitOps sync state (`RUN-10/11`), Caddy/Kong traffic policies & non-idempotent retry warnings (`GW-04/05`), OS patch batches (`OPS-09`), CI runner quota pools (`CI-09`), credential rotation (`IAM-08`), and self-audited SHA-256 audit archive export (`IAM-12`).
 - **UX, Onboarding & Command Palette (`v0.8.0`)**: 5-group capability-gated sidebar, `⌘K`/`Ctrl+K` quick-jump command palette, interactive 4-step Workbench onboarding checklist with 1-click Demo Sandbox Seeder, high-contrast `PROD` target warning bar, collapsible capabilities drawer, `<EmptyState />` guidance, mode-tabbed login, and 100% `en-US`/`zh-CN` parity with zero leaked strings.
-- **Production Container, Helm & Full-Platform Desktop Releases (`v0.6.1`+)**: Multi-arch `Dockerfile` (`linux/amd64` + `linux/arm64` published to GHCR), `deploy/docker-compose.prod.yml`, Kubernetes Helm Chart (`deploy/helm/opsdock/`), and GitHub Releases shipping Go/Web packages + **macOS (`.app`), Linux (`.deb`), and Windows (`NSIS .exe`)** Tauri 2 desktop installers.
+- **Tiered Editions (`Personal` / `Team` / `Enterprise`), Feature Switchboard & Visual RBAC Console (`v0.9.0` – `v1.0.0` GA)**: Single unified binary with official tier presets (`configs/editions/{personal,team,enterprise}.yaml`), runtime edition switching, per-feature 3-state overrides (`inherit`/`enabled`/`disabled`), hot-updatable JSON feature manifests, defense-in-depth headers & token-bucket rate limiting, production readiness scorecard, live Casbin-synced Visual RBAC Role Matrix, and a Controlled Audited Console with destructive-command guardrails.
+- **Production Container, Helm & Full-Platform Desktop Releases (`v1.0.0` GA)**: Multi-arch `Dockerfile` (`linux/amd64` + `linux/arm64` published to GHCR), `deploy/docker-compose.prod.yml`, Kubernetes Helm Chart (`deploy/helm/opsdock/`), and GitHub Releases shipping Go/Web packages + **macOS (`.app`), Linux (`.deb`), and Windows (`NSIS .exe`)** Tauri 2 desktop installers.
 
 ## Quick Start
 
@@ -61,6 +62,10 @@ export OPSDOCK_DATABASE_URL="postgres://..."
 - [Verification & Delivery Report](docs/verification-report.md) ([中文](docs/verification-report.zh-CN.md))
 - [ADR-0001: Technology Stack Baseline](docs/decisions/0001-stack.md) ([中文](docs/decisions/0001-stack.zh-CN.md))
 - [ADR-0002: UI Prototype-First Gate](docs/decisions/0002-ui-prototype-first.md) ([中文](docs/decisions/0002-ui-prototype-first.zh-CN.md))
+- [Changelog (`v0.1.0` → `v1.0.0` GA)](CHANGELOG.md) ([中文](CHANGELOG.zh-CN.md))
+- [Tiered Edition & Feature Switchboard Guide](docs/guides/edition-management.md) ([中文](docs/guides/edition-management.zh-CN.md))
+- [In-Place Upgrade, Backup & Rollback Manual](docs/guides/upgrade-and-rollback.md) ([中文](docs/guides/upgrade-and-rollback.zh-CN.md))
+- [Production Security & Go-Live Checklist](docs/guides/production-security-checklist.md) ([中文](docs/guides/production-security-checklist.zh-CN.md))
 - [Local Quickstart Guide](docs/guides/local-quickstart.md) ([中文](docs/guides/local-quickstart.zh-CN.md))
 - [Server Deployment, Multi-Replica & Backup/Restore Guide](docs/guides/server-deployment.md) ([中文](docs/guides/server-deployment.zh-CN.md))
 - [Plugin Development Guide](docs/guides/plugin-development.md) ([中文](docs/guides/plugin-development.zh-CN.md))
@@ -72,5 +77,5 @@ export OPSDOCK_DATABASE_URL="postgres://..."
 ./scripts/verify-m0.sh                # M0 offline end-to-end CLI verification
 ./scripts/benchmark-arc20.sh          # ARC-20 binary size, RSS & multi-replica benchmark
 ./scripts/check-codegen.sh            # ARC-40 sqlc/SDK zero-drift & full rebuild check
-./scripts/release.sh --version v0.8.0 # Multi-platform release packaging & smoke test
+./scripts/release.sh --version v1.0.0 # Multi-platform release packaging & smoke test
 ```
