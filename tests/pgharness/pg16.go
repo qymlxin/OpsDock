@@ -19,9 +19,9 @@ func findPGBinDir() string {
 	candidates := []string{
 		"/opt/homebrew/opt/postgresql@16/bin",
 		"/usr/local/opt/postgresql@16/bin",
-		"/usr/lib/postgresql/16/bin",
-		"/usr/lib/postgresql/17/bin",
-		"/usr/lib/postgresql/15/bin",
+	}
+	if globDirs, err := filepath.Glob("/usr/lib/postgresql/*/bin"); err == nil {
+		candidates = append(candidates, globDirs...)
 	}
 	for _, d := range candidates {
 		if _, err := os.Stat(filepath.Join(d, "initdb")); err == nil {

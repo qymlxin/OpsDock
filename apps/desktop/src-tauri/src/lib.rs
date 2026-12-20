@@ -279,8 +279,19 @@ mod tests {
             .join("..")
             .join("..")
             .join("..");
-        let sidecar =
-            repo_root.join("apps/desktop/src-tauri/binaries/opsdock-aarch64-apple-darwin");
+        let bin_dir = repo_root.join("apps/desktop/src-tauri/binaries");
+        let sidecar = std::fs::read_dir(&bin_dir)
+            .ok()
+            .and_then(|rd| {
+                rd.filter_map(|e| e.ok().map(|e| e.path()))
+                    .find(|p| {
+                        p.file_name()
+                            .and_then(|n| n.to_str())
+                            .map(|n| n.starts_with("opsdock-"))
+                            .unwrap_or(false)
+                    })
+            })
+            .unwrap_or_else(|| bin_dir.join("opsdock-aarch64-apple-darwin"));
         if !sidecar.exists() {
             return;
         }

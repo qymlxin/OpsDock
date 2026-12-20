@@ -24,12 +24,13 @@ jobs:
           go-version-file: go.mod
           cache: true
 
-      - name: Install PostgreSQL 16 binaries for isolated harness tests
+      - name: Install PostgreSQL binaries for isolated harness tests
         run: |
           sudo apt-get update
-          sudo apt-get install -y postgresql-16 postgresql-client-16
+          sudo apt-get install -y postgresql postgresql-client
           sudo systemctl stop postgresql || true
-          echo "PG_BIN_DIR=/usr/lib/postgresql/16/bin" >> "$GITHUB_ENV"
+          PG_INITDB="$(find /usr/lib/postgresql -name initdb 2>/dev/null | sort -V | tail -n 1)"
+          echo "PG_BIN_DIR=$(dirname "${PG_INITDB}")" >> "$GITHUB_ENV"
 
       - name: Build standard and minimal binaries
         run: |
@@ -48,8 +49,6 @@ jobs:
 
       - name: Setup pnpm
         uses: pnpm/action-setup@v4
-        with:
-          version: 10.18.3
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -92,8 +91,6 @@ jobs:
 
       - name: Setup pnpm & Node.js
         uses: pnpm/action-setup@v4
-        with:
-          version: 10.18.3
 
       - uses: actions/setup-node@v4
         with:

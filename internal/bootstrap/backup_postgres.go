@@ -18,8 +18,11 @@ func resolvePGBinary(name string) string {
 	candidates := []string{
 		filepath.Join("/opt/homebrew/opt/postgresql@16/bin", name),
 		filepath.Join("/usr/local/opt/postgresql@16/bin", name),
-		filepath.Join("/usr/lib/postgresql/16/bin", name),
-		filepath.Join("/usr/lib/postgresql/17/bin", name),
+	}
+	if globDirs, err := filepath.Glob("/usr/lib/postgresql/*/bin"); err == nil {
+		for _, d := range globDirs {
+			candidates = append(candidates, filepath.Join(d, name))
+		}
 	}
 	if dir := os.Getenv("PG_BIN_DIR"); dir != "" {
 		candidates = append([]string{filepath.Join(dir, name)}, candidates...)
