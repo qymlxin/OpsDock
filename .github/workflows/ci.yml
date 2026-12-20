@@ -62,11 +62,12 @@ jobs:
       - name: Check OpenAPI TypeScript SDK zero drift
         run: pnpm sdk:check
 
-      - name: Typecheck, Unit Tests, Web Build & Boundary Check
+      - name: Typecheck, Unit Tests, Web & Docs Build & Boundary Check
         run: |
           pnpm typecheck
           pnpm test
           pnpm build
+          pnpm docs:build
           pnpm check:boundaries
 
       - name: Verify Mobile Android Hermes bundle export
