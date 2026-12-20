@@ -15,7 +15,7 @@ OpsDock serves teams deploying, approving, and recovering services across multip
 - **Unified Materials & Frozen Release Plans**: `MaterialType` / `MaterialSchema` (JSON Schema 2020-12) / `Material` / immutable `MaterialVersion` / `ReleaseBundle` / deterministic `planDigest`. Passes all 12 official contract vectors (`D01`–`D12`).
 - **Bilingual System i18n**: Product UI defaults to Simplified Chinese (`zh-CN`) and switches seamlessly to English (`en-US`); project documentation defaults to English with Simplified Chinese companions.
 - **Shared Cross-Client Contract**: `api/openapi.yaml` (OpenAPI 3.1.1) generates `@opsdock/sdk`, shared across Web (`apps/web`), Desktop (`apps/desktop`, Tauri 2 + Go sidecar), and Mobile (`apps/mobile`, React Native / Expo).
-- **Optional P1 Business Modules**: Host inventory & controlled batch jobs (`OPS-01..06`), host deployers (`deploy.docker`, `deploy.systemd`, `deploy.pm2`), database read-only masked SQL workbench & approval-bound SQL tickets (`DB-01..08`), temporary grants & emergency break-glass (`IAM-07/10`), Feishu OA approval (`IAM-11`), gateway canary routing & NGINX preview (`GW-01..03`), built-in lightweight CI, freeze windows, drift detection, and authz-filtered global search.
+- **Optional P1 & P2 Business Modules**: Host inventory & controlled batch jobs (`OPS-01..06`), host deployers (`deploy.docker`, `deploy.systemd`, `deploy.pm2`), database read-only masked SQL workbench & approval-bound SQL tickets (`DB-01..08`), temporary grants & emergency break-glass (`IAM-07/10`), Feishu OA approval (`IAM-11`), gateway canary routing & NGINX preview (`GW-01..03`), built-in lightweight CI, freeze windows, drift detection, authz-filtered global search, P1-Depth governance (`CAT-05` topology impact, `IAM-09` multi-stage countersign, `OBS-05` alert dedup/silences, `PLT-05` platform self-monitoring, `RUN-03` HPA guard), P2-A delivery insights & Redis (`REL-12` DORA retry-dedup metrics, `REL-11` release trains, `CI-08` multi-arch guard, `DB-12` pure-Go RESP2 Redis governance), and P2-B multi-cloud FinOps & platform ops (`CLD-01..07` read-only cost allocation/idle/exposure scanner with zero auto-delete, `CLD-06` pure-Go AWS SigV4 S3/MinIO plugin, `TPL-09` feature flags, `GW-07` SHA-256 API consumers & revocation, `PLT-09` runbooks, `IAM-13` non-mutating policy dry-run).
 
 ## Quick Start
 
@@ -65,5 +65,5 @@ export OPSDOCK_DATABASE_URL="postgres://..."
 ./scripts/verify-m0.sh                # M0 offline end-to-end CLI verification
 ./scripts/benchmark-arc20.sh          # ARC-20 binary size, RSS & multi-replica benchmark
 ./scripts/check-codegen.sh            # ARC-40 sqlc/SDK zero-drift & full rebuild check
-./scripts/release.sh --version v0.1.0 # Multi-platform release packaging & smoke test
+./scripts/release.sh --version v0.3.0 # Multi-platform release packaging & smoke test
 ```

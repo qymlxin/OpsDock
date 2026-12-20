@@ -28,7 +28,7 @@
      - M4 真实 Tauri 2 macOS arm64 桌面应用打包 (`OpsDock.app` 85.79 MiB) 与 4/4 Rust 单测 + 实例隔离测试；
      - M5 真实 React Native 0.76 + Expo 52 界面代码、Vitest 3/3 与真实 Android Hermes 产物导出 (`index-*.hbc` 1.58 MB)；
      - M7 SQLite 在线备份 + **真实 PostgreSQL 16 `pg_dump`/`psql` 备份恢复模式**、4 插件零内核改动回归；
-     - **P1 全量核心扩展套件 (`tests/p1/p1_acceptance_test.go`) 在 SQLite 与真实 PostgreSQL 16 双库实跑 PASS**（主机与受控批量作业、Docker/Systemd/PM2 部署器、真实 SQLite & PG16 数据源只读脱敏查询/表白名单/审批绑定 SQL 工单、临时授权即时生效与过期回收、应急破窗审计、网关金丝雀 NGINX 预览、内置轻量 CI、冻结窗、漂移检测、全局权限过滤检索）。
+     - **P1 全量核心与深度治理 + P2-A（DORA / 发布列车 / 多架构守卫 / RESP2 Redis）+ P2-B（多云 FinOps 成本分摊与零自动删除风险扫描 / 纯 Go SigV4 S3 MinIO / 特性开关 / SHA-256 API Consumers 吊销 / Runbook / 策略零变更预演）均已在 SQLite 与真实 PostgreSQL 16 双库实跑 PASS**（`tests/p1/`、`tests/p2/`），并在本机 Docker **7/7 真实容器端到端实跑 PASS（6.81s）**：真实 K3s v1.31.4、MySQL 8.4、PostgreSQL 18、OpenSSH、Prometheus 3.2、NGINX、Redis 8、MinIO S3！
    - **已通过协议契约测试 / 待外部联调**：
      - OIDC Discovery/JWKS RS256 JWT（本地 mock OIDC IdP 实跑 PASS）、M6 Jenkins CI、钉钉 OA、飞书 OA（`approval.feishu`）、Kubernetes `client-go`、Prometheus/Grafana（已用本地 mock HTTP/k8s REST 服务器验证线协议、HMAC 验签与安全边界，缺乏企业正式租户凭据，故如实标为「待外部联调」）。
      - 移动端已完成 Expo Android Hermes 产物导出与控制器测试，真机/AVD 模拟器及完整 Xcode iOS 构建待目标环境联调。

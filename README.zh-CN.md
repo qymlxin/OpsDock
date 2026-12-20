@@ -14,6 +14,7 @@ OpsDock 面向需要在多个环境与集群之间发布、审批和恢复服务
 - **统一插件与零副作用禁用**：显式注册、DAG 依赖校验、环检测、冲突报告；禁用插件工厂调用数为零、无后台任务、无连接。
 - **统一物料与冻结发布计划**：`MaterialType` / `MaterialSchema` (JSON Schema 2020-12) / `Material` / 不可变 `MaterialVersion` / `ReleaseBundle` / 确定性 `planDigest`。已通过交接包全部 12 项契约向量（`D01`–`D12`）。
 - **跨端共享契约**：`api/openapi.yaml` (OpenAPI 3.1.1) 生成 `@opsdock/sdk`，由 Web（React/Vite）、桌面端（Tauri 2 + Go sidecar）、移动端（`@opsdock/mobile`）共享。
+- **可选 P1 & P2 全栈业务模块**：主机与受控作业（`OPS-01..06`）、Docker/Systemd/PM2 部署器、SQL 只读脱敏工作台与工单（`DB-01..08`）、临时授权与应急破窗（`IAM-07/10`）、飞书/钉钉审批、网关金丝雀与 NGINX 预览、内置轻量 CI / 冻结窗 / 漂移检测 / 全局检索、P1 深度治理（拓扑影响面 `CAT-05` / 多级会签 `IAM-09` / 告警静默 `OBS-05` / 自监控 `PLT-05` / HPA 冲突守卫 `RUN-03`）、P2-A 交付效能与 Redis（去重分母 DORA `REL-12` / 发布列车 `REL-11` / 多架构守卫 `CI-08` / 纯 Go RESP2 Redis 治理 `DB-12`）与 P2-B 多云 FinOps 与平台运营（只读多云成本分摊与零自动删除风险扫描 `CLD-01..07` / 纯 Go SigV4 S3/MinIO 插件 `CLD-06` / 特性开关 `TPL-09` / SHA-256 API Consumers 吊销 `GW-07` / 故障 Runbook `PLT-09` / 策略零变更预演 `IAM-13`）。
 
 ## 快速开始
 
