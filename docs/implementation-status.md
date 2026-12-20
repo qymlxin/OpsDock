@@ -79,10 +79,10 @@
 
 | 编号 | 操作或功能 | 状态 | 实现与验证证据 | 未完成与下一步 |
 | --- | --- | --- | --- | --- |
-| ARC-17 | 禁用 OA、重复通知、修改已批计划，尝试继续生产变更 | 未开始 | 待填写 | M6 |
-| ARC-18 | 发布真实测试制品，指标断流，再模拟目标异常 | 未开始 | 待填写 | M6 |
-| ARC-37 | 在获准的测试租户执行真实 CI、审批与部署，批准后改一个物料，再重放审批通知 | 未开始 | 待填写 | M6 |
-| ARC-38 | 不同构建来源产出兼容镜像交给同一部署器，再对两个目标模拟一次共享迁移 | 未开始 | 待填写 | M6 |
+| ARC-17 | 禁用 OA、重复通知、修改已批计划，尝试继续生产变更 | 待外部联调 | `plugins/approval/dingtalk` + `tests/m6/m6_cd_flow_test.go` PASS（HMAC 验签、仅 finish 终态放行、禁用 OA 阻断不降级免审、修改摘要失效） | 待真实企业钉钉租户联调 |
+| ARC-18 | 发布真实测试制品，指标断流，再模拟目标异常 | 待外部联调 | `plugins/observe/links` + `plugins/deploy/kubernetes` + `tests/m6/m6_cd_flow_test.go` PASS（Prometheus 空样本返回 `missing_metrics`、k8s `dryRun=All` 失败零写入） | 待真实测试集群与 Prometheus 联调 |
+| ARC-37 | 在获准的测试租户执行真实 CI、审批与部署，批准后改一个物料，再重放审批通知 | 待外部联调 | `plugins/ci/jenkins` + `plugins/approval/dingtalk` + `tests/m6/m6_cd_flow_test.go` 协议契约 PASS | 待真实 Jenkins/钉钉/K8s 租户联调 |
+| ARC-38 | 不同构建来源产出兼容镜像交给同一部署器，再对两个目标模拟一次共享迁移 | 待外部联调 | 统一 `artifact.oci` 契约无语言特判 + 共享 `DB-01` 迁移去重为 1 步 | 待真实双源构建与实库联调 |
 
 ## M7 架构验收 · 4 项
 
@@ -100,9 +100,9 @@
 | CAT-01 | 服务目录 | 已验证 | `internal/modules/catalog` + M0 测试 | 持续回归 |
 | CAT-02 | 部署单元 | 已验证 | `deployment_units` 表 + `POST/GET /api/v1/services/{id}/units` | M3 UI 展示 |
 | CAT-03 | 环境与目标绑定 | 已验证 | `targets` 表（`bindingRevision` 乐观锁）+ M0 测试 | 持续回归 |
-| CI-01 | 接收外部构建结果 | 未开始 | 待填写 | M6 |
-| CI-02 | 首个 CI 连接器 | 未开始 | 待填写 | M6 |
-| CI-03 | 制品晋级 | 未开始 | 待填写 | M6 |
+| CI-01 | 接收外部构建结果 | 待外部联调 | `plugins/ci/jenkins` Webhook HMAC 验签与产物入库契约 PASS | 待真实 CI 联调 |
+| CI-02 | 首个 CI 连接器 | 待外部联调 | `plugins/ci/jenkins` (`Trigger`/`GetRun`/`Cancel`/`VerifyWebhook`) 模拟服务 PASS | 待真实 Jenkins 联调 |
+| CI-03 | 制品晋级 | 已验证 | 不可变 `sha256:` 摘要固定（`deploy.kubernetes` 拒绝无摘要部署） | 持续回归 |
 | TPL-01 | 版本化服务模板 | 已验证 | `internal/modules/templates` + `service_templates` 表 | M3 UI |
 | TPL-02 | 配置分层 | 已验证 | `MergeConfigLayers` 来源追踪 + 生产保护字段禁止覆盖 | 持续回归 |
 | TPL-03 | 发布快照与差异 | 已验证 | `ComputePlanDigest` + `deploy.sandbox` diff 渲染 | 持续回归 |
@@ -112,16 +112,16 @@
 | REL-04 | 执行状态与恢复 | 已验证 | 完整状态机 + `reconcile` 对账 + 乐观锁 | M2 断电/SIGKILL 接管 |
 | REL-05 | 健康验证 | 已验证 | `health` / `missing_metrics` 暂停语义 | M6 Prometheus 接入 |
 | REL-06 | 按目标回退 | 已验证 | `RollbackTarget` 仅回退受影响目标 | 持续回归 |
-| RUN-01 | Kubernetes 首个部署器 | 未开始 | 待填写 | M6 |
-| RUN-02 | 工作负载视图 | 未开始 | 待填写 | M6 |
+| RUN-01 | Kubernetes 首个部署器 | 待外部联调 | `plugins/deploy/kubernetes`（真实 `k8s.io/client-go` 隔离于插件内）`dryRun=All`/`Apply`/`Rollback` PASS | 待真实 K8s 测试集群联调 |
+| RUN-02 | 工作负载视图 | 待外部联调 | `Observe` 读取 Deployment/Pods/Events/Logs（mock K8s API wire PASS） | 待真实 K8s 联调 |
 | IAM-01 | 统一身份 | 已验证 | `local-pairing` 一次性配对 + 会话哈希 + 撤销（OIDC 服务端待 M6 联调） | M6 联调 OIDC |
 | IAM-02 | 资源级授权 | 已验证 | `internal/platform/authz` Casbin + 目标/工作区范围强校验 | 持续回归 |
-| IAM-03 | 钉钉审批 | 未开始 | 待填写 | M6 |
+| IAM-03 | 钉钉审批 | 待外部联调 | `plugins/approval/dingtalk` 协议契约测试 PASS（禁节点同意冒充终态） | 待真实钉钉租户联调 |
 | IAM-04 | 审批与执行绑定 | 已验证 | `internal/modules/approvals` 禁自批 + 绑定 `planDigest` + 旧审批失效 PASS | 持续回归 |
 | IAM-05 | 机密引用 | 已验证 | `internal/platform/secrets` 仅允许 `env:`/`file:` + 日志/审计脱敏 | 持续回归 |
 | IAM-06 | 变更时间线 | 已验证 | `internal/platform/audit` 追加式脱敏审计表与 API | M1 增加发布事件流 |
-| OBS-01 | 接入现有监控 | 未开始 | 待填写 | M6 |
-| OBS-02 | 日志入口 | 未开始 | 待填写 | M6 |
+| OBS-01 | 接入现有监控 | 待外部联调 | `plugins/observe/links` Prometheus 查询与 Grafana 深链构建 PASS | 待真实监控源联调 |
+| OBS-02 | 日志入口 | 待外部联调 | `BuildLogsLink` 按服务/目标/时间窗口生成深链 PASS | 待真实日志平台联调 |
 | PLT-01 | 执行边界 | 已验证 | `ClaimNextJob` 租约与代次 + 控制端/执行端分离 | M2 多副本验证 |
 | PLT-02 | 平台可恢复性 | 已验证 | SQLite 在线备份与恢复模式 + `opsdock backup/restore`（M7 补齐 PG16 备份回归） | M7 |
 | PLT-03 | 连接器容错 | 已验证 | 回调去重 `external_events` + 幂等锁 + 跨副本事件续传 | M6 联调外部渠道 |
