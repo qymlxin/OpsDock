@@ -37,4 +37,5 @@ plugins:
     - access
     - gateway
     - ci.builtin
+    - governance
   settings: {}

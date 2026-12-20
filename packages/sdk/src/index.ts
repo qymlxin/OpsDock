@@ -30,6 +30,11 @@ export type GatewayRoute = components["schemas"]["GatewayRoute"];
 export type CIPipeline = components["schemas"]["CIPipeline"];
 export type CIRun = components["schemas"]["CIRun"];
 export type SearchResult = components["schemas"]["SearchResult"];
+export type ResourceRelation = components["schemas"]["ResourceRelation"];
+export type ImpactReport = components["schemas"]["ImpactReport"];
+export type ApprovalPolicy = components["schemas"]["ApprovalPolicy"];
+export type AlertIncident = components["schemas"]["AlertIncident"];
+export type PlatformMetrics = components["schemas"]["PlatformMetrics"];
 
 export class OpsDockApiError extends Error {
   readonly status: number;
@@ -321,5 +326,25 @@ export class OpsDockClient {
   }
   globalSearch(q: string) {
     return this.request<{ items: SearchResult[] }>(`/api/v1/search?q=${encodeURIComponent(q)}`);
+  }
+
+  // --- P1-Depth Governance & Observability APIs ---
+  listRelations() {
+    return this.request<{ items: ResourceRelation[] }>("/api/v1/topology/relations");
+  }
+  analyzeImpact(kind: string, id: string) {
+    return this.request<ImpactReport>(`/api/v1/topology/impact?kind=${encodeURIComponent(kind)}&id=${encodeURIComponent(id)}`);
+  }
+  listApprovalPolicies() {
+    return this.request<{ items: ApprovalPolicy[] }>("/api/v1/approval-policies");
+  }
+  listAlerts() {
+    return this.request<{ items: AlertIncident[] }>("/api/v1/alerts");
+  }
+  ackAlert(id: string) {
+    return this.request<{ status: string }>(`/api/v1/alerts/${encodeURIComponent(id)}/ack`, { method: "POST" });
+  }
+  getPlatformMetrics() {
+    return this.request<PlatformMetrics>("/api/v1/admin/platform-metrics");
   }
 }

@@ -1221,6 +1221,195 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/topology/relations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 查询资源依赖关系 (CAT-05) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description 依赖关系列表 */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            items: components["schemas"]["ResourceRelation"][];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/topology/impact": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 变更影响面反查分析 (CAT-05) */
+        get: {
+            parameters: {
+                query?: {
+                    kind?: string;
+                    id?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description 影响面报告 */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ImpactReport"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/approval-policies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 查询多级审批策略链 (IAM-09) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description 策略列表 */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            items: components["schemas"]["ApprovalPolicy"][];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/alerts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 查询聚合告警事件 (OBS-05) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description 告警列表 */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            items: components["schemas"]["AlertIncident"][];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/platform-metrics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 平台自监控队列与心跳指标 (PLT-05) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description 平台指标 */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PlatformMetrics"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1614,6 +1803,66 @@ export interface components {
             name: string;
             projectId: string;
             environment?: string;
+        };
+        ResourceRelation: {
+            id: string;
+            workspaceId: string;
+            projectId: string;
+            fromKind: string;
+            fromId: string;
+            toKind: string;
+            toId: string;
+            relationType: string;
+            source?: string;
+        };
+        ImpactReport: {
+            resourceKind: string;
+            resourceId: string;
+            directCount: number;
+            totalCount: number;
+            impacted: {
+                kind: string;
+                id: string;
+                depth: number;
+                relationType: string;
+            }[];
+        };
+        ApprovalPolicy: {
+            id: string;
+            workspaceId: string;
+            name: string;
+            version: number;
+            environment: string;
+            serviceTier: string;
+            action: string;
+            mode: string;
+            requiredApprovals: number;
+            approverRoles?: string[];
+        };
+        AlertIncident: {
+            id: string;
+            workspaceId: string;
+            projectId: string;
+            targetId?: string;
+            fingerprint: string;
+            severity: string;
+            summary: string;
+            status: string;
+            repeatCount: number;
+            ackBy?: string;
+            silenceId?: string;
+        };
+        PlatformMetrics: {
+            instanceId: string;
+            storageDriver: string;
+            jobsByStatus: {
+                [key: string]: number;
+            };
+            activeNodes: number;
+            totalPlugins: number;
+            enabledPlugins: number;
+            firingAlerts: number;
+            checkedAt: string;
         };
     };
     responses: never;

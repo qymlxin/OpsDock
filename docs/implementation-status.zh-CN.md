@@ -146,4 +146,5 @@
 | CI-04..07 | 内置轻量流水线、构建运行与 SBOM/SHA-256 摘要校验 | 已验证 | `internal/modules/ci` + `/api/v1/pipelines` + `tests/p1` 双库 PASS | 持续回归 |
 | REL-09 / REL-10 | 变更冻结窗检查与目标绑定漂移检测 | 已验证 | `internal/modules/ci` + `/api/v1/change-windows` + `/api/v1/drift/{targetId}` + `tests/p1` 双库 PASS | 持续回归 |
 | CAT-06 | 全局权限过滤检索（跨服务/目标/主机/数据源/路由） | 已验证 | `internal/modules/ci::GlobalSearch` + `GET /api/v1/search` + `tests/p1` 验证管理员可见且未授权操作员零泄露 | 持续回归 |
+| CAT-05 / IAM-09 / OBS-05 / PLT-05 / RUN-03 | P1 深度治理：资源依赖拓扑与影响面分析、多级会签审批策略链、告警聚合去重与维护静默、平台自监控指标、K8s HPA 冲突拦截 | 已验证 | `internal/modules/governance` + `0003_p1_depth.sql` + `tests/p1/p1_depth_test.go`（SQLite + PG16 双库 PASS）+ 原型 `web-p1-depth.html` + `LazyGovernancePanels.tsx` (4.03 kB) | 持续回归 |
 | P1 UI / SDK | OpenAPI 3.1.1 + `@opsdock/sdk` + Web 懒加载按能力显隐 P1 面板 | 已验证 | `api/openapi.yaml` + `pnpm sdk:check` 零漂移 + `apps/web/src/LazyP1Panels.tsx` (6.73 KB 独立 chunk)，未启用 P1 插件时 `FactoryCalls==0` 且菜单自动隐藏 | 持续回归 |

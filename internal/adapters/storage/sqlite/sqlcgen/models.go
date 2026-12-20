@@ -4,6 +4,33 @@
 
 package sqlcgen
 
+type AlertIncident struct {
+	ID          string `json:"id"`
+	WorkspaceID string `json:"workspace_id"`
+	ProjectID   string `json:"project_id"`
+	TargetID    string `json:"target_id"`
+	Fingerprint string `json:"fingerprint"`
+	Severity    string `json:"severity"`
+	Summary     string `json:"summary"`
+	Status      string `json:"status"`
+	RepeatCount int64  `json:"repeat_count"`
+	AckBy       string `json:"ack_by"`
+	SilenceID   string `json:"silence_id"`
+	CreatedAt   string `json:"created_at"`
+	UpdatedAt   string `json:"updated_at"`
+}
+
+type AlertSilence struct {
+	ID          string `json:"id"`
+	WorkspaceID string `json:"workspace_id"`
+	ProjectID   string `json:"project_id"`
+	TargetID    string `json:"target_id"`
+	Reason      string `json:"reason"`
+	CreatedBy   string `json:"created_by"`
+	StartsAt    string `json:"starts_at"`
+	EndsAt      string `json:"ends_at"`
+}
+
 type Approval struct {
 	WorkspaceID   string `json:"workspace_id"`
 	ID            string `json:"id"`
@@ -22,6 +49,30 @@ type Approval struct {
 	ExpiresAt     string `json:"expires_at"`
 	CreatedAt     string `json:"created_at"`
 	UpdatedAt     string `json:"updated_at"`
+}
+
+type ApprovalPolicy struct {
+	ID                string `json:"id"`
+	WorkspaceID       string `json:"workspace_id"`
+	Name              string `json:"name"`
+	Version           int64  `json:"version"`
+	Environment       string `json:"environment"`
+	ServiceTier       string `json:"service_tier"`
+	Action            string `json:"action"`
+	Mode              string `json:"mode"`
+	RequiredApprovals int64  `json:"required_approvals"`
+	ApproverRolesJson string `json:"approver_roles_json"`
+	CreatedAt         string `json:"created_at"`
+}
+
+type ApprovalVote struct {
+	ID          string `json:"id"`
+	WorkspaceID string `json:"workspace_id"`
+	ApprovalID  string `json:"approval_id"`
+	VoterID     string `json:"voter_id"`
+	Decision    string `json:"decision"`
+	Comment     string `json:"comment"`
+	CreatedAt   string `json:"created_at"`
 }
 
 type AuditEvent struct {
@@ -389,6 +440,19 @@ type ResourceLock struct {
 	ResourceKey string `json:"resource_key"`
 	OwnerID     string `json:"owner_id"`
 	ExpiresAt   string `json:"expires_at"`
+}
+
+type ResourceRelation struct {
+	ID           string `json:"id"`
+	WorkspaceID  string `json:"workspace_id"`
+	ProjectID    string `json:"project_id"`
+	FromKind     string `json:"from_kind"`
+	FromID       string `json:"from_id"`
+	ToKind       string `json:"to_kind"`
+	ToID         string `json:"to_id"`
+	RelationType string `json:"relation_type"`
+	Source       string `json:"source"`
+	CreatedAt    string `json:"created_at"`
 }
 
 type Schedule struct {

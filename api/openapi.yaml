@@ -473,6 +473,80 @@ components:
         name: { type: string }
         projectId: { type: string }
         environment: { type: string }
+    ResourceRelation:
+      type: object
+      required: [id, workspaceId, projectId, fromKind, fromId, toKind, toId, relationType]
+      properties:
+        id: { type: string }
+        workspaceId: { type: string }
+        projectId: { type: string }
+        fromKind: { type: string }
+        fromId: { type: string }
+        toKind: { type: string }
+        toId: { type: string }
+        relationType: { type: string }
+        source: { type: string }
+    ImpactReport:
+      type: object
+      required: [resourceKind, resourceId, directCount, totalCount, impacted]
+      properties:
+        resourceKind: { type: string }
+        resourceId: { type: string }
+        directCount: { type: integer }
+        totalCount: { type: integer }
+        impacted:
+          type: array
+          items:
+            type: object
+            required: [kind, id, depth, relationType]
+            properties:
+              kind: { type: string }
+              id: { type: string }
+              depth: { type: integer }
+              relationType: { type: string }
+    ApprovalPolicy:
+      type: object
+      required: [id, workspaceId, name, version, environment, serviceTier, action, mode, requiredApprovals]
+      properties:
+        id: { type: string }
+        workspaceId: { type: string }
+        name: { type: string }
+        version: { type: integer }
+        environment: { type: string }
+        serviceTier: { type: string }
+        action: { type: string }
+        mode: { type: string }
+        requiredApprovals: { type: integer }
+        approverRoles: { type: array, items: { type: string } }
+    AlertIncident:
+      type: object
+      required: [id, workspaceId, projectId, fingerprint, severity, summary, status, repeatCount]
+      properties:
+        id: { type: string }
+        workspaceId: { type: string }
+        projectId: { type: string }
+        targetId: { type: string }
+        fingerprint: { type: string }
+        severity: { type: string }
+        summary: { type: string }
+        status: { type: string }
+        repeatCount: { type: integer }
+        ackBy: { type: string }
+        silenceId: { type: string }
+    PlatformMetrics:
+      type: object
+      required: [instanceId, storageDriver, jobsByStatus, activeNodes, totalPlugins, enabledPlugins, firingAlerts, checkedAt]
+      properties:
+        instanceId: { type: string }
+        storageDriver: { type: string }
+        jobsByStatus:
+          type: object
+          additionalProperties: { type: integer }
+        activeNodes: { type: integer }
+        totalPlugins: { type: integer }
+        enabledPlugins: { type: integer }
+        firingAlerts: { type: integer }
+        checkedAt: { type: string }
 paths:
   /health/ready:
     get:
@@ -951,3 +1025,72 @@ paths:
                 required: [items]
                 properties:
                   items: { type: array, items: { $ref: '#/components/schemas/SearchResult' } }
+  /api/v1/topology/relations:
+    get:
+      security: [{ bearerAuth: [] }]
+      summary: 查询资源依赖关系 (CAT-05)
+      responses:
+        "200":
+          description: 依赖关系列表
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/ResourceRelation' } }
+  /api/v1/topology/impact:
+    get:
+      security: [{ bearerAuth: [] }]
+      summary: 变更影响面反查分析 (CAT-05)
+      parameters:
+        - name: kind
+          in: query
+          schema: { type: string }
+        - name: id
+          in: query
+          schema: { type: string }
+      responses:
+        "200":
+          description: 影响面报告
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ImpactReport' }
+  /api/v1/approval-policies:
+    get:
+      security: [{ bearerAuth: [] }]
+      summary: 查询多级审批策略链 (IAM-09)
+      responses:
+        "200":
+          description: 策略列表
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/ApprovalPolicy' } }
+  /api/v1/alerts:
+    get:
+      security: [{ bearerAuth: [] }]
+      summary: 查询聚合告警事件 (OBS-05)
+      responses:
+        "200":
+          description: 告警列表
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/AlertIncident' } }
+  /api/v1/admin/platform-metrics:
+    get:
+      security: [{ bearerAuth: [] }]
+      summary: 平台自监控队列与心跳指标 (PLT-05)
+      responses:
+        "200":
+          description: 平台指标
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PlatformMetrics' }
