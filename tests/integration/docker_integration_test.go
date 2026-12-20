@@ -104,6 +104,7 @@ func TestDockerStack_RealContainers_EndToEnd(t *testing.T) {
 	t.Setenv("IT_PG_DSN", pgDSN)
 	t.Setenv("IT_MYSQL_DSN", mysqlDSN)
 	t.Setenv("IT_SSH_PASS", "opsdock-it-pass")
+	t.Setenv("IT_REDIS_ADDR", "127.0.0.1:16379")
 
 	// Wait for K3s kubeconfig and patch host to 127.0.0.1:16443
 	repoRoot, err := filepath.Abs("../..")
@@ -147,6 +148,7 @@ func TestDockerStack_RealContainers_EndToEnd(t *testing.T) {
 				"ops", "job.ssh",
 				"database", "datasource.postgres", "datasource.mysql",
 				"gateway",
+				"insights", "datasource.redis",
 			},
 			Settings: map[string]map[string]any{
 				"deploy.kubernetes": {"kubeconfig": kcPath},
@@ -513,21 +515,93 @@ func TestDockerStack_RealContainers_EndToEnd(t *testing.T) {
 	})
 
 	// =========================================================================
-	// 6. REAL REDIS 8 CONTAINER PING
+	// 6. REAL REDIS 8 CONTAINER READ-ONLY GOVERNANCE & PREFIX GUARD (DB-12)
 	// =========================================================================
-	t.Run("RealRedis8Container_LivePing", func(t *testing.T) {
-		waitForTCP(t, "127.0.0.1:16379", 15*time.Second)
-		conn, err := net.DialTimeout("tcp", "127.0.0.1:16379", 3*time.Second)
-		if err != nil {
-			t.Fatal(err)
-		}
-		defer conn.Close()
-		_, _ = conn.Write([]byte("*1\r\n$4\r\nPING\r\n"))
-		buf := make([]byte, 32)
-		n, err := conn.Read(buf)
-		if err != nil || !strings.Contains(string(buf[:n]), "+PONG") {
-			t.Fatalf("unexpected real Redis response: %q err=%v", string(buf[:n]), err)
-		}
-		t.Log("REAL Redis 8 container +PONG VERIFIED")
+	t.Run("RealRedis8Container_ReadOnlyGovernanceAndPrefixGuard", func(t *testing.T) {
+		verifyRealRedisGovernance(t, ts.URL, adminTok)
 	})
+}
+
+func verifyRealRedisGovernance(t *testing.T, baseURL, adminTok string) {
+	t.Helper()
+	waitForTCP(t, "127.0.0.1:16379", 15*time.Second)
+	conn, err := net.DialTimeout("tcp", "127.0.0.1:16379", 3*time.Second)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Seed allowed and forbidden keys directly into the real Redis 8 container
+	_, _ = conn.Write([]byte("*3\r\n$3\r\nSET\r\n$12\r\nsession:it-1\r\n$16\r\nopsdock-redis-ok\r\n*3\r\n$3\r\nSET\r\n$12\r\nsecret:token\r\n$9\r\ntopsecret\r\n"))
+	buf := make([]byte, 64)
+	n, err := conn.Read(buf)
+	_ = conn.Close()
+	if err != nil || !strings.Contains(string(buf[:n]), "+OK") {
+		t.Fatalf("seed real Redis 8 failed: %q err=%v", string(buf[:n]), err)
+	}
+
+	resp, raw := doReq(t, http.MethodPost, baseURL+"/api/v1/redis-sources", adminTok, map[string]any{
+		"id": "redis-it-8", "name": "Docker Redis 8", "addrRef": "env:IT_REDIS_ADDR",
+		"allowedCommands": []string{"GET", "TTL", "TYPE"},
+		"allowedPrefixes": []string{"session:"},
+		"environment":     "staging",
+	})
+	if resp.StatusCode != 201 {
+		t.Fatalf("create redis source failed: %d %s", resp.StatusCode, raw)
+	}
+
+	// Allowed read-only GET within prefix
+	resp, raw = doReq(t, http.MethodPost, baseURL+"/api/v1/redis-sources/redis-it-8/exec", adminTok, map[string]any{
+		"command": "GET", "args": []string{"session:it-1"},
+	})
+	if resp.StatusCode != 200 || !strings.Contains(string(raw), "opsdock-redis-ok") {
+		t.Fatalf("real Redis 8 GET failed: %d %s", resp.StatusCode, raw)
+	}
+
+	// Prefix violation must be blocked (403)
+	resp, _ = doReq(t, http.MethodPost, baseURL+"/api/v1/redis-sources/redis-it-8/exec", adminTok, map[string]any{
+		"command": "GET", "args": []string{"secret:token"},
+	})
+	if resp.StatusCode != 403 {
+		t.Fatalf("expected 403 for disallowed Redis prefix, got %d", resp.StatusCode)
+	}
+
+	// Destructive / write command must be blocked (403)
+	resp, _ = doReq(t, http.MethodPost, baseURL+"/api/v1/redis-sources/redis-it-8/exec", adminTok, map[string]any{
+		"command": "FLUSHALL", "args": []string{},
+	})
+	if resp.StatusCode != 403 {
+		t.Fatalf("expected 403 for destructive Redis command FLUSHALL, got %d", resp.StatusCode)
+	}
+	t.Log("REAL Redis 8 container read-only GET + prefix isolation + FLUSHALL guard VERIFIED")
+}
+
+func TestDockerStack_RealRedis8_Governance(t *testing.T) {
+	ctx := context.Background()
+	tmp := t.TempDir()
+	t.Setenv("IT_REDIS_ADDR", "127.0.0.1:16379")
+	cfg := kernel.Config{
+		Profile:    "local",
+		InstanceID: "opsdock-redis-it",
+		Roles:      []string{"api", "scheduler", "worker"},
+		HTTP:       kernel.HTTPConfig{Listen: "127.0.0.1:0"},
+		Storage:    kernel.StorageConfig{Driver: "sqlite", DataDir: tmp},
+		Identity:   kernel.IdentityConfig{Provider: "local-pairing"},
+		Sandbox:    kernel.SandboxConfig{StateDir: filepath.Join(tmp, "sandbox")},
+		Plugins:    kernel.PluginsConfig{Enabled: []string{"catalog", "materials", "templates", "approvals", "releases", "insights", "datasource.redis"}},
+	}
+	app, err := bootstrap.NewApp(ctx, cfg, nil)
+	if err != nil {
+		t.Fatalf("NewApp: %v", err)
+	}
+	t.Cleanup(func() { _ = app.Stop(ctx) })
+	ts := httptest.NewServer(app.HTTP.Handler())
+	t.Cleanup(ts.Close)
+	code, err := app.Identity.RotatePairingToken()
+	if err != nil {
+		t.Fatal(err)
+	}
+	adminTok, _, _, err := app.Identity.ExchangePairingCode(ctx, code, "default")
+	if err != nil {
+		t.Fatal(err)
+	}
+	verifyRealRedisGovernance(t, ts.URL, adminTok)
 }
