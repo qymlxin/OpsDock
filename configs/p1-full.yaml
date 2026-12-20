@@ -38,4 +38,6 @@ plugins:
     - gateway
     - ci.builtin
     - governance
+    - insights
+    - datasource.redis
   settings: {}
