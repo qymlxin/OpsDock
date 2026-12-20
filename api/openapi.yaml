@@ -317,6 +317,162 @@ components:
         activeTasks: { type: integer }
         timers: { type: integer }
         lastError: { type: string }
+    Host:
+      type: object
+      required: [id, workspaceId, projectId, name, address, sshPort, networkZone, os, arch, status]
+      properties:
+        id: { type: string }
+        workspaceId: { type: string }
+        projectId: { type: string }
+        name: { type: string }
+        address: { type: string }
+        sshPort: { type: integer }
+        networkZone: { type: string }
+        os: { type: string }
+        arch: { type: string }
+        status: { type: string }
+        createdAt: { type: string }
+    JobTemplate:
+      type: object
+      required: [id, workspaceId, projectId, name, version, executor, scriptBody, timeoutSec, idempotent, digest]
+      properties:
+        id: { type: string }
+        workspaceId: { type: string }
+        projectId: { type: string }
+        name: { type: string }
+        version: { type: integer }
+        executor: { type: string }
+        scriptBody: { type: string }
+        timeoutSec: { type: integer }
+        idempotent: { type: boolean }
+        digest: { type: string }
+    JobRun:
+      type: object
+      required: [id, workspaceId, projectId, templateId, templateVersion, operationId, targetHosts, status, actorId]
+      properties:
+        id: { type: string }
+        workspaceId: { type: string }
+        projectId: { type: string }
+        templateId: { type: string }
+        templateVersion: { type: integer }
+        operationId: { type: string }
+        targetHosts: { type: array, items: { type: string } }
+        status: { type: string }
+        outputSummary: { type: string }
+        actorId: { type: string }
+    DataSource:
+      type: object
+      required: [id, workspaceId, projectId, name, engine, dsnRef, readOnlyAllowed, environment]
+      properties:
+        id: { type: string }
+        workspaceId: { type: string }
+        projectId: { type: string }
+        name: { type: string }
+        engine: { type: string }
+        dsnRef: { type: string }
+        readOnlyAllowed: { type: boolean }
+        allowedTables: { type: array, items: { type: string } }
+        sensitiveCols: { type: array, items: { type: string } }
+        environment: { type: string }
+    SQLQueryResult:
+      type: object
+      required: [columns, rows, rowCount, truncated]
+      properties:
+        columns: { type: array, items: { type: string } }
+        rows:
+          type: array
+          items: { type: object, additionalProperties: true }
+        rowCount: { type: integer }
+        maskedCols: { type: array, items: { type: string } }
+        truncated: { type: boolean }
+    SQLTicket:
+      type: object
+      required: [id, workspaceId, projectId, dataSourceId, sqlText, riskLevel, reversible, status, affectedRows, applicantId]
+      properties:
+        id: { type: string }
+        workspaceId: { type: string }
+        projectId: { type: string }
+        dataSourceId: { type: string }
+        sqlText: { type: string }
+        riskLevel: { type: string }
+        reversible: { type: boolean }
+        status: { type: string }
+        affectedRows: { type: integer }
+        executionNote: { type: string }
+        applicantId: { type: string }
+    TempGrant:
+      type: object
+      required: [id, workspaceId, projectId, principalId, targetId, action, reason, isEmergency, reviewNeeded, status, expiresAt]
+      properties:
+        id: { type: string }
+        workspaceId: { type: string }
+        projectId: { type: string }
+        principalId: { type: string }
+        targetId: { type: string }
+        action: { type: string }
+        reason: { type: string }
+        isEmergency: { type: boolean }
+        reviewNeeded: { type: boolean }
+        status: { type: string }
+        expiresAt: { type: string }
+        grantedBy: { type: string }
+    GatewayDomain:
+      type: object
+      required: [id, workspaceId, projectId, domain, tlsMode, certExpiresAt]
+      properties:
+        id: { type: string }
+        workspaceId: { type: string }
+        projectId: { type: string }
+        domain: { type: string }
+        tlsMode: { type: string }
+        certExpiresAt: { type: string }
+    GatewayRoute:
+      type: object
+      required: [id, workspaceId, projectId, domainId, pathPrefix, upstreamSvc, canaryWeight, status]
+      properties:
+        id: { type: string }
+        workspaceId: { type: string }
+        projectId: { type: string }
+        domainId: { type: string }
+        pathPrefix: { type: string }
+        upstreamSvc: { type: string }
+        canaryWeight: { type: integer }
+        canarySvc: { type: string }
+        status: { type: string }
+    CIPipeline:
+      type: object
+      required: [id, workspaceId, projectId, name, repoUrl, buildCommand, outputType, retentionMax]
+      properties:
+        id: { type: string }
+        workspaceId: { type: string }
+        projectId: { type: string }
+        name: { type: string }
+        repoUrl: { type: string }
+        buildCommand: { type: string }
+        outputType: { type: string }
+        retentionMax: { type: integer }
+    CIRun:
+      type: object
+      required: [id, workspaceId, pipelineId, commitSha, status, sbomVerified, triggeredBy]
+      properties:
+        id: { type: string }
+        workspaceId: { type: string }
+        pipelineId: { type: string }
+        commitSha: { type: string }
+        status: { type: string }
+        artifactDigest: { type: string }
+        sbomVerified: { type: boolean }
+        logSummary: { type: string }
+        triggeredBy: { type: string }
+    SearchResult:
+      type: object
+      required: [kind, id, name, projectId]
+      properties:
+        kind: { type: string }
+        id: { type: string }
+        name: { type: string }
+        projectId: { type: string }
+        environment: { type: string }
 paths:
   /health/ready:
     get:
@@ -613,3 +769,185 @@ paths:
                 properties:
                   instanceId: { type: string }
                   plugins: { type: array, items: { $ref: '#/components/schemas/PluginStatus' } }
+  /api/v1/hosts:
+    get:
+      security: [{ bearerAuth: [] }]
+      summary: 查询主机资产清单 (OPS-01)
+      responses:
+        "200":
+          description: 主机列表
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/Host' } }
+    post:
+      security: [{ bearerAuth: [] }]
+      summary: 登记主机资产
+      responses:
+        "201":
+          description: 创建成功
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Host' }
+  /api/v1/job-templates:
+    get:
+      security: [{ bearerAuth: [] }]
+      summary: 查询受控作业模板 (OPS-02)
+      responses:
+        "200":
+          description: 模板列表
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/JobTemplate' } }
+  /api/v1/job-runs:
+    get:
+      security: [{ bearerAuth: [] }]
+      summary: 查询批量作业执行记录 (OPS-06)
+      responses:
+        "200":
+          description: 作业记录
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/JobRun' } }
+  /api/v1/datasources:
+    get:
+      security: [{ bearerAuth: [] }]
+      summary: 查询数据源清单 (DB-01)
+      responses:
+        "200":
+          description: 数据源列表
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/DataSource' } }
+  /api/v1/datasources/{id}/query:
+    post:
+      security: [{ bearerAuth: [] }]
+      summary: 执行只读脱敏 SQL 查询 (DB-03/06)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: 查询结果
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SQLQueryResult' }
+  /api/v1/sql-tickets:
+    get:
+      security: [{ bearerAuth: [] }]
+      summary: 查询 SQL 变更工单 (DB-05)
+      responses:
+        "200":
+          description: 工单列表
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/SQLTicket' } }
+  /api/v1/temp-grants:
+    get:
+      security: [{ bearerAuth: [] }]
+      summary: 查询临时授权与应急破窗记录 (IAM-07/10)
+      responses:
+        "200":
+          description: 授权列表
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/TempGrant' } }
+  /api/v1/gateway/domains:
+    get:
+      security: [{ bearerAuth: [] }]
+      summary: 查询网关域名与证书到期 (GW-01/03)
+      responses:
+        "200":
+          description: 域名列表
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/GatewayDomain' } }
+  /api/v1/gateway/routes:
+    get:
+      security: [{ bearerAuth: [] }]
+      summary: 查询网关路由与金丝雀权重 (GW-02/REL-08)
+      responses:
+        "200":
+          description: 路由列表
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/GatewayRoute' } }
+  /api/v1/gateway/nginx-preview:
+    get:
+      security: [{ bearerAuth: [] }]
+      summary: 渲染 NGINX 配置预览
+      responses:
+        "200":
+          description: NGINX 配置
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [nginxConf]
+                properties:
+                  nginxConf: { type: string }
+  /api/v1/pipelines:
+    get:
+      security: [{ bearerAuth: [] }]
+      summary: 查询轻量内置 CI 流水线 (CI-04)
+      responses:
+        "200":
+          description: 流水线列表
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/CIPipeline' } }
+  /api/v1/search:
+    get:
+      security: [{ bearerAuth: [] }]
+      summary: 全局权限过滤检索 (CAT-06)
+      parameters:
+        - name: q
+          in: query
+          schema: { type: string }
+      responses:
+        "200":
+          description: 检索结果
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/SearchResult' } }

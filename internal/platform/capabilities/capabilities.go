@@ -63,6 +63,15 @@ func (s *Service) Resolve(ctx context.Context, p kernel.Principal, targetID stri
 		{"release.rollback", "releases"},
 		{"approval.read", "approvals"},
 		{"approval.decide", "approvals"},
+		{"ops.host.read", "ops"},
+		{"ops.host.write", "ops"},
+		{"ops.job.execute", "ops"},
+		{"db.query", "database"},
+		{"db.datasource.write", "database"},
+		{"access.temp_grant", "access"},
+		{"gateway.read", "gateway"},
+		{"gateway.write", "gateway"},
+		{"ci.builtin.run", "ci.builtin"},
 		{"audit.read", ""},
 		{"admin.plugins.read", ""},
 	}
@@ -108,7 +117,7 @@ func (s *Service) Resolve(ctx context.Context, p kernel.Principal, targetID stri
 	if s.plugins.IsEnabled("templates") {
 		features = append(features, "template.edit")
 	}
-	if s.plugins.IsEnabled("approvals") || s.plugins.IsEnabled("approval.sandbox") || s.plugins.IsEnabled("approval.dingtalk") {
+	if s.plugins.IsEnabled("approvals") || s.plugins.IsEnabled("approval.sandbox") || s.plugins.IsEnabled("approval.dingtalk") || s.plugins.IsEnabled("approval.feishu") {
 		features = append(features, "approval.inbox")
 	}
 	if s.plugins.IsEnabled("deploy.sandbox") {
@@ -117,8 +126,32 @@ func (s *Service) Resolve(ctx context.Context, p kernel.Principal, targetID stri
 	if s.plugins.IsEnabled("deploy.kubernetes") {
 		features = append(features, "deploy.kubernetes")
 	}
+	if s.plugins.IsEnabled("deploy.docker") {
+		features = append(features, "deploy.docker")
+	}
+	if s.plugins.IsEnabled("deploy.systemd") {
+		features = append(features, "deploy.systemd")
+	}
+	if s.plugins.IsEnabled("deploy.pm2") {
+		features = append(features, "deploy.pm2")
+	}
 	if s.plugins.IsEnabled("observe.links") {
 		features = append(features, "observe.links")
+	}
+	if s.plugins.IsEnabled("ops") {
+		features = append(features, "ops.hosts")
+	}
+	if s.plugins.IsEnabled("database") {
+		features = append(features, "db.workbench")
+	}
+	if s.plugins.IsEnabled("access") {
+		features = append(features, "access.grants")
+	}
+	if s.plugins.IsEnabled("gateway") {
+		features = append(features, "gateway.routes")
+	}
+	if s.plugins.IsEnabled("ci.builtin") {
+		features = append(features, "ci.builtin")
 	}
 
 	cfgEpoch := s.cfg.Cluster.ConfigEpoch

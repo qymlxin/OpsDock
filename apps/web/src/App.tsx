@@ -16,6 +16,7 @@ import {
 } from "@opsdock/ui";
 
 const LazyDiffViewer = React.lazy(() => import("./LazyDiffViewer"));
+const LazyP1Panels = React.lazy(() => import("./LazyP1Panels"));
 
 const serviceFormSchema = z.object({
   id: z.string().min(1, "服务 ID 不能为空"),
@@ -32,8 +33,12 @@ const targetFormSchema = z.object({
 import {
   Boxes,
   CheckSquare,
+  Database,
   FileCode2,
+  Globe,
+  HardDrive,
   History,
+  KeyRound,
   LayoutDashboard,
   LogOut,
   Moon,
@@ -42,6 +47,7 @@ import {
   Rocket,
   Server,
   Sun,
+  Workflow,
 } from "lucide-react";
 import { useConnectionStore } from "./store";
 
@@ -52,7 +58,12 @@ type Tab =
   | "releases"
   | "approvals"
   | "audit"
-  | "plugins";
+  | "plugins"
+  | "ops"
+  | "db"
+  | "access"
+  | "gateway"
+  | "ci";
 
 export function App() {
   const store = useConnectionStore();
@@ -267,6 +278,11 @@ export function App() {
     { id: "materials", label: "物料中心", icon: <Boxes size={14} />, visible: hasFeature(caps, "material.edit") },
     { id: "releases", label: "发布与回退", icon: <Rocket size={14} />, visible: hasFeature(caps, "release.timeline") },
     { id: "approvals", label: "审批中心", icon: <CheckSquare size={14} />, visible: hasAction(caps, "approval.read") },
+    { id: "ops", label: "主机与作业", icon: <HardDrive size={14} />, visible: hasFeature(caps, "ops.hosts") },
+    { id: "db", label: "SQL 工作台", icon: <Database size={14} />, visible: hasFeature(caps, "db.workbench") },
+    { id: "access", label: "临时授权", icon: <KeyRound size={14} />, visible: hasFeature(caps, "access.grants") },
+    { id: "gateway", label: "网关路由", icon: <Globe size={14} />, visible: hasFeature(caps, "gateway.routes") },
+    { id: "ci", label: "轻量流水线", icon: <Workflow size={14} />, visible: hasFeature(caps, "ci.builtin") },
     { id: "audit", label: "审计时间线", icon: <History size={14} />, visible: hasAction(caps, "audit.read") },
     { id: "plugins", label: "插件诊断", icon: <PlugZap size={14} />, visible: hasAction(caps, "admin.plugins.read") },
   ] as Array<{ id: Tab; label: string; icon: React.ReactNode; visible: boolean }>).filter((n) => n.visible);
@@ -791,6 +807,12 @@ export function App() {
                 </tbody>
               </table>
             </div>
+          )}
+
+          {(tab === "ops" || tab === "db" || tab === "access" || tab === "gateway" || tab === "ci") && (
+            <React.Suspense fallback={<div className="od-card">正在按需加载 P1 扩展模块...</div>}>
+              <LazyP1Panels tab={tab} client={client} />
+            </React.Suspense>
           )}
         </main>
       </div>

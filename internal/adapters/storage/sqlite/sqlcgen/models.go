@@ -42,6 +42,56 @@ type AuditEvent struct {
 	CreatedAt   string `json:"created_at"`
 }
 
+type ChangeWindow struct {
+	ID          string `json:"id"`
+	WorkspaceID string `json:"workspace_id"`
+	Name        string `json:"name"`
+	Kind        string `json:"kind"`
+	Environment string `json:"environment"`
+	StartsAt    string `json:"starts_at"`
+	EndsAt      string `json:"ends_at"`
+	Reason      string `json:"reason"`
+}
+
+type CiPipeline struct {
+	ID           string `json:"id"`
+	WorkspaceID  string `json:"workspace_id"`
+	ProjectID    string `json:"project_id"`
+	Name         string `json:"name"`
+	RepoUrl      string `json:"repo_url"`
+	BuildCommand string `json:"build_command"`
+	OutputType   string `json:"output_type"`
+	RetentionMax int64  `json:"retention_max"`
+	CreatedAt    string `json:"created_at"`
+}
+
+type CiRun struct {
+	ID             string `json:"id"`
+	WorkspaceID    string `json:"workspace_id"`
+	PipelineID     string `json:"pipeline_id"`
+	CommitSha      string `json:"commit_sha"`
+	Status         string `json:"status"`
+	ArtifactDigest string `json:"artifact_digest"`
+	SbomVerified   int64  `json:"sbom_verified"`
+	LogSummary     string `json:"log_summary"`
+	TriggeredBy    string `json:"triggered_by"`
+	CreatedAt      string `json:"created_at"`
+}
+
+type Datasource struct {
+	ID                string `json:"id"`
+	WorkspaceID       string `json:"workspace_id"`
+	ProjectID         string `json:"project_id"`
+	Name              string `json:"name"`
+	Engine            string `json:"engine"`
+	DsnRef            string `json:"dsn_ref"`
+	ReadOnlyAllowed   int64  `json:"read_only_allowed"`
+	AllowedTablesJson string `json:"allowed_tables_json"`
+	SensitiveColsJson string `json:"sensitive_cols_json"`
+	Environment       string `json:"environment"`
+	CreatedAt         string `json:"created_at"`
+}
+
 type DeploymentUnit struct {
 	ID          string `json:"id"`
 	WorkspaceID string `json:"workspace_id"`
@@ -58,6 +108,45 @@ type ExternalEvent struct {
 	EventID     string `json:"event_id"`
 	PayloadHash string `json:"payload_hash"`
 	ProcessedAt string `json:"processed_at"`
+}
+
+type GatewayDomain struct {
+	ID            string `json:"id"`
+	WorkspaceID   string `json:"workspace_id"`
+	ProjectID     string `json:"project_id"`
+	Domain        string `json:"domain"`
+	TlsMode       string `json:"tls_mode"`
+	CertExpiresAt string `json:"cert_expires_at"`
+	DnsProvider   string `json:"dns_provider"`
+	CreatedAt     string `json:"created_at"`
+}
+
+type GatewayRoute struct {
+	ID           string `json:"id"`
+	WorkspaceID  string `json:"workspace_id"`
+	ProjectID    string `json:"project_id"`
+	DomainID     string `json:"domain_id"`
+	PathPrefix   string `json:"path_prefix"`
+	UpstreamSvc  string `json:"upstream_svc"`
+	CanaryWeight int64  `json:"canary_weight"`
+	CanarySvc    string `json:"canary_svc"`
+	Status       string `json:"status"`
+	UpdatedAt    string `json:"updated_at"`
+}
+
+type Host struct {
+	ID          string `json:"id"`
+	WorkspaceID string `json:"workspace_id"`
+	ProjectID   string `json:"project_id"`
+	Name        string `json:"name"`
+	Address     string `json:"address"`
+	SshPort     int64  `json:"ssh_port"`
+	NetworkZone string `json:"network_zone"`
+	Os          string `json:"os"`
+	Arch        string `json:"arch"`
+	LabelsJson  string `json:"labels_json"`
+	Status      string `json:"status"`
+	CreatedAt   string `json:"created_at"`
 }
 
 type IdempotencyKey struct {
@@ -90,6 +179,37 @@ type Job struct {
 	LastError       string `json:"last_error"`
 	CreatedAt       string `json:"created_at"`
 	UpdatedAt       string `json:"updated_at"`
+}
+
+type JobRun struct {
+	ID              string `json:"id"`
+	WorkspaceID     string `json:"workspace_id"`
+	ProjectID       string `json:"project_id"`
+	TemplateID      string `json:"template_id"`
+	TemplateVersion int64  `json:"template_version"`
+	OperationID     string `json:"operation_id"`
+	TargetHostsJson string `json:"target_hosts_json"`
+	ParamsJson      string `json:"params_json"`
+	Status          string `json:"status"`
+	OutputSummary   string `json:"output_summary"`
+	ActorID         string `json:"actor_id"`
+	CreatedAt       string `json:"created_at"`
+	UpdatedAt       string `json:"updated_at"`
+}
+
+type JobTemplate struct {
+	WorkspaceID string `json:"workspace_id"`
+	ID          string `json:"id"`
+	Version     int64  `json:"version"`
+	ProjectID   string `json:"project_id"`
+	Name        string `json:"name"`
+	Executor    string `json:"executor"`
+	ScriptBody  string `json:"script_body"`
+	TimeoutSec  int64  `json:"timeout_sec"`
+	Idempotent  int64  `json:"idempotent"`
+	Digest      string `json:"digest"`
+	CreatedBy   string `json:"created_by"`
+	CreatedAt   string `json:"created_at"`
 }
 
 type Material struct {
@@ -327,6 +447,23 @@ type Session struct {
 	CreatedAt   string `json:"created_at"`
 }
 
+type SqlTicket struct {
+	ID            string `json:"id"`
+	WorkspaceID   string `json:"workspace_id"`
+	ProjectID     string `json:"project_id"`
+	DatasourceID  string `json:"datasource_id"`
+	SqlText       string `json:"sql_text"`
+	RiskLevel     string `json:"risk_level"`
+	Reversible    int64  `json:"reversible"`
+	ApprovalID    string `json:"approval_id"`
+	Status        string `json:"status"`
+	AffectedRows  int64  `json:"affected_rows"`
+	ExecutionNote string `json:"execution_note"`
+	ApplicantID   string `json:"applicant_id"`
+	CreatedAt     string `json:"created_at"`
+	UpdatedAt     string `json:"updated_at"`
+}
+
 type SystemState struct {
 	Key       string `json:"key"`
 	Value     string `json:"value"`
@@ -351,6 +488,23 @@ type Target struct {
 	CurrentBindingsJson string `json:"current_bindings_json"`
 	CreatedAt           string `json:"created_at"`
 	UpdatedAt           string `json:"updated_at"`
+}
+
+type TempGrant struct {
+	ID           string `json:"id"`
+	WorkspaceID  string `json:"workspace_id"`
+	ProjectID    string `json:"project_id"`
+	PrincipalID  string `json:"principal_id"`
+	TargetID     string `json:"target_id"`
+	Action       string `json:"action"`
+	Reason       string `json:"reason"`
+	IsEmergency  int64  `json:"is_emergency"`
+	ReviewNeeded int64  `json:"review_needed"`
+	PolicyRuleID string `json:"policy_rule_id"`
+	Status       string `json:"status"`
+	ExpiresAt    string `json:"expires_at"`
+	GrantedBy    string `json:"granted_by"`
+	CreatedAt    string `json:"created_at"`
 }
 
 type Workspace struct {

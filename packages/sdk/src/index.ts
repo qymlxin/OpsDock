@@ -18,6 +18,18 @@ export type Release = components["schemas"]["Release"];
 export type Approval = components["schemas"]["Approval"];
 export type AuditEvent = components["schemas"]["AuditEvent"];
 export type PluginStatus = components["schemas"]["PluginStatus"];
+export type Host = components["schemas"]["Host"];
+export type JobTemplate = components["schemas"]["JobTemplate"];
+export type JobRun = components["schemas"]["JobRun"];
+export type DataSource = components["schemas"]["DataSource"];
+export type SQLQueryResult = components["schemas"]["SQLQueryResult"];
+export type SQLTicket = components["schemas"]["SQLTicket"];
+export type TempGrant = components["schemas"]["TempGrant"];
+export type GatewayDomain = components["schemas"]["GatewayDomain"];
+export type GatewayRoute = components["schemas"]["GatewayRoute"];
+export type CIPipeline = components["schemas"]["CIPipeline"];
+export type CIRun = components["schemas"]["CIRun"];
+export type SearchResult = components["schemas"]["SearchResult"];
 
 export class OpsDockApiError extends Error {
   readonly status: number;
@@ -244,5 +256,70 @@ export class OpsDockClient {
       `/api/v1/admin/plugins/${encodeURIComponent(id)}/drain`,
       { method: "POST" }
     );
+  }
+
+  // --- P1 Optional Business Module APIs ---
+  listHosts() {
+    return this.request<{ items: Host[] }>("/api/v1/hosts");
+  }
+  createHost(body: Partial<Host>) {
+    return this.request<Host>("/api/v1/hosts", { method: "POST", body: JSON.stringify(body) });
+  }
+  listJobTemplates() {
+    return this.request<{ items: JobTemplate[] }>("/api/v1/job-templates");
+  }
+  createJobTemplate(body: Partial<JobTemplate>) {
+    return this.request<JobTemplate>("/api/v1/job-templates", { method: "POST", body: JSON.stringify(body) });
+  }
+  listJobRuns() {
+    return this.request<{ items: JobRun[] }>("/api/v1/job-runs");
+  }
+  runBatchJob(body: { templateId: string; version?: number; targetHosts: string[]; args?: Record<string, string> }) {
+    return this.request<JobRun>("/api/v1/job-runs", { method: "POST", body: JSON.stringify(body) });
+  }
+  listDataSources() {
+    return this.request<{ items: DataSource[] }>("/api/v1/datasources");
+  }
+  queryDataSource(id: string, sql: string, maxRows = 100) {
+    return this.request<SQLQueryResult>(`/api/v1/datasources/${encodeURIComponent(id)}/query`, {
+      method: "POST",
+      body: JSON.stringify({ sql, maxRows }),
+    });
+  }
+  listSQLTickets() {
+    return this.request<{ items: SQLTicket[] }>("/api/v1/sql-tickets");
+  }
+  submitSQLTicket(dataSourceId: string, sqlText: string) {
+    return this.request<SQLTicket>("/api/v1/sql-tickets", {
+      method: "POST",
+      body: JSON.stringify({ dataSourceId, sqlText }),
+    });
+  }
+  listTempGrants() {
+    return this.request<{ items: TempGrant[] }>("/api/v1/temp-grants");
+  }
+  createTempGrant(body: { principalId: string; targetId: string; action: string; reason: string; ttlSeconds?: number; isEmergency?: boolean }) {
+    return this.request<TempGrant>("/api/v1/temp-grants", { method: "POST", body: JSON.stringify(body) });
+  }
+  listGatewayDomains() {
+    return this.request<{ items: GatewayDomain[] }>("/api/v1/gateway/domains");
+  }
+  listGatewayRoutes() {
+    return this.request<{ items: GatewayRoute[] }>("/api/v1/gateway/routes");
+  }
+  previewNginxConfig() {
+    return this.request<{ nginxConf: string }>("/api/v1/gateway/nginx-preview");
+  }
+  listPipelines() {
+    return this.request<{ items: CIPipeline[] }>("/api/v1/pipelines");
+  }
+  triggerPipelineRun(pipelineId: string, commitSha: string) {
+    return this.request<CIRun>(`/api/v1/pipelines/${encodeURIComponent(pipelineId)}/runs`, {
+      method: "POST",
+      body: JSON.stringify({ commitSha }),
+    });
+  }
+  globalSearch(q: string) {
+    return this.request<{ items: SearchResult[] }>(`/api/v1/search?q=${encodeURIComponent(q)}`);
   }
 }
