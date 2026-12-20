@@ -53,6 +53,9 @@ func (s *Service) CreateHost(ctx context.Context, p kernel.Principal, h ports.Ho
 	if h.Name == "" {
 		h.Name = h.ID
 	}
+	if h.Status == "" {
+		h.Status = "online"
+	}
 	if err := kernel.EnforceAuthz(ctx, s.authz, kernel.AuthzRequest{
 		Principal: p, WorkspaceID: h.WorkspaceID, ProjectID: h.ProjectID, Action: "ops.host.write", Resource: "host", ResourceID: h.ID,
 	}); err != nil {

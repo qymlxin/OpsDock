@@ -10,7 +10,29 @@ import (
 	"time"
 )
 
-const pgBinDir = "/opt/homebrew/opt/postgresql@16/bin"
+func findPGBinDir() string {
+	if envDir := os.Getenv("PG_BIN_DIR"); envDir != "" {
+		if _, err := os.Stat(filepath.Join(envDir, "initdb")); err == nil {
+			return envDir
+		}
+	}
+	candidates := []string{
+		"/opt/homebrew/opt/postgresql@16/bin",
+		"/usr/local/opt/postgresql@16/bin",
+		"/usr/lib/postgresql/16/bin",
+		"/usr/lib/postgresql/17/bin",
+		"/usr/lib/postgresql/15/bin",
+	}
+	for _, d := range candidates {
+		if _, err := os.Stat(filepath.Join(d, "initdb")); err == nil {
+			return d
+		}
+	}
+	if p, err := exec.LookPath("initdb"); err == nil {
+		return filepath.Dir(p)
+	}
+	return "/opt/homebrew/opt/postgresql@16/bin"
+}
 
 // Cluster wraps an ephemeral isolated PostgreSQL 16 instance for tests.
 type Cluster struct {
@@ -32,10 +54,11 @@ func freePort(t *testing.T) int {
 // StartPG16 initializes and starts a temporary PostgreSQL 16 server and guarantees cleanup.
 func StartPG16(t *testing.T) *Cluster {
 	t.Helper()
+	pgBinDir := findPGBinDir()
 	initdb := filepath.Join(pgBinDir, "initdb")
 	pgctl := filepath.Join(pgBinDir, "pg_ctl")
 	if _, err := os.Stat(initdb); err != nil {
-		t.Fatalf("postgresql@16 initdb not found at %s: %v", initdb, err)
+		t.Fatalf("postgresql initdb not found (searched %s and PATH): %v", pgBinDir, err)
 	}
 
 	dir := filepath.Join(t.TempDir(), "pgdata")

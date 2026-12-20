@@ -69,6 +69,7 @@ type CLIOverrides struct {
 	Roles      []string
 	Listen     string
 	DataDir    string
+	StaticDir  string
 	InstanceID string
 	NodeID     string
 }
@@ -187,6 +188,9 @@ func applyCLIOverrides(cfg *Config, o CLIOverrides) {
 		if cfg.Sandbox.StateDir == "" {
 			cfg.Sandbox.StateDir = filepath.Join(o.DataDir, "sandbox")
 		}
+	}
+	if o.StaticDir != "" {
+		cfg.HTTP.StaticDir = o.StaticDir
 	}
 	if o.InstanceID != "" {
 		cfg.InstanceID = o.InstanceID

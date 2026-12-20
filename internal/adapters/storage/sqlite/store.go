@@ -11,7 +11,6 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
-	"syscall"
 	"time"
 
 	"github.com/pressly/goose/v3"
@@ -43,7 +42,7 @@ func Open(dataDir string) (*Store, error) {
 	if err != nil {
 		return nil, fmt.Errorf("open lock file: %w", err)
 	}
-	if err := syscall.Flock(int(lf.Fd()), syscall.LOCK_EX|syscall.LOCK_NB); err != nil {
+	if err := lockFileExclusive(lf); err != nil {
 		_ = lf.Close()
 		return nil, kernel.NewError(kernel.ErrCodeConflict, fmt.Sprintf("dataDir %s is already locked by another opsdock instance", dataDir))
 	}
@@ -52,7 +51,7 @@ func Open(dataDir string) (*Store, error) {
 	dsn := fmt.Sprintf("file:%s?_pragma=journal_mode(WAL)&_pragma=busy_timeout(5000)&_pragma=foreign_keys(ON)", dbPath)
 	db, err := sql.Open("sqlite", dsn)
 	if err != nil {
-		_ = syscall.Flock(int(lf.Fd()), syscall.LOCK_UN)
+		_ = unlockFile(lf)
 		_ = lf.Close()
 		return nil, fmt.Errorf("open sqlite: %w", err)
 	}
@@ -78,7 +77,7 @@ func (s *Store) Close() error {
 		err = s.db.Close()
 	}
 	if s.lockFile != nil {
-		_ = syscall.Flock(int(s.lockFile.Fd()), syscall.LOCK_UN)
+		_ = unlockFile(s.lockFile)
 		_ = s.lockFile.Close()
 	}
 	return err

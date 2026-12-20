@@ -8,6 +8,7 @@ import (
 	"log/slog"
 	"os"
 	"os/signal"
+	"path/filepath"
 	"strings"
 	"syscall"
 	"time"
@@ -82,6 +83,7 @@ func parseCommonFlags(name string, args []string) (string, kernel.CLIOverrides, 
 	rolesStr := fs.String("roles", "", "comma-separated roles override (api,scheduler,worker)")
 	listen := fs.String("listen", "", "http listen addr override")
 	dataDir := fs.String("data-dir", "", "storage dataDir override")
+	staticDir := fs.String("static-dir", "", "optional built web UI directory (defaults to ./web beside binary if present)")
 	instanceID := fs.String("instance-id", "", "instanceId override")
 	nodeID := fs.String("node-id", "", "cluster nodeId override")
 	sidecar := fs.Bool("sidecar-handshake", false, "emit private JSON handshake line on stdout for Tauri sidecar")
@@ -100,6 +102,7 @@ func parseCommonFlags(name string, args []string) (string, kernel.CLIOverrides, 
 		Roles:      roles,
 		Listen:     *listen,
 		DataDir:    *dataDir,
+		StaticDir:  *staticDir,
 		InstanceID: *instanceID,
 		NodeID:     *nodeID,
 	}, *sidecar, nil
@@ -113,6 +116,14 @@ func runConfigCheck(args []string) error {
 	cfg, err := kernel.LoadConfig(cfgPath, ov)
 	if err != nil {
 		return err
+	}
+	if cfg.HTTP.StaticDir == "" {
+		if exe, err := os.Executable(); err == nil {
+			cand := filepath.Join(filepath.Dir(exe), "web")
+			if _, err := os.Stat(filepath.Join(cand, "index.html")); err == nil {
+				cfg.HTTP.StaticDir = cand
+			}
+		}
 	}
 	// Resolve plugin dependency DAG without calling New().
 	mgr := kernel.NewManager(cfg, kernel.NewPortRegistry())
@@ -144,6 +155,14 @@ func runPluginsList(args []string) error {
 	if err != nil {
 		return err
 	}
+	if cfg.HTTP.StaticDir == "" {
+		if exe, err := os.Executable(); err == nil {
+			cand := filepath.Join(filepath.Dir(exe), "web")
+			if _, err := os.Stat(filepath.Join(cand, "index.html")); err == nil {
+				cfg.HTTP.StaticDir = cand
+			}
+		}
+	}
 	mgr := kernel.NewManager(cfg, kernel.NewPortRegistry())
 	for _, f := range bootstrap.AllFactories() {
 		if err := mgr.RegisterFactory(f); err != nil {
@@ -166,6 +185,14 @@ func runMigrate(args []string) error {
 	cfg, err := kernel.LoadConfig(cfgPath, ov)
 	if err != nil {
 		return err
+	}
+	if cfg.HTTP.StaticDir == "" {
+		if exe, err := os.Executable(); err == nil {
+			cand := filepath.Join(filepath.Dir(exe), "web")
+			if _, err := os.Stat(filepath.Join(cand, "index.html")); err == nil {
+				cfg.HTTP.StaticDir = cand
+			}
+		}
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 	defer cancel()
@@ -199,6 +226,14 @@ func runStart(args []string) error {
 	cfg, err := kernel.LoadConfig(cfgPath, ov)
 	if err != nil {
 		return err
+	}
+	if cfg.HTTP.StaticDir == "" {
+		if exe, err := os.Executable(); err == nil {
+			cand := filepath.Join(filepath.Dir(exe), "web")
+			if _, err := os.Stat(filepath.Join(cand, "index.html")); err == nil {
+				cfg.HTTP.StaticDir = cand
+			}
+		}
 	}
 	logger := slog.New(slog.NewJSONHandler(os.Stderr, &slog.HandlerOptions{Level: slog.LevelInfo}))
 	ctx, cancel := context.WithCancel(context.Background())

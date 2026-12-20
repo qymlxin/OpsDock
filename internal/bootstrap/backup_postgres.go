@@ -5,12 +5,35 @@ package bootstrap
 import (
 	"context"
 	"fmt"
+	"os"
 	"os/exec"
+	"path/filepath"
 
 	"example.com/opsdock/internal/adapters/storage/postgres"
 	"example.com/opsdock/internal/kernel"
 	"example.com/opsdock/internal/platform/secrets"
 )
+
+func resolvePGBinary(name string) string {
+	candidates := []string{
+		filepath.Join("/opt/homebrew/opt/postgresql@16/bin", name),
+		filepath.Join("/usr/local/opt/postgresql@16/bin", name),
+		filepath.Join("/usr/lib/postgresql/16/bin", name),
+		filepath.Join("/usr/lib/postgresql/17/bin", name),
+	}
+	if dir := os.Getenv("PG_BIN_DIR"); dir != "" {
+		candidates = append([]string{filepath.Join(dir, name)}, candidates...)
+	}
+	for _, c := range candidates {
+		if _, err := os.Stat(c); err == nil {
+			return c
+		}
+	}
+	if p, err := exec.LookPath(name); err == nil {
+		return p
+	}
+	return name
+}
 
 func init() {
 	BackupHandlers["postgres"] = func(ctx context.Context, cfg kernel.Config, outPath string) error {
@@ -18,7 +41,7 @@ func init() {
 		if err != nil {
 			return err
 		}
-		cmd := exec.CommandContext(ctx, "/opt/homebrew/opt/postgresql@16/bin/pg_dump", "--clean", "--if-exists", "-f", outPath, dsn)
+		cmd := exec.CommandContext(ctx, resolvePGBinary("pg_dump"), "--clean", "--if-exists", "-f", outPath, dsn)
 		if out, err := cmd.CombinedOutput(); err != nil {
 			return fmt.Errorf("pg_dump failed: %w: %s", err, string(out))
 		}
@@ -29,7 +52,7 @@ func init() {
 		if err != nil {
 			return err
 		}
-		cmd := exec.CommandContext(ctx, "/opt/homebrew/opt/postgresql@16/bin/psql", dsn, "-f", inPath)
+		cmd := exec.CommandContext(ctx, resolvePGBinary("psql"), dsn, "-f", inPath)
 		if out, err := cmd.CombinedOutput(); err != nil {
 			return fmt.Errorf("psql restore failed: %w: %s", err, string(out))
 		}
