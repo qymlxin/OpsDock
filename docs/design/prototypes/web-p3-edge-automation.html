@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>OpsDock · P3 Edge, Self-Healing &amp; Enterprise Resilience Prototype (v0.5.0)</title>
+  <style>
+    :root {
+      --bg: #0b1020; --surface: #131b2e; --surface-2: #1a243d; --border: #263352;
+      --text: #e6edf7; --muted: #93a4c3; --accent: #3b82f6; --ok: #10b981;
+      --warn: #f59e0b; --danger: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: var(--bg); color: var(--text); }
+    header { display: flex; align-items: center; justify-content: space-between; padding: 14px 20px; border-bottom: 1px solid var(--border); background: var(--surface); }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; }
+    .pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; border: 1px solid var(--border); background: var(--surface-2); color: var(--muted); }
+    .pill-ok { border-color: rgba(16,185,129,.4); color: #6ee7b7; background: rgba(16,185,129,.12); }
+    .pill-warn { border-color: rgba(245,158,11,.4); color: #fcd34d; background: rgba(245,158,11,.12); }
+    .pill-danger { border-color: rgba(239,68,68,.4); color: #fca5a5; background: rgba(239,68,68,.12); }
+    .btn { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 6px 12px; font-size: 12px; cursor: pointer; }
+    .btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    main { max-width: 1280px; margin: 0 auto; padding: 18px 20px; display: grid; gap: 14px; }
+    .banner { padding: 10px 14px; border-radius: 8px; border: 1px solid rgba(245,158,11,.4); background: rgba(245,158,11,.1); font-size: 12px; color: #fde68a; display: flex; justify-content: space-between; align-items: center; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 14px; }
+    .card h2 { margin: 0 0 10px; font-size: 14px; display: flex; justify-content: space-between; align-items: center; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th, td { text-align: left; padding: 7px 6px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-weight: 500; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    pre { margin: 8px 0 0; padding: 8px; border-radius: 6px; background: var(--bg); border: 1px solid var(--border); font-size: 11px; overflow: auto; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span>OpsDock · 运维坞</span>
+      <span class="pill">v0.5.0 P3 Edge &amp; Automation Prototype</span>
+      <span class="pill pill-ok">edgeauto.center</span>
+    </div>
+    <div style="display:flex; gap:8px; align-items:center;">
+      <span class="pill">RUN-13 · PLT-10/11 · CLD-08/09 · GW-09</span>
+      <button class="btn" id="langBtn">English</button>
+    </div>
+  </header>
+
+  <main>
+    <div class="banner">
+      <span data-i18n="guard">P3 自动化安全底线：边缘节点离线恢复后过期命令绝不补跑、繁忙窗口禁止强制重启；自愈规则触发超限立即熔断转人工；IaC 销毁前必查备份与审批摘要。</span>
+      <span class="pill pill-warn">HUMAN-IN-THE-LOOP</span>
+    </div>
+
+    <section class="grid-2">
+      <div class="card">
+        <h2>
+          <span data-i18n="edgeTitle">边缘与离线节点管理 (RUN-13 / PLT-11)</span>
+          <span class="pill pill-ok">Jetson / Store ARM64</span>
+        </h2>
+        <table>
+          <thead><tr><th>Node</th><th>Site / Group</th><th>Arch</th><th>Window</th><th>Sync Result</th></tr></thead>
+          <tbody>
+            <tr>
+              <td class="mono">store-sh-01</td><td>shanghai / retail-pos</td><td class="mono">arm64</td>
+              <td><span class="pill pill-ok">idle</span></td>
+              <td><span class="pill pill-ok">applied v3.2</span> · <span class="pill pill-warn">skipped expired v3.0</span></td>
+            </tr>
+            <tr>
+              <td class="mono">jetson-bj-04</td><td>beijing / vision-ai</td><td class="mono">arm64</td>
+              <td><span class="pill pill-danger">busy window</span></td>
+              <td><span class="pill pill-warn">reboot deferred</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="card">
+        <h2>
+          <span data-i18n="healTitle">Runbook 自助动作与受控自愈熔断 (PLT-10)</span>
+          <span class="pill pill-danger">Circuit Breaker</span>
+        </h2>
+        <table>
+          <thead><tr><th>Alert Fingerprint</th><th>Runbook</th><th>Cooldown / Max</th><th>Triggers</th><th>State</th></tr></thead>
+          <tbody>
+            <tr>
+              <td class="mono">oom-order-api</td><td class="mono">rb-restart-pod</td><td>300s / max 2</td><td>2 / 2</td>
+              <td><span class="pill pill-danger">CIRCUIT OPEN → HUMAN</span></td>
+            </tr>
+            <tr>
+              <td class="mono">disk-tmp-85pct</td><td class="mono">rb-clean-tmp</td><td>600s / max 3</td><td>1 / 3</td>
+              <td><span class="pill pill-ok">armed</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div class="card">
+        <h2>
+          <span data-i18n="iacTitle">IaC 计划审批 (CLD-08) &amp; 跨区容灾演练 (CLD-09)</span>
+          <span class="pill">Terraform / OpenTofu</span>
+        </h2>
+        <table>
+          <thead><tr><th>Plan / DR Drill</th><th>Digest / Regions</th><th>Destroy / Lag</th><th>Backup / Check</th><th>Status</th></tr></thead>
+          <tbody>
+            <tr>
+              <td class="mono">tf-prod-vpc</td><td class="mono">sha256:4c8a…</td><td>destroy=1</td>
+              <td><span class="pill pill-danger">backup unverified</span></td>
+              <td><span class="pill pill-danger">APPLY BLOCKED</span></td>
+            </tr>
+            <tr>
+              <td class="mono">dr-cn-east→west</td><td>cn-east → cn-west</td><td>lag=4s (RPO 30s)</td>
+              <td><span class="pill pill-ok">consistency OK</span></td>
+              <td><span class="pill pill-ok">passed</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="card">
+        <h2>
+          <span data-i18n="gwTitle">多流量入口迁移兼容性检查 (GW-09)</span>
+          <span class="pill pill-warn">Zero Silent Auth Drop</span>
+        </h2>
+        <pre class="mono">Source: nginx  →  Target: kubernetes-gateway-api
+Incompatible Policies Detected:
+  - nginx.ingress.kubernetes.io/auth-url (requires EnvoyPolicy/ReferenceGrant)
+  - custom lua_header_filter (manual port required)
+Result: compatible=false — migration BLOCKED until auth policies are mapped.</pre>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const dict = {
+      "zh-CN": {
+        guard: "P3 自动化安全底线：边缘节点离线恢复后过期命令绝不补跑、繁忙窗口禁止强制重启；自愈规则触发超限立即熔断转人工；IaC 销毁前必查备份与审批摘要。",
+        edgeTitle: "边缘与离线节点管理 (RUN-13 / PLT-11)",
+        healTitle: "Runbook 自助动作与受控自愈熔断 (PLT-10)",
+        iacTitle: "IaC 计划审批 (CLD-08) & 跨区容灾演练 (CLD-09)",
+        gwTitle: "多流量入口迁移兼容性检查 (GW-09)",
+        btn: "English"
+      },
+      "en-US": {
+        guard: "P3 Automation Safety Floor: Expired commands never replay on edge reconnect & busy windows block forced reboot; repeated auto-remediation trips circuit breaker to human escalation; IaC destroy requires backup & plan digest approval.",
+        edgeTitle: "Edge & Offline Node Management (RUN-13 / PLT-11)",
+        healTitle: "Self-Service Runbooks & Auto-Remediation Circuit Breaker (PLT-10)",
+        iacTitle: "IaC Plan Approval (CLD-08) & Cross-Region DR Drills (CLD-09)",
+        gwTitle: "Multi-Gateway Migration Compatibility Guard (GW-09)",
+        btn: "中文"
+      }
+    };
+    let lang = "zh-CN";
+    document.getElementById("langBtn").addEventListener("click", () => {
+      lang = lang === "zh-CN" ? "en-US" : "zh-CN";
+      for (const el of document.querySelectorAll("[data-i18n]")) el.textContent = dict[lang][el.dataset.i18n];
+      document.getElementById("langBtn").textContent = dict[lang].btn;
+    });
+  </script>
+</body>
+</html>
