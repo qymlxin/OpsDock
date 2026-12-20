@@ -7,13 +7,14 @@
     "build:web": "pnpm --filter @opsdock/web build",
     "tauri": "tauri",
     "test": "vitest run",
-    "build": "echo 'Tauri desktop shell lives in src-tauri/; run cargo test in src-tauri/'"
+    "build": "tauri build --bundles app"
   },
   "dependencies": {
     "@opsdock/client-core": "workspace:*",
     "@opsdock/sdk": "workspace:*"
   },
   "devDependencies": {
+    "@tauri-apps/cli": "^2.2.7",
     "vitest": "^2.1.8"
   }
 }

@@ -1,9 +1,5 @@
-use opsdock_desktop_shell::{ConnectionMode, SidecarManager};
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 fn main() {
-    let mgr = SidecarManager::new(ConnectionMode::Local);
-    println!(
-        "OpsDock desktop shell ready (mode={:?}, thin host delegating business logic to Go sidecar)",
-        mgr.mode()
-    );
+    opsdock_desktop_lib::run();
 }

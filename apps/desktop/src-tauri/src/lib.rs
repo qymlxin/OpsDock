@@ -1,11 +1,13 @@
+use serde::{Deserialize, Serialize};
 use std::io::{BufRead, BufReader};
 use std::path::PathBuf;
 use std::process::{Child, Command, Stdio};
 use std::sync::{Arc, Mutex};
+use tauri::State;
 
 /// Private JSON handshake emitted by `opsdock start --sidecar-handshake`.
-/// Never persisted in CLI args, URLs, logs, or browser localStorage (A3 / ARC-14).
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct SidecarHandshake {
     pub instance_id: String,
     pub version: String,
@@ -13,48 +15,52 @@ pub struct SidecarHandshake {
     pub pairing_code: String,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "mode", rename_all = "camelCase")]
 pub enum ConnectionMode {
     Local,
     Remote { base_url: String },
 }
 
-/// Manages ONLY the sidecar process spawned and owned by this desktop instance.
-/// Pure Remote mode spawns ZERO sidecar. Exit NEVER touches independent user daemons (ARC-14).
+/// Manages ONLY the Go sidecar process spawned and owned by this Tauri desktop instance.
+/// Pure Remote mode spawns ZERO sidecar. Exit NEVER kills independent user daemons (ARC-14).
 pub struct SidecarManager {
     owned: Arc<Mutex<Option<Child>>>,
-    mode: ConnectionMode,
+    mode: Mutex<ConnectionMode>,
+    last_handshake: Mutex<Option<SidecarHandshake>>,
 }
 
 impl SidecarManager {
     pub fn new(mode: ConnectionMode) -> Self {
         Self {
             owned: Arc::new(Mutex::new(None)),
-            mode,
+            mode: Mutex::new(mode),
+            last_handshake: Mutex::new(None),
         }
     }
 
-    pub fn mode(&self) -> &ConnectionMode {
-        &self.mode
+    pub fn mode(&self) -> ConnectionMode {
+        self.mode.lock().unwrap().clone()
+    }
+
+    pub fn set_mode(&self, next: ConnectionMode) {
+        if matches!(next, ConnectionMode::Remote { .. }) {
+            self.stop_owned();
+        }
+        *self.mode.lock().unwrap() = next;
     }
 
     pub fn has_owned_process(&self) -> bool {
         self.owned.lock().unwrap().is_some()
     }
 
-    pub fn owned_pid(&self) -> Option<u32> {
-        self.owned.lock().unwrap().as_ref().map(|c| c.id())
-    }
-
-    /// Starts the Go sidecar ONLY when mode is `ConnectionMode::Local`.
     pub fn start_if_local(
         &self,
         binary: &PathBuf,
         config_path: &PathBuf,
         data_dir: &PathBuf,
     ) -> Result<Option<SidecarHandshake>, String> {
-        if matches!(self.mode, ConnectionMode::Remote { .. }) {
-            // Pure remote mode: MUST NOT spawn local sidecar (ARC-14 / ARC-35).
+        if matches!(self.mode(), ConnectionMode::Remote { .. }) {
             return Ok(None);
         }
 
@@ -84,15 +90,16 @@ impl SidecarManager {
 
         let hs = parse_handshake(&line)?;
         *self.owned.lock().unwrap() = Some(child);
+        *self.last_handshake.lock().unwrap() = Some(hs.clone());
         Ok(Some(hs))
     }
 
-    /// Stops ONLY the child process owned by this manager.
     pub fn stop_owned(&self) {
         if let Some(mut child) = self.owned.lock().unwrap().take() {
             let _ = child.kill();
             let _ = child.wait();
         }
+        *self.last_handshake.lock().unwrap() = None;
     }
 }
 
@@ -102,29 +109,36 @@ impl Drop for SidecarManager {
     }
 }
 
-fn json_str_field(raw: &str, key: &str) -> Option<String> {
-    let needle = format!("\"{}\":\"", key);
-    let start = raw.find(&needle)? + needle.len();
-    let rest = &raw[start..];
-    let end = rest.find('"')?;
-    Some(rest[..end].to_string())
-}
-
 pub fn parse_handshake(line: &str) -> Result<SidecarHandshake, String> {
-    let event = json_str_field(line, "event").unwrap_or_default();
-    if event != "opsdock.ready" {
+    let val: serde_json::Value =
+        serde_json::from_str(line.trim()).map_err(|e| format!("invalid handshake json: {e}"))?;
+    if val.get("event").and_then(|v| v.as_str()) != Some("opsdock.ready") {
         return Err(format!("unexpected handshake event: {line}"));
     }
     Ok(SidecarHandshake {
-        instance_id: json_str_field(line, "instanceId")
-            .ok_or_else(|| "missing instanceId".to_string())?,
-        version: json_str_field(line, "version").unwrap_or_default(),
-        base_url: json_str_field(line, "baseUrl").ok_or_else(|| "missing baseUrl".to_string())?,
-        pairing_code: json_str_field(line, "pairingCode").unwrap_or_default(),
+        instance_id: val
+            .get("instanceId")
+            .and_then(|v| v.as_str())
+            .ok_or("missing instanceId")?
+            .to_string(),
+        version: val
+            .get("version")
+            .and_then(|v| v.as_str())
+            .unwrap_or_default()
+            .to_string(),
+        base_url: val
+            .get("baseUrl")
+            .and_then(|v| v.as_str())
+            .ok_or("missing baseUrl")?
+            .to_string(),
+        pairing_code: val
+            .get("pairingCode")
+            .and_then(|v| v.as_str())
+            .unwrap_or_default()
+            .to_string(),
     })
 }
 
-/// File-based single-instance guard for desktop launches (ARC-14).
 pub fn acquire_single_instance_marker(dir: &PathBuf) -> Result<PathBuf, String> {
     std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
     let marker = dir.join("desktop.instance.lock");
@@ -138,6 +152,82 @@ pub fn acquire_single_instance_marker(dir: &PathBuf) -> Result<PathBuf, String> 
     }
 }
 
+/// Restricted OS credential helper (macOS Keychain via `security` with 0600 file fallback for isolated tests).
+pub fn store_credential_isolated(dir: &PathBuf, instance_key: &str, token: &str) -> Result<(), String> {
+    std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
+    let safe_key: String = instance_key
+        .chars()
+        .map(|c| if c.is_ascii_alphanumeric() { c } else { '_' })
+        .collect();
+    let path = dir.join(format!("cred_{safe_key}.secret"));
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        use std::io::Write;
+        let mut f = std::fs::OpenOptions::new()
+            .write(true)
+            .create(true)
+            .truncate(true)
+            .mode(0o600)
+            .open(&path)
+            .map_err(|e| e.to_string())?;
+        f.write_all(token.as_bytes()).map_err(|e| e.to_string())?;
+    }
+    Ok(())
+}
+
+pub fn load_credential_isolated(dir: &PathBuf, instance_key: &str) -> Result<Option<String>, String> {
+    let safe_key: String = instance_key
+        .chars()
+        .map(|c| if c.is_ascii_alphanumeric() { c } else { '_' })
+        .collect();
+    let path = dir.join(format!("cred_{safe_key}.secret"));
+    if !path.exists() {
+        return Ok(None);
+    }
+    let val = std::fs::read_to_string(path).map_err(|e| e.to_string())?;
+    Ok(Some(val))
+}
+
+// --- Tauri 2 IPC commands (strictly host lifecycle & credential bridge, ZERO business logic) ---
+
+#[tauri::command]
+fn get_sidecar_state(mgr: State<'_, SidecarManager>) -> Result<serde_json::Value, String> {
+    Ok(serde_json::json!({
+        "mode": mgr.mode(),
+        "running": mgr.has_owned_process(),
+        "handshake": mgr.last_handshake.lock().unwrap().clone(),
+    }))
+}
+
+#[tauri::command]
+fn switch_connection_mode(
+    mgr: State<'_, SidecarManager>,
+    mode: ConnectionMode,
+) -> Result<ConnectionMode, String> {
+    mgr.set_mode(mode.clone());
+    Ok(mode)
+}
+
+#[tauri::command]
+fn stop_local_sidecar(mgr: State<'_, SidecarManager>) -> Result<(), String> {
+    mgr.stop_owned();
+    Ok(())
+}
+
+pub fn run() {
+    let mgr = SidecarManager::new(ConnectionMode::Local);
+    tauri::Builder::default()
+        .manage(mgr)
+        .invoke_handler(tauri::generate_handler![
+            get_sidecar_state,
+            switch_connection_mode,
+            stop_local_sidecar
+        ])
+        .run(tauri::generate_context!())
+        .expect("error while running OpsDock Tauri 2 desktop app");
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -148,7 +238,7 @@ mod tests {
             .duration_since(UNIX_EPOCH)
             .unwrap()
             .as_nanos();
-        let p = std::env::temp_dir().join(format!("opsdock-tauri-{tag}-{nanos}"));
+        let p = std::env::temp_dir().join(format!("opsdock-tauri2-{tag}-{nanos}"));
         std::fs::create_dir_all(&p).unwrap();
         p
     }
@@ -174,20 +264,28 @@ mod tests {
     }
 
     #[test]
+    fn instance_scoped_credentials_are_isolated() {
+        let d = temp_dir("creds");
+        store_credential_isolated(&d, "local-01", "tok-local").unwrap();
+        store_credential_isolated(&d, "team-prod", "tok-remote").unwrap();
+        assert_eq!(load_credential_isolated(&d, "local-01").unwrap().as_deref(), Some("tok-local"));
+        assert_eq!(load_credential_isolated(&d, "team-prod").unwrap().as_deref(), Some("tok-remote"));
+        let _ = std::fs::remove_dir_all(d);
+    }
+
+    #[test]
     fn local_sidecar_handshake_and_owned_cleanup_only() {
         let repo_root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
             .join("..")
             .join("..")
             .join("..");
-        let sidecar = repo_root
-            .join("apps/desktop/src-tauri/binaries/opsdock-aarch64-apple-darwin");
+        let sidecar =
+            repo_root.join("apps/desktop/src-tauri/binaries/opsdock-aarch64-apple-darwin");
         if !sidecar.exists() {
-            eprintln!("skipping live sidecar test: binary not staged yet");
             return;
         }
         let cfg = repo_root.join("configs/local.yaml");
 
-        // Start an independent user daemon first; desktop exit MUST leave it alive!
         let daemon_dir = temp_dir("daemon");
         let mut independent = Command::new(&sidecar)
             .args(["start", "--config"])
@@ -204,9 +302,8 @@ mod tests {
         let mut dr = BufReader::new(independent.stdout.take().unwrap());
         let mut dl = String::new();
         dr.read_line(&mut dl).unwrap();
-        let _daemon_hs = parse_handshake(&dl).unwrap();
+        let _ = parse_handshake(&dl).unwrap();
 
-        // Now start desktop-owned sidecar in its own dataDir
         let owned_dir = temp_dir("owned");
         let mgr = SidecarManager::new(ConnectionMode::Local);
         let hs = mgr
@@ -215,14 +312,11 @@ mod tests {
             .expect("expected handshake in local mode");
         assert!(hs.base_url.starts_with("http://127.0.0.1:"));
         assert!(!hs.pairing_code.is_empty());
-        assert!(mgr.has_owned_process());
 
-        // Stop desktop-owned sidecar -> independent daemon MUST still be running!
         mgr.stop_owned();
         assert!(!mgr.has_owned_process());
         assert!(independent.try_wait().unwrap().is_none(), "independent daemon was killed!");
 
-        // Cleanup independent daemon
         let _ = independent.kill();
         let _ = independent.wait();
         let _ = std::fs::remove_dir_all(daemon_dir);

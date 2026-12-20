@@ -1,13 +1,22 @@
 [package]
-name = "opsdock-desktop-shell"
+name = "opsdock-desktop"
 version = "0.1.0"
 edition = "2021"
-description = "OpsDock (运维坞) thin desktop host shell: sidecar lifecycle, private handshake, single-instance guard, and credential isolation."
+description = "OpsDock (运维坞) Tauri 2 desktop application: thin Rust shell for WebView, Go sidecar lifecycle, single-instance guard, and OS credential store."
 
 [lib]
-name = "opsdock_desktop_shell"
+name = "opsdock_desktop_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
 path = "src/lib.rs"
 
 [[bin]]
-name = "opsdock-desktop-shell"
+name = "opsdock-desktop"
 path = "src/main.rs"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tauri = { version = "2", features = [] }
