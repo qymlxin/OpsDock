@@ -5,13 +5,13 @@
 
 ## 本轮摘要
 
-- **当前阶段**：M0 已完成并验证，进入 M1
-- **变更集及环境**：macOS arm64, Go 1.26.0 (自动升级以适配 `goose/v3@v3.30.2`), Node v22.22.0, pnpm 10.18.3, Rust 1.97.1, PG 16.15, SQLite 3.51.0
+- **当前阶段**：M1 已完成并验证（含 D01–D12 全部官方契约向量 PASS），进入 M2
+- **变更集及环境**：macOS arm64, Go 1.26.0, Node v22.22.0, pnpm 10.18.3, Rust 1.97.1, PG 16.15, SQLite 3.51.0
 - **实跑命令与关键结果**：
-  - `go test -v -count=1 ./tests/arch/... ./tests/m0/...` → 全部通过（0.03s）
-  - `go build -o bin/opsdock ./cmd/opsdock` → 成功
-  - `./scripts/verify-m0.sh` → 待执行并确认
-- **下一步**：推进 M1（插件生命周期完整验证、模板、发布规划器、审批引擎、沙箱部署器及 D01–D12 契约向量测试）
+  - `go test -v -count=1 ./tests/arch/... ./tests/m0/... ./tests/m1/...` → 全部通过（arch 0.01s, m0 0.03s, m1 0.25s）
+  - `TestM1_ContractVectors_D01_to_D12` → 12/12 PASS
+  - `./scripts/verify-m0.sh` → M0 CLI verification PASS
+- **下一步**：推进 M2（PostgreSQL 16 适配器、双存储契约同测、真实多进程 2 API + 2 scheduler + 2 worker 演练）
 
 ## M0 架构验收 · 7 项
 
@@ -29,16 +29,16 @@
 
 | 编号 | 操作或功能 | 状态 | 实现与验证证据 | 未完成与下一步 |
 | --- | --- | --- | --- | --- |
-| ARC-04 | 切换插件，制造缺失依赖、循环和版本冲突 | 未开始 | 待填写 | M1 |
-| ARC-05 | 对执行中的插件发起受控停用，再重启 | 未开始 | 待填写 | M1 |
-| ARC-06 | 双目标演练，首批注入失败 | 未开始 | 待填写 | M1 |
-| ARC-25 | 在沙箱增加第三种物料提供者，注册、禁用、恢复，再制造同 ID 或模式冲突 | 未开始 | 待填写 | M1 |
-| ARC-26 | 双目标引用同一镜像、不同配置版本，再增加第二个同类配置角色 | 未开始 | 待填写 | M1 |
-| ARC-27 | 构造缺少依赖、重复角色、依赖环、版本不归属及不兼容设备 | 未开始 | 待填写 | M1 |
-| ARC-28 | 沙箱用测试审批通过后，分别改物料版本、模板、批次、参数、目标修订或策略 | 未开始 | 待填写 | M1 |
-| ARC-29 | 只更新配置，再用离线类型只替换模型，注入首批验证失败 | 未开始 | 待填写 | M1 |
-| ARC-30 | 模拟无逆向操作的迁移步骤和结果未知的非幂等命令 | 未开始 | 待填写 | M1 |
-| ARC-31 | 停用物料提供者、升级模式，尝试清理仍被引用的旧版本 | 未开始 | 待填写 | M1 |
+| ARC-04 | 切换插件，制造缺失依赖、循环和版本冲突 | 已验证 | `tests/m1/m1_acceptance_test.go::TestARC04_ARC25_PluginDAGCyclesConflictsAndZeroInit` PASS | 持续回归 |
+| ARC-05 | 对执行中的插件发起受控停用，再重启 | 已验证 | `TestM1_DualTargetSandboxFailureRollbackApprovalInvalidationAndDrain` PASS（Drain 阻止新提交、禁用重启 0 工厂调用、历史可读、goroutine 无泄漏） | 持续回归 |
+| ARC-06 | 双目标演练，首批注入失败 | 已验证 | `TestM1_DualTargetSandboxFailureRollbackApprovalInvalidationAndDrain` PASS（T-03 失败、T-04 保持 pending、仅回退 T-03、事件可重放） | 持续回归 |
+| ARC-25 | 在沙箱增加第三种物料提供者，注册、禁用、恢复，再制造同 ID 或模式冲突 | 已验证 | `plugins/materials/model` (`ai.tensorrt`) + `TestARC04_ARC25_PluginDAGCyclesConflictsAndZeroInit` PASS | 持续回归 |
+| ARC-26 | 双目标引用同一镜像、不同配置版本，再增加第二个同类配置角色 | 已验证 | `TestM1_ContractVectors_D01_to_D12` (D01/D02) + 双 `config.yaml` 角色测试 PASS | 持续回归 |
+| ARC-27 | 构造缺少依赖、重复角色、依赖环、版本不归属及不兼容设备 | 已验证 | D03/D04/D05/D08/D09/D10/D11 全部 PASS | 持续回归 |
+| ARC-28 | 沙箱用测试审批通过后，分别改物料版本、模板、批次、参数、目标修订或策略 | 已验证 | D06/D12 + 审批绑定摘要重验（修改批次顺序旧审批被拒）PASS | 持续回归 |
+| ARC-29 | 只更新配置，再用离线类型只替换模型，注入首批验证失败 | 已验证 | D07 + `ai.tensorrt` 兼容校验 PASS | 持续回归 |
+| ARC-30 | 模拟无逆向操作的迁移步骤和结果未知的非幂等命令 | 已验证 | `db.migration` 不可逆披露、阻断自动回退、共享 DB-01 去重为 1 步、unknown 零自动重放 PASS | 持续回归 |
+| ARC-31 | 停用物料提供者、升级模式，尝试清理仍被引用的旧版本 | 已验证 | `material_version_refs` 引用保护阻断删除被引用版本 `prod-a-v9` PASS | 持续回归 |
 
 ## M2 架构验收 · 8 项
 
@@ -103,25 +103,25 @@
 | CI-01 | 接收外部构建结果 | 未开始 | 待填写 | M6 |
 | CI-02 | 首个 CI 连接器 | 未开始 | 待填写 | M6 |
 | CI-03 | 制品晋级 | 未开始 | 待填写 | M6 |
-| TPL-01 | 版本化服务模板 | 未开始 | 待填写 | M1 |
-| TPL-02 | 配置分层 | 未开始 | 待填写 | M1 |
-| TPL-03 | 发布快照与差异 | 未开始 | 待填写 | M1 |
-| REL-01 | 发布单 | 未开始 | 待填写 | M1 |
-| REL-02 | 发布预检 | 未开始 | 待填写 | M1 |
-| REL-03 | 分批与互斥 | 未开始 | 待填写 | M1 |
-| REL-04 | 执行状态与恢复 | 未开始 | 待填写 | M1 |
-| REL-05 | 健康验证 | 未开始 | 待填写 | M1 |
-| REL-06 | 按目标回退 | 未开始 | 待填写 | M1 |
+| TPL-01 | 版本化服务模板 | 已验证 | `internal/modules/templates` + `service_templates` 表 | M3 UI |
+| TPL-02 | 配置分层 | 已验证 | `MergeConfigLayers` 来源追踪 + 生产保护字段禁止覆盖 | 持续回归 |
+| TPL-03 | 发布快照与差异 | 已验证 | `ComputePlanDigest` + `deploy.sandbox` diff 渲染 | 持续回归 |
+| REL-01 | 发布单 | 已验证 | `internal/modules/releases` + API | M3 UI |
+| REL-02 | 发布预检 | 已验证 | `EvaluateBundle` 完整 7 步校验 + D01–D12 PASS | 持续回归 |
+| REL-03 | 分批与互斥 | 已验证 | `batches` 顺序执行 + `resource_locks` 互斥 | M2 多副本验证 |
+| REL-04 | 执行状态与恢复 | 已验证 | 完整状态机 + `reconcile` 对账 + 乐观锁 | M2 断电/SIGKILL 接管 |
+| REL-05 | 健康验证 | 已验证 | `health` / `missing_metrics` 暂停语义 | M6 Prometheus 接入 |
+| REL-06 | 按目标回退 | 已验证 | `RollbackTarget` 仅回退受影响目标 | 持续回归 |
 | RUN-01 | Kubernetes 首个部署器 | 未开始 | 待填写 | M6 |
 | RUN-02 | 工作负载视图 | 未开始 | 待填写 | M6 |
 | IAM-01 | 统一身份 | 已验证 | `local-pairing` 一次性配对 + 会话哈希 + 撤销（OIDC 服务端待 M6 联调） | M6 联调 OIDC |
 | IAM-02 | 资源级授权 | 已验证 | `internal/platform/authz` Casbin + 目标/工作区范围强校验 | 持续回归 |
 | IAM-03 | 钉钉审批 | 未开始 | 待填写 | M6 |
-| IAM-04 | 审批与执行绑定 | 未开始 | 待填写 | M1 |
+| IAM-04 | 审批与执行绑定 | 已验证 | `internal/modules/approvals` 禁自批 + 绑定 `planDigest` + 旧审批失效 PASS | 持续回归 |
 | IAM-05 | 机密引用 | 已验证 | `internal/platform/secrets` 仅允许 `env:`/`file:` + 日志/审计脱敏 | 持续回归 |
 | IAM-06 | 变更时间线 | 已验证 | `internal/platform/audit` 追加式脱敏审计表与 API | M1 增加发布事件流 |
 | OBS-01 | 接入现有监控 | 未开始 | 待填写 | M6 |
 | OBS-02 | 日志入口 | 未开始 | 待填写 | M6 |
-| PLT-01 | 执行边界 | 未开始 | 待填写 | M1 |
+| PLT-01 | 执行边界 | 已验证 | `ClaimNextJob` 租约与代次 + 控制端/执行端分离 | M2 多副本验证 |
 | PLT-02 | 平台可恢复性 | 未开始 | 待填写 | M2 / M7 |
 | PLT-03 | 连接器容错 | 未开始 | 待填写 | M2 / M6 |
