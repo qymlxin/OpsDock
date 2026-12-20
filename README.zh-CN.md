@@ -14,7 +14,11 @@ OpsDock 面向需要在多个环境与集群之间发布、审批和恢复服务
 - **统一插件与零副作用禁用**：显式注册、DAG 依赖校验、环检测、冲突报告；禁用插件工厂调用数为零、无后台任务、无连接。
 - **统一物料与冻结发布计划**：`MaterialType` / `MaterialSchema` (JSON Schema 2020-12) / `Material` / 不可变 `MaterialVersion` / `ReleaseBundle` / 确定性 `planDigest`。已通过交接包全部 12 项契约向量（`D01`–`D12`）。
 - **跨端共享契约**：`api/openapi.yaml` (OpenAPI 3.1.1) 生成 `@opsdock/sdk`，由 Web（React/Vite）、桌面端（Tauri 2 + Go sidecar）、移动端（`@opsdock/mobile`）共享。
-- **可选 P1 & P2 全栈业务模块**：主机与受控作业（`OPS-01..06`）、Docker/Systemd/PM2 部署器、SQL 只读脱敏工作台与工单（`DB-01..08`）、临时授权与应急破窗（`IAM-07/10`）、飞书/钉钉审批、网关金丝雀与 NGINX 预览、内置轻量 CI / 冻结窗 / 漂移检测 / 全局检索、P1 深度治理（拓扑影响面 `CAT-05` / 多级会签 `IAM-09` / 告警静默 `OBS-05` / 自监控 `PLT-05` / HPA 冲突守卫 `RUN-03`）、P2-A 交付效能与 Redis（去重分母 DORA `REL-12` / 发布列车 `REL-11` / 多架构守卫 `CI-08` / 纯 Go RESP2 Redis 治理 `DB-12`）与 P2-B 多云 FinOps 与平台运营（只读多云成本分摊与零自动删除风险扫描 `CLD-01..07` / 纯 Go SigV4 S3/MinIO 插件 `CLD-06` / 特性开关 `TPL-09` / SHA-256 API Consumers 吊销 `GW-07` / 故障 Runbook `PLT-09` / 策略零变更预演 `IAM-13`）。
+- **可选 P1 / P2 / P3 全生命周期业务模块**：
+  - **P1 核心与深度治理**：主机与受控作业、Docker/Systemd/PM2 部署器、SQL 只读脱敏工作台与工单、临时授权与应急破窗、飞书/钉钉审批、网关金丝雀与 NGINX 预览、内置轻量 CI/冻结窗/漂移检测/全局检索，以及拓扑影响面（`CAT-05`）/多级会签（`IAM-09`）/告警静默（`OBS-05`）/平台自监控（`PLT-05`）/HPA 守卫（`RUN-03`）。
+  - **P2 完整运营与治理（`v0.2.0` – `v0.4.0`）**：去重分母 DORA、跨服务发布列车、多架构守卫、纯 Go RESP2 Redis 治理、默认只读多云 FinOps 与零自动删除风险扫描、纯 Go SigV4 S3/MinIO 插件、特性开关、SHA-256 API Consumers 吊销、故障 Runbook、策略零变更预演、服务下线活跃流量阻断（`CAT-07`）、临时 PR 环境（`CAT-08`）、高危定时任务待确认与 SHA-256 文件分发（`OPS-07/08`）、DB 实时会话诊断与二次确认终止（`DB-09`）、API 破坏性变更检测与第三方 API 管理（`GW-06/08`）、Helm 差异与 K8s 节点维护 PDB 守卫（`RUN-09/12`）。
+  - **P3 边缘节点、受控自愈与容灾（`v0.5.0`）**：边缘离线节点过期命令跳过与繁忙窗暂缓重启（`RUN-13`/`PLT-11`）、Runbook 自愈冷却期与超限熔断转人工（`PLT-10`）、IaC 摘要审批与销毁备份门禁（`CLD-08`）、跨区容灾演练（`CLD-09`）、多网关迁移零静默丢弃鉴权检查（`GW-09`）。
+- **生产容器、Helm 与全平台桌面发布（`v0.6.0`）**：多架构 `Dockerfile`（`linux/amd64` + `linux/arm64` 推送 GHCR）、`deploy/docker-compose.prod.yml`、Kubernetes Helm Chart（`deploy/helm/opsdock/`），以及覆盖 **macOS（`.app`）、Linux（`.deb`）、Windows（`NSIS .exe`）** 的全平台 Tauri 2 桌面安装包发布流水线。
 
 ## 快速开始
 
