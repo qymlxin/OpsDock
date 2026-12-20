@@ -36,11 +36,42 @@ func (f *Factory) Descriptor() kernel.PluginDescriptor {
 	}
 }
 func (f *Factory) ValidateConfig(map[string]any) error       { return nil }
-func (f *Factory) New(map[string]any) (kernel.Plugin, error) { return &plugin{}, nil }
+func (f *Factory) New(settings map[string]any) (kernel.Plugin, error) {
+	return &plugin{settings: settings}, nil
+}
 
-type plugin struct{}
+type plugin struct {
+	settings map[string]any
+}
 
-func (p *plugin) Register(context.Context, kernel.PluginHost) error { return nil }
+func (p *plugin) Register(ctx context.Context, host kernel.PluginHost) error {
+	baseURL, _ := p.settings["baseUrl"].(string)
+	user, _ := p.settings["user"].(string)
+	token := resolveOpt(ctx, host, p.settings["tokenRef"])
+	secret := resolveOpt(ctx, host, p.settings["webhookSecretRef"])
+	if secret == "" {
+		secret, _ = p.settings["webhookSecret"].(string)
+	}
+	if baseURL == "" {
+		return nil
+	}
+	return host.RegisterService("ci.provider."+PluginID, NewClient(baseURL, user, token, secret))
+}
+
+func resolveOpt(ctx context.Context, host kernel.PluginHost, v any) string {
+	ref, _ := v.(string)
+	if ref == "" {
+		return ""
+	}
+	if secRaw, ok := host.LookupService("secrets"); ok {
+		if sec, ok := secRaw.(ports.SecretStore); ok {
+			if val, err := sec.Resolve(ctx, ref); err == nil {
+				return val
+			}
+		}
+	}
+	return ""
+}
 func (p *plugin) Start(context.Context) error                       { return nil }
 func (p *plugin) Health(context.Context) error                      { return nil }
 func (p *plugin) Drain(context.Context) error                       { return nil }

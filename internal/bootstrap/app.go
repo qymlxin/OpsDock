@@ -109,6 +109,9 @@ func NewApp(ctx context.Context, cfg kernel.Config, logger *slog.Logger) (*App, 
 		_ = store.Close()
 		return nil, err
 	}
+	if cfg.Identity.Provider == "oidc" {
+		_ = idSvc.ConfigureOIDC(ctx, sec)
+	}
 
 	portReg := kernel.NewPortRegistry()
 	_ = portReg.Register("store", store)

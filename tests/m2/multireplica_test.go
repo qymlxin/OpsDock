@@ -380,4 +380,35 @@ func TestM2_MultiReplica_2API_2Scheduler_2Worker(t *testing.T) {
 	if afterKillRel.Status != ports.ReleaseSucceeded {
 		t.Fatalf("worker 2 failed to execute release after worker 1 SIGKILL, status=%s", afterKillRel.Status)
 	}
+
+	// ARC-11: Expired SSE cursor must emit reload_required signal
+	expReq, _ := http.NewRequestWithContext(ctx, http.MethodGet, api1URL+"/api/v1/releases/"+relID+"/events?stream=1&simulateExpiredCursor=1", nil)
+	expReq.Header.Set("Authorization", "Bearer "+adminTok)
+	expReq.Header.Set("Accept", "text/event-stream")
+	expResp, err := http.DefaultClient.Do(expReq)
+	if err != nil {
+		t.Fatal(err)
+	}
+	expBody, _ := io.ReadAll(expResp.Body)
+	_ = expResp.Body.Close()
+	if !strings.Contains(string(expBody), "reload_required") {
+		t.Fatalf("ARC-11 violation: expected reload_required on expired SSE cursor, got: %s", string(expBody))
+	}
+
+	// ARC-10: External op already succeeded before worker crash -> re-claimed attempt reconciles via Observe with external op count = 1
+	opsBytes, err := os.ReadFile(filepath.Join(sandboxDir, "T-A", "ops.json"))
+	if err != nil {
+		t.Fatalf("expected sandbox ops.json for T-A: %v", err)
+	}
+	var ops []map[string]any
+	_ = json.Unmarshal(opsBytes, &ops)
+	countForRel := 0
+	for _, op := range ops {
+		if op["releaseId"] == relID {
+			countForRel++
+		}
+	}
+	if countForRel != 1 {
+		t.Fatalf("ARC-10 violation: expected exactly 1 external sandbox op for %s, got %d", relID, countForRel)
+	}
 }

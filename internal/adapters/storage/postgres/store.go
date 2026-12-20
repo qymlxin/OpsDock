@@ -13,6 +13,7 @@ import (
 	_ "github.com/jackc/pgx/v5/stdlib"
 	"github.com/pressly/goose/v3"
 
+	"example.com/opsdock/internal/adapters/storage/postgres/sqlcgen"
 	"example.com/opsdock/internal/kernel"
 	"example.com/opsdock/internal/ports"
 )
@@ -119,12 +120,11 @@ func (s *Store) EnsureWorkspace(ctx context.Context, ws ports.Workspace) error {
 }
 
 func (s *Store) GetWorkspace(ctx context.Context, id string) (ports.Workspace, error) {
-	var ws ports.Workspace
-	err := s.db.QueryRowContext(ctx, `SELECT id, name, created_at FROM workspaces WHERE id=$1`, id).Scan(&ws.ID, &ws.Name, &ws.CreatedAt)
+	row, err := sqlcgen.New(s.db).GetWorkspace(ctx, id)
 	if errors.Is(err, sql.ErrNoRows) {
-		return ws, kernel.NewError(kernel.ErrCodeNotFound, "workspace not found")
+		return ports.Workspace{}, kernel.NewError(kernel.ErrCodeNotFound, "workspace not found")
 	}
-	return ws, err
+	return ports.Workspace{ID: row.ID, Name: row.Name, CreatedAt: row.CreatedAt}, err
 }
 
 func (s *Store) CreateProject(ctx context.Context, p ports.Project) error {

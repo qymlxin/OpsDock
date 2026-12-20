@@ -108,8 +108,9 @@ func (s *Server) buildRouter() {
 		})
 	})
 
-	// Public pairing exchange (local-pairing only, Host/Origin protected)
+	// Public pairing & OIDC token exchange
 	r.Post("/api/v1/pairing/exchange", s.handlePairingExchange)
+	r.Post("/api/v1/auth/oidc/exchange", s.handleOIDCExchange)
 
 	// Authenticated API v1
 	r.Route("/api/v1", func(ar chi.Router) {
@@ -317,6 +318,35 @@ func (s *Server) handlePairingExchange(w http.ResponseWriter, r *http.Request) {
 	_ = s.audit.Record(r.Context(), ports.AuditEvent{
 		WorkspaceID: p.WorkspaceID, ActorID: p.ID, ActorName: p.Name,
 		Action: "auth.pairing", Resource: "session", Outcome: "ok",
+	})
+	writeJSON(w, http.StatusOK, map[string]any{
+		"token":      token,
+		"expiresAt":  exp.UTC().Format(time.RFC3339),
+		"principal":  p,
+		"instanceId": s.cfg.InstanceID,
+	})
+}
+
+func (s *Server) handleOIDCExchange(w http.ResponseWriter, r *http.Request) {
+	var body struct {
+		IDToken string `json:"idToken"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		writeError(w, r, kernel.NewError(kernel.ErrCodeBadRequest, "invalid JSON payload"))
+		return
+	}
+	token, p, exp, err := s.identity.ExchangeOIDCToken(r.Context(), body.IDToken)
+	if err != nil {
+		_ = s.audit.Record(r.Context(), ports.AuditEvent{
+			WorkspaceID: "team", ActorID: "anonymous", Action: "auth.oidc", Resource: "session",
+			Outcome: "deny", Reason: err.Error(),
+		})
+		writeError(w, r, err)
+		return
+	}
+	_ = s.audit.Record(r.Context(), ports.AuditEvent{
+		WorkspaceID: p.WorkspaceID, ActorID: p.ID, ActorName: p.Name,
+		Action: "auth.oidc", Resource: "session", Outcome: "ok",
 	})
 	writeJSON(w, http.StatusOK, map[string]any{
 		"token":      token,

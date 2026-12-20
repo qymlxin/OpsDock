@@ -22,14 +22,15 @@ const (
 	PairingFileName   = "pairing.token"
 )
 
-// Service manages local one-time pairing, session tokens, and strictly guarded test-identity tokens.
+// Service manages local one-time pairing, OIDC JWT verification, session tokens, and strictly guarded test-identity tokens.
 type Service struct {
-	mu          sync.Mutex
-	cfg         kernel.Config
-	store       ports.Store
-	pairingCode string
-	pairingUsed bool
-	pairingFile string
+	mu           sync.Mutex
+	cfg          kernel.Config
+	store        ports.Store
+	pairingCode  string
+	pairingUsed  bool
+	pairingFile  string
+	oidcVerifier *OIDCVerifier
 }
 
 func NewService(cfg kernel.Config, store ports.Store) (*Service, error) {
@@ -137,11 +138,20 @@ func (s *Service) IssueSession(ctx context.Context, p kernel.Principal, ttl time
 	return token, exp, nil
 }
 
-// Authenticate resolves a bearer/cookie session token against persistent storage.
+// Authenticate resolves a bearer/cookie session token or OIDC JWT against persistent storage / JWKS.
 func (s *Service) Authenticate(ctx context.Context, token string) (kernel.Principal, error) {
 	token = strings.TrimSpace(token)
 	if token == "" {
 		return kernel.Principal{}, kernel.NewError(kernel.ErrCodeUnauthorized, "missing session token")
+	}
+	// If token is a 3-part JWT and OIDC is configured, verify RS256 JWT directly.
+	if strings.Count(token, ".") == 2 {
+		s.mu.Lock()
+		v := s.oidcVerifier
+		s.mu.Unlock()
+		if v != nil {
+			return v.VerifyJWT(ctx, token)
+		}
 	}
 	sess, err := s.store.GetSession(ctx, HashToken(token))
 	if err != nil {

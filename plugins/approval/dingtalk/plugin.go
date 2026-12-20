@@ -35,11 +35,45 @@ func (f *Factory) Descriptor() kernel.PluginDescriptor {
 	}
 }
 func (f *Factory) ValidateConfig(map[string]any) error       { return nil }
-func (f *Factory) New(map[string]any) (kernel.Plugin, error) { return &plugin{}, nil }
+func (f *Factory) New(settings map[string]any) (kernel.Plugin, error) {
+	return &plugin{settings: settings}, nil
+}
 
-type plugin struct{}
+type plugin struct {
+	settings map[string]any
+}
 
-func (p *plugin) Register(context.Context, kernel.PluginHost) error { return nil }
+type ApprovalRegistrar interface {
+	RegisterProvider(ap ports.ApprovalProvider) error
+}
+
+func (p *plugin) Register(ctx context.Context, host kernel.PluginHost) error {
+	raw, ok := host.LookupService("approvals.service")
+	if !ok {
+		return nil
+	}
+	reg, ok := raw.(ApprovalRegistrar)
+	if !ok {
+		return nil
+	}
+	baseURL, _ := p.settings["baseUrl"].(string)
+	token := ""
+	secret := ""
+	if secRaw, ok := host.LookupService("secrets"); ok {
+		if sec, ok := secRaw.(ports.SecretStore); ok {
+			if ref, _ := p.settings["accessTokenRef"].(string); ref != "" {
+				token, _ = sec.Resolve(ctx, ref)
+			}
+			if ref, _ := p.settings["callbackSecretRef"].(string); ref != "" {
+				secret, _ = sec.Resolve(ctx, ref)
+			}
+		}
+	}
+	if secret == "" {
+		secret, _ = p.settings["callbackSecret"].(string)
+	}
+	return reg.RegisterProvider(NewClient(baseURL, token, secret))
+}
 func (p *plugin) Start(context.Context) error                       { return nil }
 func (p *plugin) Health(context.Context) error                      { return nil }
 func (p *plugin) Drain(context.Context) error                       { return nil }

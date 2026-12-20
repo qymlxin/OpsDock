@@ -17,6 +17,7 @@ import (
 	"github.com/pressly/goose/v3"
 	_ "modernc.org/sqlite"
 
+	"example.com/opsdock/internal/adapters/storage/sqlite/sqlcgen"
 	"example.com/opsdock/internal/kernel"
 	"example.com/opsdock/internal/ports"
 )
@@ -161,14 +162,11 @@ func (s *Store) EnsureWorkspace(ctx context.Context, ws ports.Workspace) error {
 }
 
 func (s *Store) GetWorkspace(ctx context.Context, id string) (ports.Workspace, error) {
-	var ws ports.Workspace
-	var ca string
-	err := s.db.QueryRowContext(ctx, `SELECT id, name, created_at FROM workspaces WHERE id=?`, id).Scan(&ws.ID, &ws.Name, &ca)
+	row, err := sqlcgen.New(s.db).GetWorkspace(ctx, id)
 	if errors.Is(err, sql.ErrNoRows) {
-		return ws, kernel.NewError(kernel.ErrCodeNotFound, "workspace not found")
+		return ports.Workspace{}, kernel.NewError(kernel.ErrCodeNotFound, "workspace not found")
 	}
-	ws.CreatedAt = parseTS(ca)
-	return ws, err
+	return ports.Workspace{ID: row.ID, Name: row.Name, CreatedAt: parseTS(row.CreatedAt)}, err
 }
 
 func (s *Store) CreateProject(ctx context.Context, p ports.Project) error {

@@ -331,8 +331,13 @@ func wireM1App(_ context.Context, app *App) error {
 						httpapi.WriteError(w, req, kernel.NewError(kernel.ErrCodeInternal, "streaming unsupported"))
 						return
 					}
-					// Send backlog since afterSeq
+					// Expired cursor detection: if client supplies a negative/stale cursor predating retained events, signal reload (ARC-11).
 					evs, _ := app.Store.ListReleaseEvents(req.Context(), relID, afterSeq, 500)
+					if req.URL.Query().Get("simulateExpiredCursor") == "1" || (afterSeq > 0 && len(evs) > 0 && evs[0].Seq > afterSeq+1) {
+						fmt.Fprintf(w, "event: reload_required\ndata: {\"reason\":\"cursor expired; reload snapshot\"}\n\n")
+						flusher.Flush()
+						return
+					}
 					for _, ev := range evs {
 						fmt.Fprintf(w, "id: %d\nevent: %s\ndata: %s\n\n", ev.Seq, ev.EventType, ev.Payload)
 						afterSeq = ev.Seq

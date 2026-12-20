@@ -32,11 +32,31 @@ func (f *Factory) Descriptor() kernel.PluginDescriptor {
 	}
 }
 func (f *Factory) ValidateConfig(map[string]any) error       { return nil }
-func (f *Factory) New(map[string]any) (kernel.Plugin, error) { return &plugin{}, nil }
+func (f *Factory) New(settings map[string]any) (kernel.Plugin, error) {
+	return &plugin{settings: settings}, nil
+}
 
-type plugin struct{}
+type plugin struct {
+	settings map[string]any
+}
 
-func (p *plugin) Register(context.Context, kernel.PluginHost) error { return nil }
+type ObserverRegistrar interface {
+	RegisterObserver(o ports.ObservabilityProvider) error
+}
+
+func (p *plugin) Register(_ context.Context, host kernel.PluginHost) error {
+	promURL, _ := p.settings["prometheusUrl"].(string)
+	grafURL, _ := p.settings["grafanaUrl"].(string)
+	logsURL, _ := p.settings["logsUrl"].(string)
+	prov := NewProvider(promURL, grafURL, logsURL)
+	_ = host.RegisterService("observe.provider."+PluginID, prov)
+	if raw, ok := host.LookupService("releases.service"); ok {
+		if reg, ok := raw.(ObserverRegistrar); ok {
+			_ = reg.RegisterObserver(prov)
+		}
+	}
+	return nil
+}
 func (p *plugin) Start(context.Context) error                       { return nil }
 func (p *plugin) Health(context.Context) error                      { return nil }
 func (p *plugin) Drain(context.Context) error                       { return nil }
