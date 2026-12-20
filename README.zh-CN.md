@@ -18,7 +18,9 @@ OpsDock 面向需要在多个环境与集群之间发布、审批和恢复服务
   - **P1 核心与深度治理**：主机与受控作业、Docker/Systemd/PM2 部署器、SQL 只读脱敏工作台与工单、临时授权与应急破窗、飞书/钉钉审批、网关金丝雀与 NGINX 预览、内置轻量 CI/冻结窗/漂移检测/全局检索，以及拓扑影响面（`CAT-05`）/多级会签（`IAM-09`）/告警静默（`OBS-05`）/平台自监控（`PLT-05`）/HPA 守卫（`RUN-03`）。
   - **P2 完整运营与治理（`v0.2.0` – `v0.4.0`）**：去重分母 DORA、跨服务发布列车、多架构守卫、纯 Go RESP2 Redis 治理、默认只读多云 FinOps 与零自动删除风险扫描、纯 Go SigV4 S3/MinIO 插件、特性开关、SHA-256 API Consumers 吊销、故障 Runbook、策略零变更预演、服务下线活跃流量阻断（`CAT-07`）、临时 PR 环境（`CAT-08`）、高危定时任务待确认与 SHA-256 文件分发（`OPS-07/08`）、DB 实时会话诊断与二次确认终止（`DB-09`）、API 破坏性变更检测与第三方 API 管理（`GW-06/08`）、Helm 差异与 K8s 节点维护 PDB 守卫（`RUN-09/12`）。
   - **P3 边缘节点、受控自愈与容灾（`v0.5.0`）**：边缘离线节点过期命令跳过与繁忙窗暂缓重启（`RUN-13`/`PLT-11`）、Runbook 自愈冷却期与超限熔断转人工（`PLT-10`）、IaC 摘要审批与销毁备份门禁（`CLD-08`）、跨区容灾演练（`CLD-09`）、多网关迁移零静默丢弃鉴权检查（`GW-09`）。
-- **生产容器、Helm 与全平台桌面发布（`v0.6.0`）**：多架构 `Dockerfile`（`linux/amd64` + `linux/arm64` 推送 GHCR）、`deploy/docker-compose.prod.yml`、Kubernetes Helm Chart（`deploy/helm/opsdock/`），以及覆盖 **macOS（`.app`）、Linux（`.deb`）、Windows（`NSIS .exe`）** 的全平台 Tauri 2 桌面安装包发布流水线。
+  - **附录 A 100% 全生态闭环（`v0.7.0`）**：SLO 错误预算与限制发布（`OBS-09`）、事件复盘与脱敏链路（`OBS-07/08`）、Kafka/RabbitMQ 死信受控重放（`DB-14`）、DB 恢复演练/多方言矩阵/多租户 RLS（`DB-10/11/13`）、Nacos/Apollo 漂移（`TPL-08`）、K8s CRD 与 ArgoCD GitOps（`RUN-10/11`）、Caddy/Kong 流量策略（`GW-04/05`）、补丁分批（`OPS-09`）、CI 配额池（`CI-09`）、凭据轮换（`IAM-08`）及带痕 SHA-256 审计导出（`IAM-12`）。
+- **用户体验、新手引导与命令面板（`v0.8.0`）**：五大分组能力门控侧边栏、`⌘K`/`Ctrl+K` 全局命令面板、工作台四步新手引导与一键填充演示数据、选中生产目标自动亮起高对比 `PROD` 守卫横幅、可折叠授权能力抽屉、统一空状态引导卡、模式分签登录页及中英双语零残留。
+- **生产容器、Helm 与全平台桌面发布（`v0.6.1`+）**：多架构 `Dockerfile`（`linux/amd64` + `linux/arm64` 推送 GHCR）、`deploy/docker-compose.prod.yml`、Kubernetes Helm Chart（`deploy/helm/opsdock/`），以及覆盖 **macOS（`.app`）、Linux（`.deb`）、Windows（`NSIS .exe`）** 的全平台 Tauri 2 桌面安装包发布流水线。
 
 ## 快速开始
 

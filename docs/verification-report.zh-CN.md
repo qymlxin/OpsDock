@@ -28,7 +28,7 @@
      - M4 真实 Tauri 2 macOS arm64 桌面应用打包 (`OpsDock.app` 85.79 MiB) 与 4/4 Rust 单测 + 实例隔离测试；
      - M5 真实 React Native 0.76 + Expo 52 界面代码、Vitest 3/3 与真实 Android Hermes 产物导出 (`index-*.hbc` 1.58 MB)；
      - M7 SQLite 在线备份 + **真实 PostgreSQL 16 `pg_dump`/`psql` 备份恢复模式**、4 插件零内核改动回归；
-     - **P1 全量核心与深度治理 + P2 全部模块（`v0.2.0` – `v0.4.0`）+ P3 边缘/自愈/IaC/容灾/多网关（`v0.5.0`）+ 生产容器/Helm/全平台桌面发布（`v0.6.0`）均已在 SQLite 与真实 PostgreSQL 16 双库实跑 PASS**（11 个 Go 测试包全绿），本机 Docker **7/7 真实容器端到端实跑 PASS（5.93s）**，真实 Chrome Playwright E2E **2/2 PASS（6.1s）**，且 GitHub Actions 全平台发布流水线已覆盖 macOS `.app`、Linux `.deb`、Windows `NSIS .exe` 及 GHCR 多架构容器镜像！
+     - **P1 全量核心与深度治理 + P2 全部模块（`v0.2.0` – `v0.4.0`）+ P3 边缘/自愈/IaC/容灾/多网关（`v0.5.0`）+ 生产容器/Helm/全平台桌面发布（`v0.6.1`）+ 附录 A 100% 全生态闭环（`v0.7.0`）+ Web 体验/新手引导/`⌘K` 命令面板改版（`v0.8.0`）均已在 SQLite 与真实 PostgreSQL 16 双库实跑 PASS**（11 个 Go 测试包全绿），本机 Docker **7/7 真实容器端到端实跑 PASS**，真实 Chrome Playwright E2E **2/2 PASS（含新手引导、一键填充演示数据、`PROD` 守卫横幅、`⌘K` 命令面板与 `en-US` 零中文残留断言）**，且 GitHub Actions 全平台发布流水线已覆盖 macOS `.app`、Linux `.deb`、Windows `NSIS .exe` 及 GHCR 多架构容器镜像！
    - **已通过协议契约测试 / 待外部联调**：
      - OIDC Discovery/JWKS RS256 JWT（本地 mock OIDC IdP 实跑 PASS）、M6 Jenkins CI、钉钉 OA、飞书 OA（`approval.feishu`）、Kubernetes `client-go`、Prometheus/Grafana（已用本地 mock HTTP/k8s REST 服务器验证线协议、HMAC 验签与安全边界，缺乏企业正式租户凭据，故如实标为「待外部联调」）。
      - 移动端已完成 Expo Android Hermes 产物导出与控制器测试，真机/AVD 模拟器及完整 Xcode iOS 构建待目标环境联调。
