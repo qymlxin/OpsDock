@@ -54,7 +54,8 @@ export OPSDOCK_DATABASE_URL="postgres://..."
 
 ## Documentation
 
-- [Development Principles & Engineering Standards (incl. UI Prototype-First)](docs/development-principles.md) ([中文](docs/development-principles.zh-CN.md))
+- [Development Principles & Engineering Standards (incl. SemVer 2.0.0 & UI Prototype-First)](docs/development-principles.md) ([中文](docs/development-principles.zh-CN.md))
+- [Versioning Policy & Product Roadmap (`v0.9` → `v1.0 GA` → `v2.0`)](docs/roadmap.md) ([中文](docs/roadmap.zh-CN.md))
 - [UI Prototype Archive (Web P0/P1 · Desktop · Mobile)](docs/design/prototypes/README.md) ([中文](docs/design/prototypes/README.zh-CN.md))
 - [Implementation Status Matrix (M0–M7 + P1)](docs/implementation-status.md) ([中文](docs/implementation-status.zh-CN.md))
 - [Verification & Delivery Report](docs/verification-report.md) ([中文](docs/verification-report.zh-CN.md))

@@ -13,7 +13,8 @@
 4. **架构红线**：
    - 严禁破坏 `tests/arch/boundary_test.go`（`internal/kernel` 零业务/驱动依赖、`internal/modules` 零 `database/sql`/`chi`/`k8s.io/`、`plugins/` 零 `func init()`）。
    - 严禁修改或删除 `docs/opsdock-handoff/`。
-5. **小功能提交与大版本可用打包规范**：
-   - 按小功能模块清晰拆分为可独立编译的 Git 提交（`docs(design)`、`feat(<module>)`、`test(<scope>)`、`ci(<scope>)`、`docs(<scope>)`），保证变更链路清晰可追溯。
+5. **SemVer 2.0.0 版本规范、小功能提交与大版本打包规范**：
+   - 严格遵守 SemVer 2.0.0 升级标准（三级 `PATCH` 仅限突发 Bug/安全/打包修复且零新功能零新迁移；二级 `MINOR` 负责向后兼容的新功能与分级能力演进；一级 `MAJOR` 用于 `v1.0.0` GA 契约冻结及破坏性架构升级），版本路线图见 [`docs/roadmap.zh-CN.md`](docs/roadmap.zh-CN.md)。
+   - 按小功能模块清晰拆分为可独立编译的 Git 提交（`docs(design)`、`feat(<module>)`、`fix(<scope>)`、`refactor(<scope>)`、`test(<scope>)`、`ci(<scope>)`、`docs(<scope>)`），保证变更链路清晰可追溯。
    - 推送前执行 `./scripts/check-codegen.sh`（及对应真实容器/E2E 验证）确保 sqlc、OpenAPI SDK、Go、前端与桌面壳全量通过。
    - 每完成一个可用大版本里程碑，及时打语义化标签（`vX.Y.Z`）触发 GitHub Actions 全平台打包发布，并确认 CI 与 Release 全绿。

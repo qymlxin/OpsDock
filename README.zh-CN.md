@@ -50,7 +50,8 @@ export OPSDOCK_DATABASE_URL="postgres://..."
 
 ## 文档导航
 
-- [开发原则与工程规范（含 UI 原型先行原则）](docs/development-principles.md)
+- [开发原则与工程规范（含 SemVer 2.0.0 与 UI 原型先行原则）](docs/development-principles.zh-CN.md)（[English](docs/development-principles.md)）
+- [版本规范与产品路线图（`v0.9` → `v1.0 正式版` → `v2.0`）](docs/roadmap.zh-CN.md)（[English](docs/roadmap.md)）
 - [UI 原型设计归档库（Web P0/P1 · Desktop · Mobile）](docs/design/prototypes/README.md)
 - [实施进度总表（首期 68 项 + P1 扩展）](docs/implementation-status.md)
 - [验收与交付报告（含 7 问解答与基准实测）](docs/verification-report.md)

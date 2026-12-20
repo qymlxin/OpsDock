@@ -30,16 +30,31 @@
 - **K8s 隔离**：`k8s.io/` 仅允许存在于 `plugins/deploy/kubernetes/` 内。
 - **精简版可裁剪**：可选集成与 P1 扩展装配文件使用 `//go:build !opsdock_minimal`，确保精简版体积与依赖最小化。
 
-## 三、数据一致性、安全与契约先行原则
+## 四、数据一致性、安全与契约先行原则
 
-- **双存储同构**：所有核心与 P1 持久化能力必须同时支持 SQLite（local）与 PostgreSQL 16（server），并通过双库契约测试。
+- **双存储同构**：所有核心与扩展持久化能力必须同时支持 SQLite（local）与 PostgreSQL 16（server），并通过双库契约测试。
 - **契约先行与零漂移**：API 变更先更新 `api/openapi.yaml` 并重新生成 `@opsdock/sdk`，提交前必须通过 `./scripts/check-codegen.sh`（sqlc 零差异 + SDK 零漂移）。
 - **零明文凭据与零自动重放**：数据源 DSN 与外部密钥仅接受 `env:` / `file:` 引用，日志与审计自动脱敏；非幂等操作出现 `RESULT_UNKNOWN` 严禁自动重放。
 - **最终权限在服务端**：前端能力门控用于隐藏不可用入口，最终授权与审批摘要校验始终由 Go 服务端实时复核。
 
-## 四、小功能提交与大版本可用打包规范
+## 五、语义化版本号标准（SemVer 2.0.0）与兼容性契约
 
-- 必须按清晰的小功能模块拆分可独立编译的 Git 提交（Conventional Commits：`docs(design): ...`、`feat(<scope>): ...`、`fix(<scope>): ...`、`test(<scope>): ...`、`ci(<scope>): ...`、`docs(<scope>): ...`），禁止将多个不相关的大模块混入单个模糊提交。
+OpsDock 严格遵循 **SemVer 2.0.0**（`vMAJOR.MINOR.PATCH[-prerelease]`）并与 **Conventional Commits** 自动对齐：
+
+| 级别 | 版本位 | 触发标准 | 升级兼容性承诺 |
+| --- | --- | --- | --- |
+| **一级大版本** | `vX.0.0` (`MAJOR`) | 破坏性 API / 插件 SDK / CLI / 数据库变更、移除已废弃能力，或首个 GA 生产正式版（`v1.0.0`） | 需阅读《升级迁移指南》，同大版本冻结主契约 |
+| **二级特性版** | `vX.Y.0` (`MINOR`) | 向后兼容的功能新增、新插件/分级能力、现有模块新增选项与 UX 升级、纯增量数据库迁移、软废弃提示 | 平滑原地升级，不破坏既有客户端与已存数据 |
+| **三级补丁版** | `vX.Y.Z` (`PATCH`) | 纯向后兼容的突发 Bug 修复、CVE 安全补丁、CI/打包修复、性能热修、文档纠错 | **零新功能、零新数据库迁移、零新必填配置** |
+
+- **提交前缀映射**：`fix:` / `perf:` / `security:` / 打包 `ci:` → `PATCH`；`feat:` → `MINOR`；`feat!:` 或 `BREAKING CHANGE:` → `MAJOR`（自 `v1.0.0` 起严格生效）。
+- **预发布与维护分支**：大版本正式切版前可发布 `vX.Y.0-rc.1` 验收；自 `v1.0.0` 起建立 `release/v1.0` 维护分支，确保突发补丁（`v1.0.1`）与 `main` 新特性完全解耦。
+- **跨端与分级版兼容**：同一 `MAJOR` 下新服务端兼容旧 `MINOR` 客户端；`personal` / `team` / `enterprise` 分级版严格走插件化 + RBAC + `/api/v1/capabilities` 动态门控。
+- **版本规划**：详见 [`docs/roadmap.zh-CN.md`](roadmap.zh-CN.md)（[English](roadmap.md)）。
+
+## 六、小功能提交与大版本可用打包规范
+
+- 必须按清晰的小功能模块拆分可独立编译的 Git 提交（Conventional Commits：`docs(design): ...`、`feat(<scope>): ...`、`fix(<scope>): ...`、`refactor(<scope>): ...`、`test(<scope>): ...`、`ci(<scope>): ...`、`docs(<scope>): ...`），禁止将多个不相关的大模块混入单个模糊提交。
 - 每次提交前须运行对应测试与边界检查，确保仓库历史可追溯、可独立回退。
 - 每完成一个可用大版本里程碑，须完成全量自验（`./scripts/check-codegen.sh`、Playwright E2E 及适用时的真实容器集成测试），随后推送并打语义化标签（`vX.Y.Z`）触发 GitHub Actions 全平台打包发布，确认 CI 与 Release 全绿。
 - `docs/opsdock-handoff/` 原始交接规范为只读基线，任何时候不得篡改或删除。

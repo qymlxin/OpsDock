@@ -13,7 +13,8 @@ Before modifying any code in this repository, read and follow these mandatory ru
 4. **Architectural Boundaries**:
    - Never violate `tests/arch/boundary_test.go` (`internal/kernel` zero business/driver imports, `internal/modules` zero `database/sql`/`chi`/`k8s.io/`, `plugins/` zero `func init()`).
    - Never modify or delete `docs/opsdock-handoff/`.
-5. **Commit, Verification & Release Workflow**:
-   - Split changes cleanly into small, buildable, feature-scoped Git commits (`docs(design)`, `feat(<module>)`, `test(<scope>)`, `ci(<scope>)`, `docs(<scope>)`) for a clear, traceable commit history.
+5. **SemVer 2.0.0, Commit, Verification & Release Workflow**:
+   - Follow the SemVer 2.0.0 versioning rules (`PATCH` = bug/security/CI fixes only with zero new features or DB migrations; `MINOR` = backward-compatible features/UX/editions; `MAJOR` = GA freeze `v1.0.0` or breaking contract changes) and [`docs/roadmap.md`](docs/roadmap.md).
+   - Split changes cleanly into small, buildable, feature-scoped Git commits (`docs(design)`, `feat(<module>)`, `fix(<scope>)`, `refactor(<scope>)`, `test(<scope>)`, `ci(<scope>)`, `docs(<scope>)`) for a clear, traceable commit history.
    - Run `./scripts/check-codegen.sh` (plus relevant Docker/Playwright verification) before pushing to verify sqlc, OpenAPI SDK, Go, Frontend, and Desktop Rust tests all pass.
    - Cut and verify a SemVer GitHub Release tag (`vX.Y.Z`) whenever a usable milestone version is completed, ensuring CI and full-platform release packaging pass green.
