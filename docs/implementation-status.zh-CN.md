@@ -12,7 +12,8 @@
   - **第二部分（P1 核心业务模块与插件体系）**：已完成并双库（SQLite + PostgreSQL 16）验证（主机资产与受控批量作业 `OPS-01..06`、主机部署器 `deploy.docker`/`deploy.systemd`/`deploy.pm2` `RUN-04..06`、数据库治理与 SQL 只读脱敏工作台/变更工单 `DB-01..08`、临时授权/到期回收/应急破窗 `IAM-07/10`、飞书 OA 审批插件 `IAM-11`、内置轻量 CI/冻结窗/漂移检测/全局权限检索 `CI-04..07` `REL-08..10` `CAT-06`、OpenAPI 3.1.1 + `@opsdock/sdk` 零漂移 + Web 按能力显隐懒加载 P1 面板）。
 - **变更集及环境**：Darwin 25.6.0 arm64 / Go 1.26.0 / Node v22.22.0 / pnpm 10.18.3 / Rust 1.97.1 / PG 16.15 / SQLite 3.51.0 / Google Chrome + Playwright
 - **实跑命令与关键结果**：
-  - `./scripts/check-codegen.sh` → **ALL PASS**（sqlc 零差异、OpenAPI SDK 零漂移、Go `-mod=readonly` 构建与 9 个测试包 ALL PASS、`opsdock-minimal` 22 MB、`pnpm install --frozen-lockfile` + typecheck + Vitest 10/10 + Web build + boundary check PASS、Rust Tauri 2 `cargo test` 4/4 PASS）
+  - `./scripts/check-codegen.sh` → **ALL PASS**（sqlc 零差异、OpenAPI SDK 零漂移、Go `-mod=readonly` 构建与 9 个测试包 ALL PASS、`opsdock-minimal` 22 MB、`pnpm install --frozen-lockfile` + typecheck + Vitest 11/11 + Web build + boundary check PASS、Rust Tauri 2 `cargo test` 4/4 PASS）
+  - `go test -tags docker_integration -v ./tests/integration/...` → **ALL 6/6 真实容器端到端 PASS (0.56s)**（通过 `deploy/test-stack/docker-compose.yml` 实跑真实 K3s Kubernetes v1.31.4 `dryRun=All`/Apply/Observe/Rollback、真实 MySQL 8.4 & PostgreSQL 18 脱敏查询与审批 DML 工单、真实 OpenSSH Linux `job.ssh`、真实 Prometheus 3.2 `healthy`/`unhealthy`/`missing_metrics`、真实 NGINX `nginx -t`/reload/代理、真实 Redis 8）
   - `pnpm --filter @opsdock/web e2e` → **PASS**（真实 Chrome 跑通配对登录、双目标发布、懒加载 Diff、单目标回退，产出 3 张实景截图于 `docs/evidence/m3/`）
   - `pnpm --filter @opsdock/desktop build` → **PASS**（真实 Tauri 2 安装包 `apps/desktop/src-tauri/target/release/bundle/macos/OpsDock.app`，85.79 MiB，内嵌 Go sidecar）
   - `pnpm --filter @opsdock/mobile export:android` → **PASS**（Expo 52 + React Native 0.76 导出真实 Android Hermes 产物 `index-*.hbc`，1.58 MB）

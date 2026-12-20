@@ -19,12 +19,14 @@ import (
 	"example.com/opsdock/internal/modules/ops"
 	"example.com/opsdock/internal/ports"
 	"example.com/opsdock/plugins/approval/feishu"
+	"example.com/opsdock/plugins/datasource/mysql_ds"
 	"example.com/opsdock/plugins/datasource/postgres_ds"
 	"example.com/opsdock/plugins/datasource/sqlite_ds"
 	deploydocker "example.com/opsdock/plugins/deploy/docker"
 	deploypm2 "example.com/opsdock/plugins/deploy/pm2"
 	deploysystemd "example.com/opsdock/plugins/deploy/systemd"
 	jobshell "example.com/opsdock/plugins/jobs/shell"
+	jobssh "example.com/opsdock/plugins/jobs/ssh"
 )
 
 func init() {
@@ -36,11 +38,13 @@ func init() {
 			&gatewayModuleFactory{},
 			&ciBuiltinModuleFactory{},
 			jobshell.NewFactory(),
+			jobssh.NewFactory(),
 			deploydocker.NewFactory(),
 			deploysystemd.NewFactory(),
 			deploypm2.NewFactory(),
 			sqlite_ds.NewFactory(),
 			postgres_ds.NewFactory(),
+			mysql_ds.NewFactory(),
 			feishu.NewFactory(),
 		}
 	})

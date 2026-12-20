@@ -1,0 +1,12 @@
+groups:
+  - name: opsdock-it
+    interval: 2s
+    rules:
+      - record: opsdock_error_rate
+        expr: 0.002 * up{job="prometheus"}
+        labels:
+          target: "tgt-prom-healthy"
+      - record: opsdock_error_rate
+        expr: 0.15 * up{job="prometheus"}
+        labels:
+          target: "tgt-prom-unhealthy"

@@ -1,0 +1,87 @@
+name: opsdock-it
+
+services:
+  postgres:
+    image: postgres:18-alpine
+    container_name: opsdock-it-postgres
+    environment:
+      POSTGRES_USER: opsdock
+      POSTGRES_PASSWORD: opsdock-it-password
+      POSTGRES_DB: opsdock_biz
+    ports:
+      - "127.0.0.1:15432:5432"
+
+  mysql:
+    image: mysql:8.4
+    container_name: opsdock-it-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: opsdock-it-password
+      MYSQL_DATABASE: opsdock_biz
+      MYSQL_USER: opsdock
+      MYSQL_PASSWORD: opsdock-it-password
+    ports:
+      - "127.0.0.1:13306:3306"
+
+  redis:
+    image: redis:8-alpine
+    container_name: opsdock-it-redis
+    ports:
+      - "127.0.0.1:16379:6379"
+
+  prometheus:
+    image: prom/prometheus:v3.2.1
+    container_name: opsdock-it-prometheus
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./rules.yml:/etc/prometheus/rules.yml:ro
+    ports:
+      - "127.0.0.1:19090:9090"
+
+  upstream-stable:
+    image: nginx:alpine
+    container_name: opsdock-it-upstream-stable
+    command: >
+      sh -c 'printf "stable-v1\n" > /usr/share/nginx/html/index.html &&
+      printf "server { listen 8080; location / { root /usr/share/nginx/html; try_files /index.html =200; } }\n" > /etc/nginx/conf.d/default.conf &&
+      nginx -g "daemon off;"'
+
+  upstream-canary:
+    image: nginx:alpine
+    container_name: opsdock-it-upstream-canary
+    command: >
+      sh -c 'printf "canary-v2\n" > /usr/share/nginx/html/index.html &&
+      printf "server { listen 8080; location / { root /usr/share/nginx/html; try_files /index.html =200; } }\n" > /etc/nginx/conf.d/default.conf &&
+      nginx -g "daemon off;"'
+
+  nginx:
+    image: nginx:alpine
+    container_name: opsdock-it-nginx
+    depends_on:
+      - upstream-stable
+      - upstream-canary
+    ports:
+      - "127.0.0.1:18099:80"
+
+  ssh-host:
+    build:
+      context: ./ssh
+    container_name: opsdock-it-ssh
+    ports:
+      - "127.0.0.1:12222:22"
+
+  k3s:
+    image: rancher/k3s:v1.31.4-k3s1
+    container_name: opsdock-it-k3s
+    privileged: true
+    command:
+      - server
+      - --disable=traefik,servicelb,metrics-server
+      - --tls-san=127.0.0.1
+      - --https-listen-port=16443
+    environment:
+      K3S_KUBECONFIG_OUTPUT: /output/kubeconfig.yaml
+      K3S_KUBECONFIG_MODE: "644"
+    volumes:
+      - ./.runtime:/output
+    ports:
+      - "127.0.0.1:16443:16443"

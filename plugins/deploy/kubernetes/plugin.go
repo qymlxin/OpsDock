@@ -8,6 +8,7 @@ import (
 
 	appsv1 "k8s.io/api/apps/v1"
 	corev1 "k8s.io/api/core/v1"
+	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/client-go/kubernetes"
 	"k8s.io/client-go/rest"
@@ -212,13 +213,18 @@ func (d *Deployer) Preflight(ctx context.Context, target ports.Target, plan port
 	_, err = d.client.AppsV1().Deployments(dep.Namespace).Update(ctx, dep, metav1.UpdateOptions{
 		DryRun: []string{metav1.DryRunAll},
 	})
+	if apierrors.IsNotFound(err) {
+		_, err = d.client.AppsV1().Deployments(dep.Namespace).Create(ctx, dep, metav1.CreateOptions{
+			DryRun: []string{metav1.DryRunAll},
+		})
+	}
 	if err != nil {
 		return kernel.WrapError(kernel.ErrCodeIncompatibleTarget, "kubernetes server-side dry-run failed", err)
 	}
 	return nil
 }
 
-// Apply updates the Deployment pinned strictly to the immutable image digest (CI-03 / RUN-01).
+// Apply creates or updates the Deployment pinned strictly to the immutable image digest (CI-03 / RUN-01).
 func (d *Deployer) Apply(ctx context.Context, req ports.DeployRequest) (ports.DeployResult, error) {
 	if d.client == nil {
 		return ports.DeployResult{}, kernel.NewError(kernel.ErrCodeUnavailable, "kubernetes client not configured")
@@ -228,6 +234,9 @@ func (d *Deployer) Apply(ctx context.Context, req ports.DeployRequest) (ports.De
 		return ports.DeployResult{}, err
 	}
 	updated, err := d.client.AppsV1().Deployments(dep.Namespace).Update(ctx, dep, metav1.UpdateOptions{})
+	if apierrors.IsNotFound(err) {
+		updated, err = d.client.AppsV1().Deployments(dep.Namespace).Create(ctx, dep, metav1.CreateOptions{})
+	}
 	if err != nil {
 		return ports.DeployResult{
 			OperationID: req.OperationID,
