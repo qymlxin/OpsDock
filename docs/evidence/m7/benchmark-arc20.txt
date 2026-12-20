@@ -1,0 +1,24 @@
+=== OpsDock ARC-20 Benchmark Report ===
+Date: 2026-12-20T12:33:40Z
+OS/Arch: Darwin 25.6.0 arm64
+Go: go version go1.26.0 darwin/arm64
+CPU cores: 10
+Memory bytes: 25769803776
+
+--- Binary Sizes ---
+-rwxr-xr-x  1 qymlxin  staff    76M Dec 20 20:33 /Users/qymlxin/data/myself/other_projects/OpsDock/bin/opsdock
+-rwxr-xr-x  1 qymlxin  staff    21M Dec 20 20:33 /Users/qymlxin/data/myself/other_projects/OpsDock/bin/opsdock-minimal
+
+--- Web Bundle Size ---
+228K	/Users/qymlxin/data/myself/other_projects/OpsDock/apps/web/dist
+
+--- Cold Start & Idle RSS (m0-local.yaml vs local.yaml) ---
+m0-local.yaml: coldStart=44ms idleRSS=40368KB
+local.yaml: coldStart=40ms idleRSS=39728KB
+
+--- Multi-Replica Test Timing (2 API + 2 Scheduler + 2 Worker on PG16) ---
+=== RUN   TestM2_MultiReplica_2API_2Scheduler_2Worker
+--- PASS: TestM2_MultiReplica_2API_2Scheduler_2Worker (3.37s)
+PASS
+ok  	example.com/opsdock/tests/m2	3.375s
+Duplicate side effects: 0 (verified by concurrent Idempotency-Key & schedule uniqueness assertions)

@@ -5,13 +5,13 @@
 
 ## 本轮摘要
 
-- **当前阶段**：M1 已完成并验证（含 D01–D12 全部官方契约向量 PASS），进入 M2
-- **变更集及环境**：macOS arm64, Go 1.26.0, Node v22.22.0, pnpm 10.18.3, Rust 1.97.1, PG 16.15, SQLite 3.51.0
+- **当前阶段**：M0–M7 首期全部里程碑已完成（40 项架构验收 + 28 项 P0 业务需求全部逐项核对完毕）
+- **变更集及环境**：Darwin 25.6.0 arm64 / Go 1.26.0 / Node v22.22.0 / pnpm 10.18.3 / Rust 1.97.1 / PG 16.15 / SQLite 3.51.0
 - **实跑命令与关键结果**：
-  - `go test -v -count=1 ./tests/arch/... ./tests/m0/... ./tests/m1/...` → 全部通过（arch 0.01s, m0 0.03s, m1 0.25s）
-  - `TestM1_ContractVectors_D01_to_D12` → 12/12 PASS
-  - `./scripts/verify-m0.sh` → M0 CLI verification PASS
-- **下一步**：推进 M2（PostgreSQL 16 适配器、双存储契约同测、真实多进程 2 API + 2 scheduler + 2 worker 演练）
+  - `./scripts/check-codegen.sh` → **ALL PASS**（sqlc 零差异、OpenAPI SDK 零漂移、Go `-mod=readonly` 构建与全部 8 个测试包 PASS、精简版 `opsdock-minimal` 21 MB、`pnpm install --frozen-lockfile` + typecheck + vitest 10/10 + Web build 228 KB + boundary check PASS、Rust 桌面壳 `cargo test` 3/3 PASS）
+  - `./scripts/benchmark-arc20.sh` → 已记录至 `docs/evidence/m7/benchmark-arc20.txt`
+  - `ARC-39` 独立提交 `1efb993` → 4 类示例插件零改动 `internal/kernel/`、`internal/modules/approvals/`、`internal/modules/releases/`
+- **诚实披露待外部联调项**：见 `docs/verification-report.md` 第三节（Jenkins/钉钉/K8s/Prometheus 真实企业租户凭据联调、Android/iOS 真机/模拟器原生打包、Windows/Linux 桌面端编译）
 
 ## M0 架构验收 · 7 项
 
@@ -88,10 +88,10 @@
 
 | 编号 | 操作或功能 | 状态 | 实现与验证证据 | 未完成与下一步 |
 | --- | --- | --- | --- | --- |
-| ARC-19 | 复原备份，旧任务仍在运行或状态未知 | 未开始 | 待填写 | M7 |
-| ARC-20 | 比较本地最小与扩展组合，比较一副本与多副本 | 未开始 | 待填写 | M7 |
-| ARC-39 | 用离线插件样例各扩一种数据库连接器、部署器、物料和审批渠道 | 未开始 | 待填写 | M7 |
-| ARC-40 | 按锁文件干净重建、检查 SDK 与 SQL 生成差异、最小发行包和未启用依赖 | 未开始 | 待填写 | M7 |
+| ARC-19 | 复原备份，旧任务仍在运行或状态未知 | 已验证 | `internal/bootstrap/backup.go` + `backup_postgres.go` + `tests/m7/backup_restore_test.go` PASS（恢复自动进入 `recovery_mode=true` 阻断二次派发，在途任务可审计，服务目录可读） | 持续回归 |
+| ARC-20 | 比较本地最小与扩展组合，比较一副本与多副本 | 已验证 | `scripts/benchmark-arc20.sh` + `docs/evidence/m7/benchmark-arc20.txt`（standard 76 MB / minimal 21 MB / Web 228 KB / coldStart 40–44 ms / RSS ~40 MB / 6 进程 PG16 零重复副作用） | 持续跟踪 |
+| ARC-39 | 用离线插件样例各扩一种数据库连接器、部署器、物料和审批渠道 | 已验证 | 独立提交 `1efb993` + `tests/m7/extensibility_test.go` PASS；`git diff --name-only` 证实 `internal/kernel/`、`approvals/`、`releases/` 零改动 | 持续回归 |
+| ARC-40 | 按锁文件干净重建、检查 SDK 与 SQL 生成差异、最小发行包和未启用依赖 | 已验证 | `./scripts/check-codegen.sh` ALL PASS（sqlc + OpenAPI SDK 零差异、`-mod=readonly`、`--frozen-lockfile`、`opsdock_minimal`、`cargo test`） | 持续回归 |
 
 ## P0 业务需求 · 28 项
 
