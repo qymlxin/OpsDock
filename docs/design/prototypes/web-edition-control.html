@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>OpsDock · v0.9.0 Tiered Edition Control Plane &amp; Pre-GA Readiness Prototype</title>
+  <style>
+    :root {
+      --od-bg: #f5f6f8;
+      --od-surface: #ffffff;
+      --od-surface-muted: #f0f2f5;
+      --od-border: #e1e4e8;
+      --od-text: #1f2328;
+      --od-text-muted: #59636e;
+      --od-accent: #2f54eb;
+      --od-accent-soft: #eef2ff;
+      --od-success: #237804;
+      --od-warning: #d46b08;
+      --od-danger: #cf1322;
+      --od-shadow: 0 1px 2px rgba(16, 24, 40, 0.05);
+    }
+    :root[data-theme="dark"] {
+      --od-bg: #0d1117;
+      --od-surface: #161b22;
+      --od-surface-muted: #1c2128;
+      --od-border: #30363d;
+      --od-text: #e6edf3;
+      --od-text-muted: #8b949e;
+      --od-accent: #58a6ff;
+      --od-accent-soft: rgba(88, 166, 255, 0.14);
+      --od-success: #3fb950;
+      --od-warning: #d29922;
+      --od-danger: #f85149;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", sans-serif; font-size: 13px; background: var(--od-bg); color: var(--od-text); padding: 20px; }
+    .wrap { max-width: 1220px; margin: 0 auto; display: grid; gap: 14px; }
+    .od-card { background: var(--od-surface); border: 1px solid var(--od-border); border-radius: 8px; padding: 14px 16px; box-shadow: var(--od-shadow); }
+    .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+    .tier-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+    .tier-card { border: 1px solid var(--od-border); border-radius: 8px; padding: 14px; display: grid; gap: 8px; background: var(--od-surface); }
+    .tier-card.active { border: 2px solid var(--od-accent); background: linear-gradient(180deg, var(--od-accent-soft) 0%, var(--od-surface) 45%); }
+    .od-badge { display: inline-flex; align-items: center; gap: 4px; padding: 2px 7px; border-radius: 4px; font-size: 11px; font-weight: 600; border: 1px solid var(--od-border); background: var(--od-surface-muted); }
+    .od-badge-ok { color: var(--od-success); border-color: var(--od-success); }
+    .od-badge-warn { color: var(--od-warning); border-color: var(--od-warning); }
+    .od-badge-accent { color: var(--od-accent); border-color: var(--od-accent); background: var(--od-accent-soft); }
+    .od-btn { padding: 5px 10px; border-radius: 5px; border: 1px solid var(--od-border); background: var(--od-surface); color: var(--od-text); font-size: 12px; cursor: pointer; }
+    .od-btn-primary { background: var(--od-accent); color: #fff; border-color: var(--od-accent); }
+    .od-table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 8px; }
+    .od-table th, .od-table td { text-align: left; padding: 8px; border-bottom: 1px solid var(--od-border); }
+    .od-table th { background: var(--od-surface-muted); color: var(--od-text-muted); }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11.5px; }
+    .readiness-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 10px; }
+    .check-box { border: 1px solid var(--od-border); border-radius: 6px; padding: 10px; display: grid; gap: 4px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="od-card row">
+      <div>
+        <strong style="font-size:15px">OpsDock · 分级版本与功能开关控制面（v0.9.0）</strong>
+        <div style="color:var(--od-text-muted);font-size:12px;margin-top:3px">Personal 个人版 / Team 团队版 / Enterprise 企业版 · 插件化能力门控 · 运行期清单热更新 · 服务端权威鉴权</div>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <span class="od-badge od-badge-accent" id="activeTierPill">当前版本: ENTERPRISE</span>
+        <button class="od-btn" id="themeToggle" type="button">暗色/亮色</button>
+      </div>
+    </div>
+
+    <div class="tier-grid">
+      <div class="tier-card" id="card-personal">
+        <div class="row"><strong>Personal · 个人版</strong><span class="od-badge">零依赖 SQLite</span></div>
+        <div style="color:var(--od-text-muted);font-size:12px">面向个人开发者与单机运维：核心目录、不可变物料、沙箱/Docker/Systemd/PM2 发布回退、基础主机作业与内置 CI。</div>
+        <div class="mono">默认开启 9 项核心能力</div>
+        <button class="od-btn" type="button" onclick="selectTier('personal')">切换至个人版</button>
+      </div>
+      <div class="tier-card" id="card-team">
+        <div class="row"><strong>Team · 团队版</strong><span class="od-badge">PG16 多副本 + 审批</span></div>
+        <div style="color:var(--od-text-muted);font-size:12px">含个人版全部能力 + 多级会签审批、SQL 只读脱敏、临时授权、网关金丝雀、DORA 效能、Redis、临时 PR 环境与 API 契约。</div>
+        <div class="mono">默认开启 17 项协作能力</div>
+        <button class="od-btn" type="button" onclick="selectTier('team')">切换至团队版</button>
+      </div>
+      <div class="tier-card active" id="card-enterprise">
+        <div class="row"><strong>Enterprise · 企业版</strong><span class="od-badge od-badge-ok">全生态治理</span></div>
+        <div style="color:var(--od-text-muted);font-size:12px">含团队版全部能力 + 多云 FinOps/S3、特性开关、边缘离线自愈、IaC/容灾演练、SLO 错误预算、MQ 重放、Nacos/GitOps 与带痕审计导出。</div>
+        <div class="mono">默认开启 22 项企业全生态能力</div>
+        <button class="od-btn od-btn-primary" type="button" onclick="selectTier('enterprise')">当前生效中</button>
+      </div>
+    </div>
+
+    <div class="od-card">
+      <div class="row">
+        <strong>动态功能清单与开关矩阵（实时联动 `/api/v1/capabilities` 与服务端路由 403 守卫）</strong>
+        <div style="display:flex;gap:8px">
+          <button class="od-btn" type="button">导出清单 JSON</button>
+          <button class="od-btn od-btn-primary" type="button">导入 / 热更新功能清单</button>
+        </div>
+      </div>
+      <table class="od-table">
+        <thead><tr><th>功能键</th><th>归属模块</th><th>最低分级</th><th>关联插件</th><th>生效状态</th><th>开关覆写策略</th></tr></thead>
+        <tbody id="featureRows">
+          <tr><td class="mono">service.list</td><td>服务与目标</td><td><span class="od-badge">personal</span></td><td class="mono">catalog</td><td><span class="od-badge od-badge-ok">ON</span></td><td><select class="od-btn"><option selected>inherit (跟随版本)</option><option>enabled (强制开启)</option><option>disabled (强制关闭)</option></select></td></tr>
+          <tr><td class="mono">db.workbench</td><td>SQL 脱敏工作台</td><td><span class="od-badge">team</span></td><td class="mono">database</td><td><span class="od-badge od-badge-ok">ON</span></td><td><select class="od-btn"><option selected>inherit (跟随版本)</option><option>enabled (强制开启)</option><option>disabled (强制关闭)</option></select></td></tr>
+          <tr><td class="mono">cloudops.center</td><td>多云成本与 S3</td><td><span class="od-badge od-badge-accent">enterprise</span></td><td class="mono">cloudops</td><td><span class="od-badge od-badge-ok">ON</span></td><td><select class="od-btn"><option selected>inherit (跟随版本)</option><option>enabled (强制开启)</option><option>disabled (强制关闭)</option></select></td></tr>
+          <tr><td class="mono">ecosystem.center</td><td>全生态 SLO/MQ/GitOps</td><td><span class="od-badge od-badge-accent">enterprise</span></td><td class="mono">ecosystem</td><td><span class="od-badge od-badge-ok">ON</span></td><td><select class="od-btn"><option selected>inherit (跟随版本)</option><option>enabled (强制开启)</option><option>disabled (强制关闭)</option></select></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="od-card">
+      <div class="row">
+        <strong>Pre-GA 生产就绪度与安全自检评分卡（`/api/v1/system/readiness-report`）</strong>
+        <span class="od-badge od-badge-ok">Score: 92 / 100 · Ready</span>
+      </div>
+      <div class="readiness-grid">
+        <div class="check-box"><strong>存储与迁移</strong><span class="od-badge od-badge-ok">PASS · Goose v7</span><span style="font-size:11.5px;color:var(--od-text-muted)">SQLite WAL / PG16 健康</span></div>
+        <div class="check-box"><strong>安全响应头与限流</strong><span class="od-badge od-badge-ok">PASS · 300 req/min</span><span style="font-size:11.5px;color:var(--od-text-muted)">X-Frame / NoSniff / 429 守卫</span></div>
+        <div class="check-box"><strong>认证与零明文凭据</strong><span class="od-badge od-badge-ok">PASS · local-pairing</span><span style="font-size:11.5px;color:var(--od-text-muted)">生产环境推荐 OIDC + HTTPS</span></div>
+        <div class="check-box"><strong>恢复模式与插件</strong><span class="od-badge od-badge-ok">PASS · 0 异常插件</span><span style="font-size:11.5px;color:var(--od-text-muted)">recovery_mode = false</span></div>
+      </div>
+    </div>
+  </div>
+  <script>
+    function selectTier(t) {
+      ["personal", "team", "enterprise"].forEach((id) => {
+        document.getElementById("card-" + id).classList.toggle("active", id === t);
+      });
+      document.getElementById("activeTierPill").textContent = "当前版本: " + t.toUpperCase();
+    }
+    document.getElementById("themeToggle").addEventListener("click", () => {
+      document.documentElement.dataset.theme = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+    });
+  </script>
+</body>
+</html>

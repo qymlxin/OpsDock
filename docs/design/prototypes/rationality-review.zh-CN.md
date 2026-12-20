@@ -55,5 +55,5 @@
 
 ## 三、评审结论
 
-- **评审状态**：**通过（Approved）**（含中英双语切换、P1/P2/P3 全套、`v0.7.0` 全生态 100% 闭环原型 `web-p2p3-ecosystem.html`，以及 `v0.8.0` 体验与新手引导改版原型 `web-ux-onboarding.html`：五大分组侧边栏与 `⌘K` 命令面板解决 18 项平铺导航拥挤，四步引导与一键填充演示数据消除冷启动空白，顶部 `PROD` 强警示横幅与零 `en-US` 中文残留均已核验通过）
+- **评审状态**：**通过（Approved）**（含中英双语切换、P1/P2/P3 全套、`v0.7.0` 全生态 100% 闭环原型 `web-p2p3-ecosystem.html`、`v0.8.0` 体验与新手引导原型 `web-ux-onboarding.html`，以及 `v0.9.0` 分级版本控制面与安全就绪度自检原型 `web-edition-control.html`：个人/团队/企业三级清晰分层、单功能三态开关与 JSON 清单热更新、服务端 403 权威门控与安全评分卡均已核验通过）
 - **后续约束**：任何新增业务页面、表单流或导航调整，均须先在 `docs/design/prototypes/` 补充或迭代对应 HTML 原型并更新本评审记录，确认交互合理性与防误操作边界后，再修改 `apps/{web,desktop,mobile}` 与 `packages/ui` 代码。
