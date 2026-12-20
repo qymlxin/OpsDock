@@ -179,6 +179,18 @@ type CloudAsset struct {
 	UpdatedAt      string  `json:"updated_at"`
 }
 
+type CredentialRotation struct {
+	ID                   string `json:"id"`
+	WorkspaceID          string `json:"workspace_id"`
+	Kind                 string `json:"kind"`
+	TargetID             string `json:"target_id"`
+	NewCredVerified      int64  `json:"new_cred_verified"`
+	OldCredRetired       int64  `json:"old_cred_retired"`
+	RemainingTargetsJson string `json:"remaining_targets_json"`
+	Status               string `json:"status"`
+	UpdatedAt            string `json:"updated_at"`
+}
+
 type Datasource struct {
 	ID                string `json:"id"`
 	WorkspaceID       string `json:"workspace_id"`
@@ -191,6 +203,17 @@ type Datasource struct {
 	SensitiveColsJson string `json:"sensitive_cols_json"`
 	Environment       string `json:"environment"`
 	CreatedAt         string `json:"created_at"`
+}
+
+type DbRestoreDrill struct {
+	ID                   string `json:"id"`
+	WorkspaceID          string `json:"workspace_id"`
+	DatasourceID         string `json:"datasource_id"`
+	BackupSuccess        int64  `json:"backup_success"`
+	IsolatedRestoreOk    int64  `json:"isolated_restore_ok"`
+	RecoverySeconds      int64  `json:"recovery_seconds"`
+	ProdSwitchApprovalID string `json:"prod_switch_approval_id"`
+	ExecutedAt           string `json:"executed_at"`
 }
 
 type DeploymentUnit struct {
@@ -254,6 +277,19 @@ type EphemeralEnv struct {
 	ReclaimedAt string `json:"reclaimed_at"`
 }
 
+type ExternalConfigSync struct {
+	ID             string `json:"id"`
+	WorkspaceID    string `json:"workspace_id"`
+	Provider       string `json:"provider"`
+	ConfigKey      string `json:"config_key"`
+	SingleWriter   string `json:"single_writer"`
+	ExpectedDigest string `json:"expected_digest"`
+	ActualDigest   string `json:"actual_digest"`
+	DriftDetected  int64  `json:"drift_detected"`
+	Status         string `json:"status"`
+	UpdatedAt      string `json:"updated_at"`
+}
+
 type ExternalEvent struct {
 	Provider    string `json:"provider"`
 	Org         string `json:"org"`
@@ -311,6 +347,17 @@ type GatewayRoute struct {
 	UpdatedAt    string `json:"updated_at"`
 }
 
+type GitopsSyncState struct {
+	ID            string `json:"id"`
+	WorkspaceID   string `json:"workspace_id"`
+	Tool          string `json:"tool"`
+	Application   string `json:"application"`
+	GitMerged     int64  `json:"git_merged"`
+	WorkloadReady int64  `json:"workload_ready"`
+	ReleaseStatus string `json:"release_status"`
+	CheckedAt     string `json:"checked_at"`
+}
+
 type Host struct {
 	ID          string `json:"id"`
 	WorkspaceID string `json:"workspace_id"`
@@ -348,6 +395,20 @@ type IdempotencyKey struct {
 	StatusCode   int64  `json:"status_code"`
 	ResponseBody string `json:"response_body"`
 	CreatedAt    string `json:"created_at"`
+}
+
+type Incident struct {
+	ID              string `json:"id"`
+	WorkspaceID     string `json:"workspace_id"`
+	ServiceID       string `json:"service_id"`
+	Severity        string `json:"severity"`
+	Commander       string `json:"commander"`
+	OnCall          string `json:"on_call"`
+	LinkedReleaseID string `json:"linked_release_id"`
+	Summary         string `json:"summary"`
+	ActionItemsJson string `json:"action_items_json"`
+	Status          string `json:"status"`
+	CreatedAt       string `json:"created_at"`
 }
 
 type Job struct {
@@ -473,6 +534,17 @@ type MaterialVersionRef struct {
 	RefID       string `json:"ref_id"`
 }
 
+type MqTopic struct {
+	ID            string `json:"id"`
+	WorkspaceID   string `json:"workspace_id"`
+	Broker        string `json:"broker"`
+	Topic         string `json:"topic"`
+	ConsumerGroup string `json:"consumer_group"`
+	Lag           int64  `json:"lag"`
+	DlqCount      int64  `json:"dlq_count"`
+	UpdatedAt     string `json:"updated_at"`
+}
+
 type NodeCapability struct {
 	NodeID       string `json:"node_id"`
 	RolesJson    string `json:"roles_json"`
@@ -482,6 +554,18 @@ type NodeCapability struct {
 	VersionsJson string `json:"versions_json"`
 	Healthy      int64  `json:"healthy"`
 	HeartbeatAt  string `json:"heartbeat_at"`
+}
+
+type OsPatchBatch struct {
+	ID                  string `json:"id"`
+	WorkspaceID         string `json:"workspace_id"`
+	BatchName           string `json:"batch_name"`
+	BaselineVersion     string `json:"baseline_version"`
+	TargetNodesJson     string `json:"target_nodes_json"`
+	FailedNodesJson     string `json:"failed_nodes_json"`
+	IncompleteNodesJson string `json:"incomplete_nodes_json"`
+	Status              string `json:"status"`
+	UpdatedAt           string `json:"updated_at"`
 }
 
 type OutboxEvent struct {
@@ -642,6 +726,18 @@ type Runbook struct {
 	UpdatedAt   string `json:"updated_at"`
 }
 
+type RunnerQuotaPool struct {
+	ID            string `json:"id"`
+	WorkspaceID   string `json:"workspace_id"`
+	ProjectID     string `json:"project_id"`
+	LabelsJson    string `json:"labels_json"`
+	Priority      int64  `json:"priority"`
+	MaxConcurrent int64  `json:"max_concurrent"`
+	ActiveJobs    int64  `json:"active_jobs"`
+	ProtectedPool int64  `json:"protected_pool"`
+	UpdatedAt     string `json:"updated_at"`
+}
+
 type Schedule struct {
 	ID          string `json:"id"`
 	WorkspaceID string `json:"workspace_id"`
@@ -720,6 +816,17 @@ type Session struct {
 	ExpiresAt   string `json:"expires_at"`
 	Revoked     int64  `json:"revoked"`
 	CreatedAt   string `json:"created_at"`
+}
+
+type SloDefinition struct {
+	ID                 string  `json:"id"`
+	WorkspaceID        string  `json:"workspace_id"`
+	ServiceID          string  `json:"service_id"`
+	TargetAvailability float64 `json:"target_availability"`
+	BudgetRemainingPct float64 `json:"budget_remaining_pct"`
+	TrafficState       string  `json:"traffic_state"`
+	ReleaseRestricted  int64   `json:"release_restricted"`
+	UpdatedAt          string  `json:"updated_at"`
 }
 
 type SqlTicket struct {
