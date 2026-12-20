@@ -40,6 +40,13 @@ func (s *Service) RegisterExecutor(ex ports.JobExecutor) {
 	s.executors[ex.ID()] = ex
 }
 
+func (s *Service) Executor(id string) (ports.JobExecutor, bool) {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	ex, ok := s.executors[id]
+	return ex, ok
+}
+
 func (s *Service) CreateHost(ctx context.Context, p kernel.Principal, h ports.Host) (ports.Host, error) {
 	if h.WorkspaceID == "" {
 		h.WorkspaceID = p.WorkspaceID

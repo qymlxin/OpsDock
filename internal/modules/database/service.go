@@ -40,6 +40,13 @@ func (s *Service) RegisterDriver(d ports.SQLDriverExecutor) {
 	s.drivers[d.Engine()] = d
 }
 
+func (s *Service) Driver(engine string) (ports.SQLDriverExecutor, bool) {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	d, ok := s.drivers[engine]
+	return d, ok
+}
+
 // ClassifySQL identifies dialect risks, read-only status, and reversibility (DB-04, DB-08).
 func ClassifySQL(sqlText string) (isReadOnly bool, riskLevel string, reversible bool, reason string) {
 	upper := strings.ToUpper(strings.TrimSpace(sqlText))

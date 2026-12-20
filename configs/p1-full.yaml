@@ -42,4 +42,5 @@ plugins:
     - datasource.redis
     - cloudops
     - cloud.s3
+    - opsgov
   settings: {}
