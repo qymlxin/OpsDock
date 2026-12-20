@@ -44,4 +44,5 @@ plugins:
     - cloud.s3
     - opsgov
     - edgeauto
+    - ecosystem
   settings: {}

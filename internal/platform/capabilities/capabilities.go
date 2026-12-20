@@ -80,6 +80,8 @@ func (s *Service) Resolve(ctx context.Context, p kernel.Principal, targetID stri
 		{"opsgov.write", "opsgov"},
 		{"edgeauto.read", "edgeauto"},
 		{"edgeauto.write", "edgeauto"},
+		{"ecosystem.read", "ecosystem"},
+		{"ecosystem.write", "ecosystem"},
 		{"audit.read", ""},
 		{"admin.plugins.read", ""},
 	}
@@ -175,6 +177,9 @@ func (s *Service) Resolve(ctx context.Context, p kernel.Principal, targetID stri
 	}
 	if s.plugins.IsEnabled("edgeauto") {
 		features = append(features, "edgeauto.center")
+	}
+	if s.plugins.IsEnabled("ecosystem") {
+		features = append(features, "ecosystem.center")
 	}
 
 	cfgEpoch := s.cfg.Cluster.ConfigEpoch
