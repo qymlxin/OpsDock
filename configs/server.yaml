@@ -1,0 +1,30 @@
+schemaVersion: 1
+profile: server
+instanceId: server-01
+roles: [api]
+http:
+  listen: "0.0.0.0:8080"
+storage:
+  driver: postgres
+  dsnRef: "env:OPSDOCK_DATABASE_URL"
+  blobs: external-registry
+identity:
+  provider: oidc
+  issuerRef: "env:OPSDOCK_OIDC_ISSUER"
+  clientIdRef: "env:OPSDOCK_OIDC_CLIENT_ID"
+jobs:
+  concurrency: 4
+plugins:
+  enabled:
+    - catalog
+    - materials
+    - artifact.oci
+    - config.yaml
+    - template.kubernetes
+    - templates
+    - releases
+    - approvals
+    - ci.jenkins
+    - approval.dingtalk
+    - deploy.kubernetes
+    - observe.links

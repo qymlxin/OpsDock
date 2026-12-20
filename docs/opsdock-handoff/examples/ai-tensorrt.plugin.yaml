@@ -1,0 +1,18 @@
+id: example.model
+version: "1.0.0"
+contract: opsdock.plugin/v1
+kind: material-provider
+requires: [materials]
+roles: [api, worker]
+provides:
+  - type: ai.tensorrt
+    schemaVersion: 1
+    schema: model.schema.json
+    actions: [resolve, validate, check-compatibility]
+capabilities: [material.model.inspect]
+permissions: [material.read]
+ui:
+  contributions:
+    - slot: material.edit
+      component: schema-form
+      requires: material.model.inspect

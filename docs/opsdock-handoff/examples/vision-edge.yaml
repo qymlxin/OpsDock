@@ -1,0 +1,21 @@
+apiVersion: opsdock/v1
+kind: ReleaseBundle
+service: vision-service
+unit: vision-infer
+materials:
+  - {name: app, type: artifact.oci, materialId: vision-app, versionId: app-210}
+  - {name: model, type: ai.tensorrt, materialId: detector, versionId: model-321}
+  - {name: camera, type: config.yaml, materialId: camera, versionId: camera-105}
+  - name: runtime
+    type: template.docker
+    materialId: edge-runtime
+    versionId: docker-130
+    dependsOn: [app, model, camera]
+targets:
+  - {id: T-EDGE-01, bindingRevision: 2}
+release:
+  batches:
+    - targets: [T-EDGE-01]
+  onHealthFailure: pause
+  onMissingMetrics: pause
+  rollbackScope: affected-target

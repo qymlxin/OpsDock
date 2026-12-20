@@ -1,0 +1,233 @@
+[
+  {
+    "id": "D01",
+    "bundle": "order-dual-target.yaml",
+    "check": "ARC-26",
+    "scenario": "A 和 B 共用镜像，配置独立",
+    "bundleEdits": [],
+    "catalogEdits": [],
+    "expected": {
+      "result": "PLAN_OK",
+      "configByTarget": {
+        "T-03": "prod-a-v8",
+        "T-04": "prod-b-v6"
+      },
+      "externalWrites": 0
+    }
+  },
+  {
+    "id": "D02",
+    "bundle": "order-dual-target.yaml",
+    "check": "ARC-26",
+    "scenario": "只换 A 的配置",
+    "bundleEdits": [
+      [
+        "/targets/0/materialOverrides/config/versionId",
+        "prod-a-v9"
+      ]
+    ],
+    "catalogEdits": [],
+    "expected": {
+      "result": "PLAN_OK",
+      "changedBindings": [
+        "T-03/config"
+      ],
+      "newBuilds": 0,
+      "externalWrites": 0
+    }
+  },
+  {
+    "id": "D03",
+    "bundle": "order-dual-target.yaml",
+    "check": "ARC-27",
+    "scenario": "runtime 与 app 形成环",
+    "bundleEdits": [
+      [
+        "/materials/0/dependsOn",
+        [
+          "runtime"
+        ]
+      ]
+    ],
+    "catalogEdits": [],
+    "expected": {
+      "result": "DEPENDENCY_CYCLE",
+      "externalWrites": 0
+    }
+  },
+  {
+    "id": "D04",
+    "bundle": "order-dual-target.yaml",
+    "check": "ARC-27",
+    "scenario": "重复角色名",
+    "bundleEdits": [
+      [
+        "/materials/1/name",
+        "app"
+      ]
+    ],
+    "catalogEdits": [],
+    "expected": {
+      "result": "SCHEMA_INVALID",
+      "externalWrites": 0
+    }
+  },
+  {
+    "id": "D05",
+    "bundle": "order-dual-target.yaml",
+    "check": "ARC-27",
+    "scenario": "引用其他物料的版本",
+    "bundleEdits": [
+      [
+        "/materials/0/versionId",
+        "prod-a-v8"
+      ]
+    ],
+    "catalogEdits": [],
+    "expected": {
+      "result": "VERSION_CONFLICT",
+      "externalWrites": 0
+    }
+  },
+  {
+    "id": "D06",
+    "bundle": "order-dual-target.yaml",
+    "check": "ARC-28",
+    "scenario": "目标绑定已变更",
+    "bundleEdits": [],
+    "catalogEdits": [
+      [
+        "/targets/T-03/bindingRevision",
+        8
+      ]
+    ],
+    "expected": {
+      "result": "PLAN_STALE",
+      "externalWrites": 0
+    }
+  },
+  {
+    "id": "D07",
+    "bundle": "vision-edge.yaml",
+    "check": "ARC-29",
+    "scenario": "仅换模型版本",
+    "bundleEdits": [
+      [
+        "/materials/1/versionId",
+        "model-322"
+      ]
+    ],
+    "catalogEdits": [],
+    "expected": {
+      "result": "PLAN_OK",
+      "changedBindings": [
+        "T-EDGE-01/model"
+      ],
+      "newBuilds": 0,
+      "reusableApproval": false,
+      "externalWrites": 0
+    }
+  },
+  {
+    "id": "D08",
+    "bundle": "vision-edge.yaml",
+    "check": "ARC-27",
+    "scenario": "设备架构不兼容",
+    "bundleEdits": [],
+    "catalogEdits": [
+      [
+        "/targets/T-EDGE-01/facts/architecture",
+        "amd64"
+      ]
+    ],
+    "expected": {
+      "result": "INCOMPATIBLE_TARGET",
+      "externalWrites": 0
+    }
+  },
+  {
+    "id": "D09",
+    "bundle": "vision-edge.yaml",
+    "check": "ARC-27",
+    "scenario": "缺少必要运行时",
+    "bundleEdits": [],
+    "catalogEdits": [
+      [
+        "/targets/T-EDGE-01/facts/runtimeProfile",
+        null
+      ]
+    ],
+    "expected": {
+      "result": "INCOMPATIBLE_TARGET",
+      "externalWrites": 0
+    }
+  },
+  {
+    "id": "D10",
+    "bundle": "order-dual-target.yaml",
+    "check": "ARC-27",
+    "scenario": "目标覆盖引用不存在的角色",
+    "bundleEdits": [
+      [
+        "/targets/1/materialOverrides/unknown",
+        {
+          "versionId": "prod-b-v6"
+        }
+      ]
+    ],
+    "catalogEdits": [],
+    "expected": {
+      "result": "SCHEMA_INVALID",
+      "externalWrites": 0
+    }
+  },
+  {
+    "id": "D11",
+    "bundle": "order-dual-target.yaml",
+    "check": "ARC-27",
+    "scenario": "依赖角色不存在",
+    "bundleEdits": [
+      [
+        "/materials/2/dependsOn",
+        [
+          "missing"
+        ]
+      ]
+    ],
+    "catalogEdits": [],
+    "expected": {
+      "result": "SCHEMA_INVALID",
+      "externalWrites": 0
+    }
+  },
+  {
+    "id": "D12",
+    "bundle": "order-dual-target.yaml",
+    "check": "ARC-28",
+    "scenario": "批次顺序改变",
+    "bundleEdits": [
+      [
+        "/release/batches",
+        [
+          {
+            "targets": [
+              "T-04"
+            ]
+          },
+          {
+            "targets": [
+              "T-03"
+            ]
+          }
+        ]
+      ]
+    ],
+    "catalogEdits": [],
+    "expected": {
+      "result": "PLAN_OK",
+      "changedBindings": [],
+      "reusableApproval": false,
+      "externalWrites": 0
+    }
+  }
+]

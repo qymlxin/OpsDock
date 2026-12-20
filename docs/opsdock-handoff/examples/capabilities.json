@@ -1,0 +1,11 @@
+{
+  "apiVersion": "v1",
+  "instanceId": "local-01",
+  "workspaceId": "personal",
+  "targetId": "T-DEMO-A",
+  "revision": "cfg-7.auth-12",
+  "actions": ["catalog.read", "material.read", "material.create", "release.preview", "release.sandbox.execute"],
+  "features": ["service.list", "material.edit", "release.timeline"],
+  "materialTypes": ["artifact.oci", "config.yaml"],
+  "events": {"sse": true, "polling": true}
+}

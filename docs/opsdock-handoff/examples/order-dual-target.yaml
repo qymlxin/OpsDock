@@ -1,0 +1,40 @@
+apiVersion: opsdock/v1
+kind: ReleaseBundle
+service: order-service
+unit: order-api
+materials:
+  - {name: app, type: artifact.oci, materialId: order-image, versionId: oci-01}
+  - {name: config, type: config.yaml, materialId: order-config, versionId: base-v12}
+  - name: runtime
+    type: template.kubernetes
+    materialId: go-http-kubernetes
+    versionId: tpl-v3
+    dependsOn: [app, config]
+defaults:
+  port: 8080
+  readinessPath: /ready
+  replicas: 2
+targets:
+  - id: T-03
+    bindingRevision: 7
+    environment: prod
+    cluster: cluster-a
+    namespace: storefront-prod
+    overrides: {replicas: 6}
+    materialOverrides:
+      config: {versionId: prod-a-v8}
+  - id: T-04
+    bindingRevision: 4
+    environment: prod
+    cluster: cluster-b
+    namespace: storefront-prod
+    overrides: {replicas: 4}
+    materialOverrides:
+      config: {versionId: prod-b-v6}
+release:
+  batches:
+    - targets: [T-03]
+    - targets: [T-04]
+  onHealthFailure: pause
+  onMissingMetrics: pause
+  rollbackScope: affected-target

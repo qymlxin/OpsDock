@@ -1,0 +1,23 @@
+id: deploy.kubernetes
+version: "1.0.0"
+contract: "opsdock.plugin/v1"
+kind: deployer
+requires: [catalog, materials, templates, releases, artifact.oci, config.yaml, template.kubernetes]
+consumes:
+  - {name: app, types: [artifact.oci], required: true}
+  - {name: config, types: [config.yaml], required: false, multiple: true}
+  - {name: runtime, types: [template.kubernetes], required: true}
+roles: [api, worker]
+capabilities:
+  - deployment.kubernetes.preview
+  - deployment.kubernetes.apply
+  - deployment.kubernetes.observe
+permissions:
+  - target.read
+  - release.submit
+  - release.execute
+ui:
+  contributions:
+    - slot: service.tabs
+      component: workload-list
+      requires: deployment.kubernetes.observe

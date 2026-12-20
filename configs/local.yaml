@@ -1,0 +1,29 @@
+schemaVersion: 1
+profile: local
+instanceId: local-01
+roles: [api, scheduler, worker]
+http:
+  listen: "127.0.0.1:0"
+storage:
+  driver: sqlite
+  dataDir: "./var/local"
+  blobs: local
+identity:
+  provider: local-pairing
+jobs:
+  concurrency: 1
+plugins:
+  enabled:
+    - catalog
+    - materials
+    - artifact.oci
+    - config.yaml
+    - template.kubernetes
+    - template.docker
+    - example.model
+    - db.migration
+    - templates
+    - approvals
+    - approval.sandbox
+    - releases
+    - deploy.sandbox

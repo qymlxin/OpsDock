@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "模型兼容性元数据 v1",
+  "type": "object",
+  "required": [
+    "architecture",
+    "runtimeProfile",
+    "interfaceRevision"
+  ],
+  "properties": {
+    "architecture": {
+      "type": "string",
+      "enum": [
+        "arm64",
+        "amd64"
+      ]
+    },
+    "runtimeProfile": {
+      "type": "string",
+      "minLength": 1
+    },
+    "interfaceRevision": {
+      "type": "integer",
+      "minimum": 1
+    }
+  },
+  "additionalProperties": false
+}

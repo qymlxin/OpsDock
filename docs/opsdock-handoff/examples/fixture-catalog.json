@@ -1,0 +1,114 @@
+{
+  "scope": "isolated-demo",
+  "versions": [
+    {
+      "materialId": "order-image",
+      "type": "artifact.oci",
+      "versionId": "oci-01",
+      "fixtureText": "demo: oci-01",
+      "digest": "sha256:f24b1a967d9129bc6a7ccbfcffb92b0e5713008601dcb34d17e4723fb80708b8"
+    },
+    {
+      "materialId": "order-config",
+      "type": "config.yaml",
+      "versionId": "base-v12",
+      "fixtureText": "demo: base-v12",
+      "digest": "sha256:3b6c9626f86325f18e90e49a5d8c724a7be9a982203eefa0d9cc425ca60ad59f"
+    },
+    {
+      "materialId": "order-config",
+      "type": "config.yaml",
+      "versionId": "prod-a-v8",
+      "fixtureText": "demo: prod-a-v8",
+      "digest": "sha256:773ff51112cfe3a6254035e3289b679907e3ea78d91fd064bb4a709a11f89c14"
+    },
+    {
+      "materialId": "order-config",
+      "type": "config.yaml",
+      "versionId": "prod-a-v9",
+      "fixtureText": "demo: prod-a-v9",
+      "digest": "sha256:e044d96b74f2bff8f1ead5887802dd73ac01a1820aeb557df1891a7de37f9707"
+    },
+    {
+      "materialId": "order-config",
+      "type": "config.yaml",
+      "versionId": "prod-b-v6",
+      "fixtureText": "demo: prod-b-v6",
+      "digest": "sha256:b2b992c6207c4ed0db4c65be765d3db460080e15bf56becee37ebeb7df1a3748"
+    },
+    {
+      "materialId": "go-http-kubernetes",
+      "type": "template.kubernetes",
+      "versionId": "tpl-v3",
+      "fixtureText": "demo: tpl-v3",
+      "digest": "sha256:7ffc77ae816a0fda9efb243b42f9f69c59f88b50b20669ebb600860032446ffd"
+    },
+    {
+      "materialId": "vision-app",
+      "type": "artifact.oci",
+      "versionId": "app-210",
+      "fixtureText": "demo: app-210",
+      "digest": "sha256:caa54bef2f26bc7ee81d7b0e130978e2e916ac466ef40d78ebb723568d94350d"
+    },
+    {
+      "materialId": "detector",
+      "type": "ai.tensorrt",
+      "versionId": "model-321",
+      "fixtureText": "demo: model-321",
+      "requires": {
+        "architecture": "arm64",
+        "runtimeProfile": "edge-demo-r1",
+        "interfaceRevision": 3
+      },
+      "digest": "sha256:d55edd29d6503c6646e7ac452a5f6cf2cbb1eaceed165bd32ad76a734776efbc"
+    },
+    {
+      "materialId": "detector",
+      "type": "ai.tensorrt",
+      "versionId": "model-322",
+      "fixtureText": "demo: model-322",
+      "requires": {
+        "architecture": "arm64",
+        "runtimeProfile": "edge-demo-r1",
+        "interfaceRevision": 3
+      },
+      "digest": "sha256:0edfd56e14a4a2b123120a04e2986e467915896fa2f7087581c08c8edf031909"
+    },
+    {
+      "materialId": "camera",
+      "type": "config.yaml",
+      "versionId": "camera-105",
+      "fixtureText": "demo: camera-105",
+      "digest": "sha256:e613102ce5d155c3dfe0597a6682883214143eda07fd6d9ca99a0fc354b943f7"
+    },
+    {
+      "materialId": "edge-runtime",
+      "type": "template.docker",
+      "versionId": "docker-130",
+      "fixtureText": "demo: docker-130",
+      "digest": "sha256:9404db03a6cfc2ab034d1e227aea7df8f8ffe62772911bf3242fa7df88f160c4"
+    }
+  ],
+  "targets": {
+    "T-03": {
+      "bindingRevision": 7,
+      "facts": {
+        "architecture": "amd64"
+      }
+    },
+    "T-04": {
+      "bindingRevision": 4,
+      "facts": {
+        "architecture": "amd64"
+      }
+    },
+    "T-EDGE-01": {
+      "bindingRevision": 2,
+      "facts": {
+        "architecture": "arm64",
+        "runtimeProfile": "edge-demo-r1",
+        "interfaceRevision": 3
+      }
+    }
+  }
+}

@@ -1,0 +1,29 @@
+schemaVersion: 1
+profile: server-test
+instanceId: server-test-01
+roles: [api, scheduler, worker]
+http:
+  listen: "127.0.0.1:0"
+storage:
+  driver: postgres
+  dsnRef: "env:OPSDOCK_DATABASE_URL"
+  blobs: local
+identity:
+  provider: test-identity
+jobs:
+  concurrency: 4
+plugins:
+  enabled:
+    - catalog
+    - materials
+    - artifact.oci
+    - config.yaml
+    - template.kubernetes
+    - template.docker
+    - example.model
+    - db.migration
+    - templates
+    - approvals
+    - approval.sandbox
+    - releases
+    - deploy.sandbox
