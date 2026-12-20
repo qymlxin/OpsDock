@@ -154,6 +154,7 @@ func DefaultCatalog() []ports.FeatureCatalogItem {
 		mk("governance.center", "governance", "governance", TierTeam, "依赖拓扑与告警聚合", "Topology, Policies & Alerts", "变更影响面图谱、告警静默、平台自监控与 HPA 守卫", "Blast-radius topology, alert silences, self-monitoring & HPA guard"),
 		mk("insights.center", "insights", "ops", TierTeam, "DORA 效能、发布列车与 Redis", "DORA Insights, Trains & Redis", "去重分母 DORA、跨服务发布列车、多架构守卫与 Redis 治理", "Retry-dedup DORA, release trains, multi-arch guard & Redis"),
 		mk("opsgov.center", "opsgov", "governance", TierTeam, "运维治理深化（PR 环境/定时/契约）", "Extended Ops Governance", "下线流量守卫、临时 PR 环境、高危定时任务、SHA-256 分发与 API 契约", "Decommission guard, ephemeral envs, cron, file dist & API contracts"),
+		mk("rbac.console", "rbacconsole", "governance", TierTeam, "可视化 RBAC 权限矩阵与审计控制台", "Visual RBAC & Audited Console", "角色与主体绑定实时同步 Casbin、权限模拟器与防高危命令录屏终端", "Role/binding matrix synced live with Casbin, permission checker & guarded console"),
 
 		// Enterprise Tier (Multi-cloud FinOps, Edge/Self-Healing, Full Appendix A Ecosystem)
 		mk("cloudops.center", "cloudops", "governance", TierEnterprise, "多云成本 FinOps、S3 与策略预演", "Multi-Cloud FinOps, S3 & Policy Dry-Run", "默认只读多云成本分摊、零自动删除风险扫描、SigV4 S3/MinIO、特性开关与 IAM 预演", "Read-only cloud FinOps, zero-auto-delete risk scan, SigV4 S3, flags & IAM dry-run"),

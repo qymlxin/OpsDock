@@ -48,4 +48,5 @@ plugins:
     - opsgov
     - edgeauto
     - ecosystem
+    - rbacconsole
   settings: {}

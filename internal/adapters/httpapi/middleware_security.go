@@ -120,6 +120,8 @@ var routeFeatureGates = []struct {
 	{"/api/v1/multiarch/", "insights.center"},
 	{"/api/v1/redis-sources", "insights.center"},
 	{"/api/v1/governance", "governance.center"},
+	{"/api/v1/rbac/", "rbac.console"},
+	{"/api/v1/console/", "rbac.console"},
 	{"/api/v1/ops/", "ops.hosts"},
 	{"/api/v1/db/", "db.workbench"},
 	{"/api/v1/access/", "access.grants"},

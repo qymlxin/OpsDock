@@ -97,6 +97,9 @@ func (s *Service) Resolve(ctx context.Context, p kernel.Principal, targetID stri
 		{"ecosystem.write", "ecosystem"},
 		{"admin.edition.read", "edition"},
 		{"admin.edition.write", "edition"},
+		{"rbac.read", "rbacconsole"},
+		{"rbac.write", "rbacconsole"},
+		{"console.exec", "rbacconsole"},
 		{"audit.read", ""},
 		{"admin.plugins.read", ""},
 	}
@@ -201,6 +204,9 @@ func (s *Service) Resolve(ctx context.Context, p kernel.Principal, targetID stri
 	}
 	if s.plugins.IsEnabled("edition") {
 		features = append(features, "edition.control")
+	}
+	if s.plugins.IsEnabled("rbacconsole") {
+		features = append(features, "rbac.console")
 	}
 
 	editionName := s.cfg.Edition
