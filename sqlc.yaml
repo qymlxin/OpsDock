@@ -1,0 +1,20 @@
+version: "2"
+sql:
+  - engine: "sqlite"
+    queries: "internal/adapters/storage/sqlite/queries"
+    schema: "internal/adapters/storage/sqlite/migrations"
+    gen:
+      go:
+        package: "sqlcgen"
+        out: "internal/adapters/storage/sqlite/sqlcgen"
+        emit_json_tags: true
+        emit_empty_slices: true
+  - engine: "postgresql"
+    queries: "internal/adapters/storage/postgres/queries"
+    schema: "internal/adapters/storage/postgres/migrations"
+    gen:
+      go:
+        package: "sqlcgen"
+        out: "internal/adapters/storage/postgres/sqlcgen"
+        emit_json_tags: true
+        emit_empty_slices: true

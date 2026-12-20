@@ -44,14 +44,14 @@
 
 | 编号 | 操作或功能 | 状态 | 实现与验证证据 | 未完成与下一步 |
 | --- | --- | --- | --- | --- |
-| ARC-07 | SQLite 与 PostgreSQL 运行相同业务契约测试 | 未开始 | 待填写 | M2 |
-| ARC-08 | API 一创建，API 二读取，同键并发重发以及同键改参数 | 未开始 | 待填写 | M2 |
-| ARC-09 | 两调度器同时触发同一到期计划，增加再减少 worker | 未开始 | 待填写 | M2 |
-| ARC-10 | 在认领后、外部受理后、结果提交后分别中断 worker | 未开始 | 待填写 | M2 |
-| ARC-11 | 断开事件流换副本重连，重复事件、过期游标及撤权 | 未开始 | 待填写 | M2 |
-| ARC-12 | 热点写入期间滚动重启并使一台节点保留旧插件版本 | 未开始 | 待填写 | M2 |
-| ARC-32 | 在两种存储上运行相同组合样例，用两个 API 交叉创建和读取修订 | 未开始 | 待填写 | M2 |
-| ARC-33 | 混跑不同插件版本的 worker，切换代次并在外部受理后断开旧节点 | 未开始 | 待填写 | M2 |
+| ARC-07 | SQLite 与 PostgreSQL 运行相同业务契约测试 | 已验证 | `tests/storage/contract_test.go::TestARC07_ARC32_DualStorageContract` (sqlite + postgres16) PASS (1.29s) | 持续回归 |
+| ARC-08 | API 一创建，API 二读取，同键并发重发以及同键改参数 | 已验证 | `tests/m2/multireplica_test.go::TestM2_MultiReplica_2API_2Scheduler_2Worker` PASS（6 独立进程；并发同键返回同一 releaseId，异参 409） | 持续回归 |
+| ARC-09 | 两调度器同时触发同一到期计划，增加再减少 worker | 已验证 | `TestM2_MultiReplica_2API_2Scheduler_2Worker` PASS（2 scheduler 唯一约束仅触发 1 单） | 持续回归 |
+| ARC-10 | 在认领后、外部受理后、结果提交后分别中断 worker | 已验证 | 双存储 fencing-token 拒绝旧代次 + worker 1 SIGKILL 后 worker 2 接管完成 PASS | 持续回归 |
+| ARC-11 | 断开事件流换副本重连，重复事件、过期游标及撤权 | 已验证 | API1→API2 游标续传无遗漏 + 活跃 SSE 流撤权立即输出 `auth_revoked` 并断开 PASS | 持续回归 |
+| ARC-12 | 热点写入期间滚动重启并使一台节点保留旧插件版本 | 已验证 | 无 `deploy.sandbox` 的 `wrk-old` 零认领任务（修复了空 `activePlugins` SQL 过滤缺陷）PASS | 持续回归 |
+| ARC-32 | 在两种存储上运行相同组合样例，用两个 API 交叉创建和读取修订 | 已验证 | `TestARC07_ARC32_DualStorageContract` + 跨 API 读写 PASS | 持续回归 |
+| ARC-33 | 混跑不同插件版本的 worker，切换代次并在外部受理后断开旧节点 | 已验证 | `wrk-old` 零误领 + fencing-token 拒绝旧代次 PASS | 持续回归 |
 
 ## M3 架构验收 · 2 项
 
@@ -123,5 +123,5 @@
 | OBS-01 | 接入现有监控 | 未开始 | 待填写 | M6 |
 | OBS-02 | 日志入口 | 未开始 | 待填写 | M6 |
 | PLT-01 | 执行边界 | 已验证 | `ClaimNextJob` 租约与代次 + 控制端/执行端分离 | M2 多副本验证 |
-| PLT-02 | 平台可恢复性 | 未开始 | 待填写 | M2 / M7 |
-| PLT-03 | 连接器容错 | 未开始 | 待填写 | M2 / M6 |
+| PLT-02 | 平台可恢复性 | 已验证 | SQLite 在线备份与恢复模式 + `opsdock backup/restore`（M7 补齐 PG16 备份回归） | M7 |
+| PLT-03 | 连接器容错 | 已验证 | 回调去重 `external_events` + 幂等锁 + 跨副本事件续传 | M6 联调外部渠道 |

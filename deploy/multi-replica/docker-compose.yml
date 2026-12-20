@@ -1,0 +1,88 @@
+version: "3.9"
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: opsdock
+      POSTGRES_PASSWORD: ${OPSDOCK_PG_PASSWORD:-opsdock-demo-only}
+      POSTGRES_DB: opsdock
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U opsdock"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+
+  migrate:
+    build: ../..
+    command: ["opsdock", "migrate", "--config", "/etc/opsdock/server-test.yaml"]
+    environment:
+      OPSDOCK_DATABASE_URL: postgres://opsdock:${OPSDOCK_PG_PASSWORD:-opsdock-demo-only}@postgres:5432/opsdock?sslmode=disable
+    volumes:
+      - ../../configs/server-test.yaml:/etc/opsdock/server-test.yaml:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  api-1:
+    build: ../..
+    command: ["opsdock", "start", "--config", "/etc/opsdock/server-test.yaml", "--roles", "api", "--node-id", "api-1"]
+    environment:
+      OPSDOCK_DATABASE_URL: postgres://opsdock:${OPSDOCK_PG_PASSWORD:-opsdock-demo-only}@postgres:5432/opsdock?sslmode=disable
+      OPSDOCK_HTTP_LISTEN: "0.0.0.0:8080"
+    ports: ["18081:8080"]
+    volumes:
+      - ../../configs/server-test.yaml:/etc/opsdock/server-test.yaml:ro
+    depends_on: [migrate]
+
+  api-2:
+    build: ../..
+    command: ["opsdock", "start", "--config", "/etc/opsdock/server-test.yaml", "--roles", "api", "--node-id", "api-2"]
+    environment:
+      OPSDOCK_DATABASE_URL: postgres://opsdock:${OPSDOCK_PG_PASSWORD:-opsdock-demo-only}@postgres:5432/opsdock?sslmode=disable
+      OPSDOCK_HTTP_LISTEN: "0.0.0.0:8080"
+    ports: ["18082:8080"]
+    volumes:
+      - ../../configs/server-test.yaml:/etc/opsdock/server-test.yaml:ro
+    depends_on: [migrate]
+
+  scheduler-1:
+    build: ../..
+    command: ["opsdock", "start", "--config", "/etc/opsdock/server-test.yaml", "--roles", "scheduler", "--node-id", "scheduler-1"]
+    environment:
+      OPSDOCK_DATABASE_URL: postgres://opsdock:${OPSDOCK_PG_PASSWORD:-opsdock-demo-only}@postgres:5432/opsdock?sslmode=disable
+    volumes:
+      - ../../configs/server-test.yaml:/etc/opsdock/server-test.yaml:ro
+    depends_on: [migrate]
+
+  scheduler-2:
+    build: ../..
+    command: ["opsdock", "start", "--config", "/etc/opsdock/server-test.yaml", "--roles", "scheduler", "--node-id", "scheduler-2"]
+    environment:
+      OPSDOCK_DATABASE_URL: postgres://opsdock:${OPSDOCK_PG_PASSWORD:-opsdock-demo-only}@postgres:5432/opsdock?sslmode=disable
+    volumes:
+      - ../../configs/server-test.yaml:/etc/opsdock/server-test.yaml:ro
+    depends_on: [migrate]
+
+  worker-1:
+    build: ../..
+    command: ["opsdock", "start", "--config", "/etc/opsdock/server-test.yaml", "--roles", "worker", "--node-id", "worker-1"]
+    environment:
+      OPSDOCK_DATABASE_URL: postgres://opsdock:${OPSDOCK_PG_PASSWORD:-opsdock-demo-only}@postgres:5432/opsdock?sslmode=disable
+    volumes:
+      - ../../configs/server-test.yaml:/etc/opsdock/server-test.yaml:ro
+      - sandbox_data:/var/lib/opsdock/sandbox
+    depends_on: [migrate]
+
+  worker-2:
+    build: ../..
+    command: ["opsdock", "start", "--config", "/etc/opsdock/server-test.yaml", "--roles", "worker", "--node-id", "worker-2"]
+    environment:
+      OPSDOCK_DATABASE_URL: postgres://opsdock:${OPSDOCK_PG_PASSWORD:-opsdock-demo-only}@postgres:5432/opsdock?sslmode=disable
+    volumes:
+      - ../../configs/server-test.yaml:/etc/opsdock/server-test.yaml:ro
+      - sandbox_data:/var/lib/opsdock/sandbox
+    depends_on: [migrate]
+
+volumes:
+  sandbox_data:

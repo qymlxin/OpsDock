@@ -1117,6 +1117,10 @@ func (s *Service) RunWorkerOnce(ctx context.Context) (bool, error) {
 		}
 	}
 	s.mu.RUnlock()
+	// Never claim jobs when this worker has NO active deployer plugins (ARC-12/33)!
+	if len(activePlugins) == 0 {
+		return false, nil
+	}
 
 	job, ok, err := s.store.ClaimNextJob(ctx, s.nodeID, activePlugins, s.zone, 15*time.Second)
 	if err != nil || !ok {

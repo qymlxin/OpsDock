@@ -774,6 +774,20 @@ func (s *Server) withIdempotency(w http.ResponseWriter, r *http.Request, p kerne
 	sum := sha256.Sum256(bytes.TrimSpace(raw))
 	reqHash := hex.EncodeToString(sum[:])
 
+	// Serialize concurrent requests sharing the same (workspace, actor, op, Idempotency-Key) via a DB lock so exactly one executes (ARC-08).
+	idemLockKey := "idem:" + p.WorkspaceID + ":" + p.ID + ":" + op + ":" + key
+	acquired := false
+	for i := 0; i < 40; i++ {
+		if ok, lerr := s.store.AcquireResourceLock(r.Context(), idemLockKey, kernel.RequestIDFromContext(r.Context()), 15*time.Second); lerr == nil && ok {
+			acquired = true
+			break
+		}
+		time.Sleep(25 * time.Millisecond)
+	}
+	if acquired {
+		defer func() { _ = s.store.ReleaseResourceLock(r.Context(), idemLockKey, kernel.RequestIDFromContext(r.Context())) }()
+	}
+
 	if existing, found, err := s.store.GetIdempotency(r.Context(), p.WorkspaceID, p.ID, op, key); err == nil && found {
 		if existing.RequestHash != reqHash {
 			writeError(w, r, kernel.NewError(kernel.ErrCodeConflict, "Idempotency-Key reused with different request payload"))
