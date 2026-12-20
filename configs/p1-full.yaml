@@ -43,4 +43,5 @@ plugins:
     - cloudops
     - cloud.s3
     - opsgov
+    - edgeauto
   settings: {}
