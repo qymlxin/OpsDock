@@ -7,12 +7,13 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Release version tag (e.g. v0.1.0)"
+        description: "Release version tag (e.g. v0.6.0)"
         required: true
-        default: "v0.1.0"
+        default: "v0.6.0"
 
 permissions:
   contents: write
+  packages: write
 
 jobs:
   verify:
@@ -133,9 +134,146 @@ jobs:
           name: desktop-macos-artifacts
           path: dist/desktop/*
 
+  package-desktop-linux:
+    name: Package Linux Desktop App (Tauri 2 .deb)
+    needs: verify
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Install Tauri 2 Linux system libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf
+
+      - name: Resolve release version
+        run: |
+          VER="${{ inputs.version || github.ref_name }}"
+          echo "RELEASE_VERSION=${VER}" >> "$GITHUB_ENV"
+
+      - name: Build Web UI, Go sidecar, and Tauri 2 Linux .deb
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm --filter @opsdock/web build
+          TRIPLE="$(rustc -vV | awk '/host:/ {print $2}')"
+          mkdir -p apps/desktop/src-tauri/binaries
+          CGO_ENABLED=0 go build -mod=readonly -trimpath \
+            -ldflags "-s -w -X example.com/opsdock/internal/kernel.Version=${RELEASE_VERSION}" \
+            -o "apps/desktop/src-tauri/binaries/opsdock-${TRIPLE}" ./cmd/opsdock
+          pnpm --filter @opsdock/desktop tauri build --bundles deb
+          mkdir -p dist/desktop
+          cp apps/desktop/src-tauri/target/release/bundle/deb/*.deb \
+            "dist/desktop/opsdock-desktop-${RELEASE_VERSION}-linux-amd64.deb"
+
+      - name: Upload Linux desktop bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: desktop-linux-artifacts
+          path: dist/desktop/*
+
+  package-desktop-windows:
+    name: Package Windows Desktop App (Tauri 2 NSIS)
+    needs: verify
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Resolve release version
+        shell: bash
+        run: |
+          VER="${{ inputs.version || github.ref_name }}"
+          echo "RELEASE_VERSION=${VER}" >> "$GITHUB_ENV"
+
+      - name: Build Web UI, Go sidecar, and Tauri 2 Windows NSIS installer
+        shell: bash
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm --filter @opsdock/web build
+          TRIPLE="$(rustc -vV | awk '/host:/ {print $2}')"
+          mkdir -p apps/desktop/src-tauri/binaries
+          CGO_ENABLED=0 go build -mod=readonly -trimpath \
+            -ldflags "-s -w -X example.com/opsdock/internal/kernel.Version=${RELEASE_VERSION}" \
+            -o "apps/desktop/src-tauri/binaries/opsdock-${TRIPLE}.exe" ./cmd/opsdock
+          pnpm --filter @opsdock/desktop tauri build --bundles nsis
+          mkdir -p dist/desktop
+          cp apps/desktop/src-tauri/target/release/bundle/nsis/*-setup.exe \
+            "dist/desktop/opsdock-desktop-${RELEASE_VERSION}-windows-amd64-setup.exe"
+
+      - name: Upload Windows desktop bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: desktop-windows-artifacts
+          path: dist/desktop/*
+
+  publish-docker:
+    name: Build & Publish Multi-Arch Docker Image (GHCR)
+    needs: verify
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Resolve release version and image owner
+        run: |
+          VER="${{ inputs.version || github.ref_name }}"
+          OWNER="$(echo "${{ github.repository_owner }}" | tr '[:upper:]' '[:lower:]')"
+          echo "RELEASE_VERSION=${VER}" >> "$GITHUB_ENV"
+          echo "IMAGE_OWNER=${OWNER}" >> "$GITHUB_ENV"
+
+      - uses: docker/setup-qemu-action@v3
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GitHub Container Registry
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push multi-arch container image (amd64 + arm64)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: ${{ startsWith(github.ref, 'refs/tags/v') }}
+          build-args: |
+            VERSION=${{ env.RELEASE_VERSION }}
+          tags: |
+            ghcr.io/${{ env.IMAGE_OWNER }}/opsdock:${{ env.RELEASE_VERSION }}
+            ghcr.io/${{ env.IMAGE_OWNER }}/opsdock:latest
+
   publish-release:
     name: Publish GitHub Release
-    needs: [package-core, package-desktop-macos]
+    needs: [package-core, package-desktop-macos, package-desktop-linux, package-desktop-windows, publish-docker]
     runs-on: ubuntu-latest
     if: startsWith(github.ref, 'refs/tags/v')
     steps:
