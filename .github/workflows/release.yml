@@ -1,0 +1,164 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Release version tag (e.g. v0.1.0)"
+        required: true
+        default: "v0.1.0"
+
+permissions:
+  contents: write
+
+jobs:
+  verify:
+    name: Pre-Release Verification
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Install PostgreSQL 16
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-16 postgresql-client-16
+          sudo systemctl stop postgresql || true
+          echo "PG_BIN_DIR=/usr/lib/postgresql/16/bin" >> "$GITHUB_ENV"
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.18.3
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Run full backend & frontend verification
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm sdk:check
+          pnpm typecheck
+          pnpm test
+          pnpm build
+          pnpm check:boundaries
+          go test -count=1 ./tests/...
+
+  package-core:
+    name: Package Multi-Platform Core & Web
+    needs: verify
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.18.3
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Resolve release version
+        run: |
+          VER="${{ inputs.version || github.ref_name }}"
+          echo "RELEASE_VERSION=${VER}" >> "$GITHUB_ENV"
+
+      - name: Build and smoke-test multi-platform release packages
+        run: |
+          pnpm install --frozen-lockfile
+          chmod +x scripts/release.sh
+          ./scripts/release.sh --version "${RELEASE_VERSION}"
+
+      - name: Upload core release artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: core-artifacts
+          path: dist/release/${{ env.RELEASE_VERSION }}/*
+
+  package-desktop-macos:
+    name: Package macOS Desktop App (Tauri 2)
+    needs: verify
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.18.3
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Resolve release version
+        run: |
+          VER="${{ inputs.version || github.ref_name }}"
+          echo "RELEASE_VERSION=${VER}" >> "$GITHUB_ENV"
+
+      - name: Build Web UI, Go sidecar, and Tauri 2 OpsDock.app
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm --filter @opsdock/web build
+          TRIPLE="$(rustc -vV | awk '/host:/ {print $2}')"
+          mkdir -p apps/desktop/src-tauri/binaries
+          CGO_ENABLED=0 go build -mod=readonly -trimpath \
+            -ldflags "-s -w -X example.com/opsdock/internal/kernel.Version=${RELEASE_VERSION}" \
+            -o "apps/desktop/src-tauri/binaries/opsdock-${TRIPLE}" ./cmd/opsdock
+          pnpm --filter @opsdock/desktop build
+          mkdir -p dist/desktop
+          tar -C apps/desktop/src-tauri/target/release/bundle/macos \
+            -czf "dist/desktop/opsdock-desktop-${RELEASE_VERSION}-darwin-arm64.tar.gz" OpsDock.app
+
+      - name: Upload macOS desktop bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: desktop-macos-artifacts
+          path: dist/desktop/*
+
+  publish-release:
+    name: Publish GitHub Release
+    needs: [package-core, package-desktop-macos]
+    runs-on: ubuntu-latest
+    if: startsWith(github.ref, 'refs/tags/v')
+    steps:
+      - name: Download all artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+
+      - name: Regenerate combined SHA256SUMS.txt
+        working-directory: release-assets
+        run: |
+          rm -f SHA256SUMS.txt
+          sha256sum opsdock-* > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: release-assets/*

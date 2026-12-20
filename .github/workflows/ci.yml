@@ -1,0 +1,116 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  go-and-pg16:
+    name: Go Build, Arch Boundaries & SQLite/PG16 Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Install PostgreSQL 16 binaries for isolated harness tests
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-16 postgresql-client-16
+          sudo systemctl stop postgresql || true
+          echo "PG_BIN_DIR=/usr/lib/postgresql/16/bin" >> "$GITHUB_ENV"
+
+      - name: Build standard and minimal binaries
+        run: |
+          go build -mod=readonly ./...
+          go build -mod=readonly -tags opsdock_minimal -o bin/opsdock-minimal ./cmd/opsdock
+          ls -lh bin/opsdock-minimal
+
+      - name: Run full Go test suite (Arch, M0-M7, Dual-Storage, Multi-Replica PG16, P1)
+        run: go test -count=1 -v ./tests/arch/... && go test -count=1 ./tests/...
+
+  frontend-sdk-mobile:
+    name: OpenAPI SDK Drift, Web Build, Tests & Mobile Export
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10.18.3
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install workspace dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Check OpenAPI TypeScript SDK zero drift
+        run: pnpm sdk:check
+
+      - name: Typecheck, Unit Tests, Web Build & Boundary Check
+        run: |
+          pnpm typecheck
+          pnpm test
+          pnpm build
+          pnpm check:boundaries
+
+      - name: Verify Mobile Android Hermes bundle export
+        run: pnpm --filter @opsdock/mobile export:android
+
+  desktop-rust:
+    name: Desktop Tauri 2 Rust Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Linux Tauri 2 system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf libgtk-3-dev libssl-dev
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Setup pnpm & Node.js
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10.18.3
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Build Web frontendDist and stage Go sidecar binary
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm --filter @opsdock/web build
+          TRIPLE="$(rustc -vV | awk '/host:/ {print $2}')"
+          mkdir -p apps/desktop/src-tauri/binaries
+          go build -mod=readonly -o "apps/desktop/src-tauri/binaries/opsdock-${TRIPLE}" ./cmd/opsdock
+
+      - name: Run Tauri 2 desktop Rust unit tests
+        working-directory: apps/desktop/src-tauri
+        run: cargo test
