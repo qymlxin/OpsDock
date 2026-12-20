@@ -19,6 +19,7 @@ import {
 const LazyDiffViewer = React.lazy(() => import("./LazyDiffViewer"));
 const LazyP1Panels = React.lazy(() => import("./LazyP1Panels"));
 const LazyGovernancePanels = React.lazy(() => import("./LazyGovernancePanels"));
+const LazyP2InsightsPanel = React.lazy(() => import("./LazyP2InsightsPanel"));
 
 const serviceFormSchema = z.object({
   id: z.string().min(1, "服务 ID 不能为空"),
@@ -66,7 +67,8 @@ type Tab =
   | "access"
   | "gateway"
   | "ci"
-  | "governance";
+  | "governance"
+  | "insights";
 
 export function App() {
   const store = useConnectionStore();
@@ -292,6 +294,7 @@ export function App() {
     { id: "gateway", label: t(store.locale, "nav.gateway"), icon: <Globe size={14} />, visible: hasFeature(caps, "gateway.routes") },
     { id: "ci", label: t(store.locale, "nav.ci"), icon: <Workflow size={14} />, visible: hasFeature(caps, "ci.builtin") },
     { id: "governance", label: t(store.locale, "nav.governance"), icon: <Server size={14} />, visible: hasFeature(caps, "governance.center") },
+    { id: "insights", label: t(store.locale, "nav.insights"), icon: <Workflow size={14} />, visible: hasFeature(caps, "insights.center") },
     { id: "audit", label: t(store.locale, "nav.audit"), icon: <History size={14} />, visible: hasAction(caps, "audit.read") },
     { id: "plugins", label: t(store.locale, "nav.plugins"), icon: <PlugZap size={14} />, visible: hasAction(caps, "admin.plugins.read") },
   ] as Array<{ id: Tab; label: string; icon: React.ReactNode; visible: boolean }>).filter((n) => n.visible);
@@ -830,6 +833,11 @@ export function App() {
           {tab === "governance" && (
             <React.Suspense fallback={<div className="od-card">{t(store.locale, "p1.loading")}</div>}>
               <LazyGovernancePanels client={client} locale={store.locale} />
+            </React.Suspense>
+          )}
+          {tab === "insights" && (
+            <React.Suspense fallback={<div className="od-card">{t(store.locale, "p1.loading")}</div>}>
+              <LazyP2InsightsPanel client={client} locale={store.locale} />
             </React.Suspense>
           )}
         </main>

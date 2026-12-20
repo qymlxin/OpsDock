@@ -547,6 +547,75 @@ components:
         enabledPlugins: { type: integer }
         firingAlerts: { type: integer }
         checkedAt: { type: string }
+    DORAEnvStat:
+      type: object
+      required: [total, succeeded, failed, cfr]
+      properties:
+        total: { type: integer }
+        succeeded: { type: integer }
+        failed: { type: integer }
+        cfr: { type: number }
+    DORAReport:
+      type: object
+      required: [workspaceId, environment, totalReleases, succeededReleases, failedOrRolledBack, changeFailureRate, avgMttrSeconds, avgApprovalWaitSec, byEnvironment, generatedAt]
+      properties:
+        workspaceId: { type: string }
+        environment: { type: string }
+        totalReleases: { type: integer }
+        succeededReleases: { type: integer }
+        failedOrRolledBack: { type: integer }
+        changeFailureRate: { type: number }
+        avgMttrSeconds: { type: number }
+        avgApprovalWaitSec: { type: number }
+        byEnvironment:
+          type: object
+          additionalProperties: { $ref: '#/components/schemas/DORAEnvStat' }
+        generatedAt: { type: string }
+    ReleaseTrain:
+      type: object
+      required: [id, workspaceId, name, version, services, status, createdBy, createdAt]
+      properties:
+        id: { type: string }
+        workspaceId: { type: string }
+        name: { type: string }
+        version: { type: string }
+        services:
+          type: object
+          additionalProperties: { type: string }
+        status: { type: string }
+        createdBy: { type: string }
+        createdAt: { type: string }
+    MultiArchCheck:
+      type: object
+      required: [targetId, targetOs, targetArch, artifactArchs, compatible, reason]
+      properties:
+        targetId: { type: string }
+        targetOs: { type: string }
+        targetArch: { type: string }
+        artifactArchs: { type: array, items: { type: string } }
+        compatible: { type: boolean }
+        reason: { type: string }
+    RedisSource:
+      type: object
+      required: [id, workspaceId, projectId, name, addrRef, allowedCommands, allowedPrefixes, environment, createdAt]
+      properties:
+        id: { type: string }
+        workspaceId: { type: string }
+        projectId: { type: string }
+        name: { type: string }
+        addrRef: { type: string }
+        allowedCommands: { type: array, items: { type: string } }
+        allowedPrefixes: { type: array, items: { type: string } }
+        environment: { type: string }
+        createdAt: { type: string }
+    RedisExecResult:
+      type: object
+      required: [sourceId, command, result]
+      properties:
+        sourceId: { type: string }
+        command: { type: string }
+        key: { type: string }
+        result: { type: string }
 paths:
   /health/ready:
     get:
@@ -1094,3 +1163,88 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/PlatformMetrics' }
+  /api/v1/insights/dora:
+    get:
+      security: [{ bearerAuth: [] }]
+      summary: 发布质量与 DORA 效能指标 (REL-12)
+      parameters:
+        - name: environment
+          in: query
+          schema: { type: string }
+      responses:
+        "200":
+          description: DORA 报告
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DORAReport' }
+  /api/v1/release-trains:
+    get:
+      security: [{ bearerAuth: [] }]
+      summary: 查询跨服务发布列车 (REL-11)
+      responses:
+        "200":
+          description: 列车列表
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/ReleaseTrain' } }
+    post:
+      security: [{ bearerAuth: [] }]
+      summary: 创建跨服务发布列车 (REL-11)
+      responses:
+        "201":
+          description: 创建成功
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ReleaseTrain' }
+  /api/v1/multiarch/check:
+    post:
+      security: [{ bearerAuth: [] }]
+      summary: 多架构制品与目标节点兼容性校验 (CI-08)
+      responses:
+        "200":
+          description: 校验结果
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MultiArchCheck' }
+  /api/v1/redis-sources:
+    get:
+      security: [{ bearerAuth: [] }]
+      summary: 查询受控 Redis 数据源清单 (DB-12)
+      responses:
+        "200":
+          description: Redis 数据源列表
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/RedisSource' } }
+    post:
+      security: [{ bearerAuth: [] }]
+      summary: 登记受控 Redis 数据源 (DB-12)
+      responses:
+        "201":
+          description: 创建成功
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RedisSource' }
+  /api/v1/redis-sources/{id}/exec:
+    post:
+      security: [{ bearerAuth: [] }]
+      summary: 执行只读白名单 Redis 命令 (DB-12)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: 执行结果
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RedisExecResult' }

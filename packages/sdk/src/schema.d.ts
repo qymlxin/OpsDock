@@ -1410,6 +1410,234 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/insights/dora": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 发布质量与 DORA 效能指标 (REL-12) */
+        get: {
+            parameters: {
+                query?: {
+                    environment?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description DORA 报告 */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DORAReport"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/release-trains": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 查询跨服务发布列车 (REL-11) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description 列车列表 */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            items: components["schemas"]["ReleaseTrain"][];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** 创建跨服务发布列车 (REL-11) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description 创建成功 */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ReleaseTrain"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/multiarch/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 多架构制品与目标节点兼容性校验 (CI-08) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description 校验结果 */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MultiArchCheck"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/redis-sources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 查询受控 Redis 数据源清单 (DB-12) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Redis 数据源列表 */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            items: components["schemas"]["RedisSource"][];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** 登记受控 Redis 数据源 (DB-12) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description 创建成功 */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RedisSource"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/redis-sources/{id}/exec": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 执行只读白名单 Redis 命令 (DB-12) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description 执行结果 */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RedisExecResult"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1863,6 +2091,63 @@ export interface components {
             enabledPlugins: number;
             firingAlerts: number;
             checkedAt: string;
+        };
+        DORAEnvStat: {
+            total: number;
+            succeeded: number;
+            failed: number;
+            cfr: number;
+        };
+        DORAReport: {
+            workspaceId: string;
+            environment: string;
+            totalReleases: number;
+            succeededReleases: number;
+            failedOrRolledBack: number;
+            changeFailureRate: number;
+            avgMttrSeconds: number;
+            avgApprovalWaitSec: number;
+            byEnvironment: {
+                [key: string]: components["schemas"]["DORAEnvStat"];
+            };
+            generatedAt: string;
+        };
+        ReleaseTrain: {
+            id: string;
+            workspaceId: string;
+            name: string;
+            version: string;
+            services: {
+                [key: string]: string;
+            };
+            status: string;
+            createdBy: string;
+            createdAt: string;
+        };
+        MultiArchCheck: {
+            targetId: string;
+            targetOs: string;
+            targetArch: string;
+            artifactArchs: string[];
+            compatible: boolean;
+            reason: string;
+        };
+        RedisSource: {
+            id: string;
+            workspaceId: string;
+            projectId: string;
+            name: string;
+            addrRef: string;
+            allowedCommands: string[];
+            allowedPrefixes: string[];
+            environment: string;
+            createdAt: string;
+        };
+        RedisExecResult: {
+            sourceId: string;
+            command: string;
+            key?: string;
+            result: string;
         };
     };
     responses: never;

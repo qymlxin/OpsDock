@@ -35,6 +35,12 @@ export type ImpactReport = components["schemas"]["ImpactReport"];
 export type ApprovalPolicy = components["schemas"]["ApprovalPolicy"];
 export type AlertIncident = components["schemas"]["AlertIncident"];
 export type PlatformMetrics = components["schemas"]["PlatformMetrics"];
+export type DORAEnvStat = components["schemas"]["DORAEnvStat"];
+export type DORAReport = components["schemas"]["DORAReport"];
+export type ReleaseTrain = components["schemas"]["ReleaseTrain"];
+export type MultiArchCheck = components["schemas"]["MultiArchCheck"];
+export type RedisSource = components["schemas"]["RedisSource"];
+export type RedisExecResult = components["schemas"]["RedisExecResult"];
 
 export class OpsDockApiError extends Error {
   readonly status: number;
@@ -346,5 +352,43 @@ export class OpsDockClient {
   }
   getPlatformMetrics() {
     return this.request<PlatformMetrics>("/api/v1/admin/platform-metrics");
+  }
+
+  // --- P2-A Delivery Insights, Release Trains, Multi-Arch & Redis Governance ---
+  getDORAReport(environment?: string) {
+    const q = environment ? `?environment=${encodeURIComponent(environment)}` : "";
+    return this.request<DORAReport>(`/api/v1/insights/dora${q}`);
+  }
+  listReleaseTrains() {
+    return this.request<{ items: ReleaseTrain[] }>("/api/v1/release-trains");
+  }
+  createReleaseTrain(body: { name: string; version: string; services: Record<string, string>; status?: string }) {
+    return this.request<ReleaseTrain>("/api/v1/release-trains", { method: "POST", body: JSON.stringify(body) });
+  }
+  checkMultiArch(targetId: string, artifactArchs: string[]) {
+    return this.request<MultiArchCheck>("/api/v1/multiarch/check", {
+      method: "POST",
+      body: JSON.stringify({ targetId, artifactArchs }),
+    });
+  }
+  listRedisSources() {
+    return this.request<{ items: RedisSource[] }>("/api/v1/redis-sources");
+  }
+  createRedisSource(body: {
+    id?: string;
+    name: string;
+    projectId?: string;
+    addrRef: string;
+    allowedCommands: string[];
+    allowedPrefixes: string[];
+    environment?: string;
+  }) {
+    return this.request<RedisSource>("/api/v1/redis-sources", { method: "POST", body: JSON.stringify(body) });
+  }
+  execRedisReadOnly(id: string, command: string, args: string[]) {
+    return this.request<RedisExecResult>(`/api/v1/redis-sources/${encodeURIComponent(id)}/exec`, {
+      method: "POST",
+      body: JSON.stringify({ command, args }),
+    });
   }
 }
