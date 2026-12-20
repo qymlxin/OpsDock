@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>OpsDock · P2-B Cloud FinOps, S3/MinIO, Feature Flags, Consumers &amp; Policy Dry-Run Prototype</title>
+  <style>
+    :root {
+      --bg: #0b1020; --surface: #131b2e; --surface-2: #1a243d; --border: #263352;
+      --text: #e6edf7; --muted: #93a4c3; --accent: #3b82f6; --ok: #10b981;
+      --warn: #f59e0b; --danger: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: var(--bg); color: var(--text); }
+    header { display: flex; align-items: center; justify-content: space-between; padding: 14px 20px; border-bottom: 1px solid var(--border); background: var(--surface); }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; }
+    .pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; border: 1px solid var(--border); background: var(--surface-2); color: var(--muted); }
+    .pill-ok { border-color: rgba(16,185,129,.4); color: #6ee7b7; background: rgba(16,185,129,.12); }
+    .pill-warn { border-color: rgba(245,158,11,.4); color: #fcd34d; background: rgba(245,158,11,.12); }
+    .pill-danger { border-color: rgba(239,68,68,.4); color: #fca5a5; background: rgba(239,68,68,.12); }
+    .btn { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 6px 12px; font-size: 12px; cursor: pointer; }
+    .btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn-danger { background: rgba(239,68,68,.15); border-color: rgba(239,68,68,.5); color: #fca5a5; }
+    main { max-width: 1280px; margin: 0 auto; padding: 18px 20px; display: grid; gap: 16px; }
+    .banner { padding: 10px 14px; border-radius: 8px; border: 1px solid rgba(245,158,11,.4); background: rgba(245,158,11,.1); font-size: 12px; color: #fde68a; display: flex; justify-content: space-between; align-items: center; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+    .grid-2 { display: grid; grid-template-columns: 1.2fr 1fr; gap: 14px; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 14px; }
+    .card h2 { margin: 0 0 10px; font-size: 14px; display: flex; justify-content: space-between; align-items: center; }
+    .kpi-val { font-size: 24px; font-weight: 700; margin-top: 6px; }
+    .kpi-lbl { font-size: 11px; color: var(--muted); }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-weight: 500; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 10px; }
+    input, select { background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 6px 8px; font-size: 12px; }
+    pre { margin: 8px 0 0; padding: 10px; border-radius: 6px; background: var(--bg); border: 1px solid var(--border); font-size: 12px; overflow: auto; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span>OpsDock · 运维坞</span>
+      <span class="pill">P2-B Prototype</span>
+      <span class="pill pill-ok" id="capBadge">cloudops.center</span>
+    </div>
+    <div style="display:flex; gap:8px; align-items:center;">
+      <span class="pill" data-i18n="readonlyTag">默认只读云账号 · 零自动删除</span>
+      <button class="btn" id="langBtn">English</button>
+    </div>
+  </header>
+
+  <main>
+    <div class="banner">
+      <span data-i18n="safetyBanner">安全边界：闲置资源（&gt;=14天）与公网暴露扫描仅生成优化建议，绝不自动删除云资产；凭证仅允许 env:/file: 引用。</span>
+      <span class="mono">CLD-01..07 · TPL-09 · GW-07 · PLT-09 · IAM-13</span>
+    </div>
+
+    <section class="kpi-grid">
+      <div class="card">
+        <div class="kpi-lbl" data-i18n="kpiTotal">月度云成本总计 (USD)</div>
+        <div class="kpi-val">$1,842.50</div>
+      </div>
+      <div class="card">
+        <div class="kpi-lbl" data-i18n="kpiUnalloc">未归属成本 (Unallocated)</div>
+        <div class="kpi-val" style="color:var(--warn)">$218.00</div>
+      </div>
+      <div class="card">
+        <div class="kpi-lbl" data-i18n="kpiIdle">闲置资产 (&gt;=14d) / 公网暴露</div>
+        <div class="kpi-val" style="color:var(--danger)">2 Idle · 1 Public</div>
+      </div>
+      <div class="card">
+        <div class="kpi-lbl" data-i18n="kpiFlags">活跃特性开关 / API Consumers</div>
+        <div class="kpi-val" style="color:var(--ok)">3 Flags · 2 Keys</div>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div class="card">
+        <h2>
+          <span data-i18n="cloudTitle">多云成本分摊与风险扫描 (CLD-01..07)</span>
+          <span class="pill">AWS / Aliyun / MinIO</span>
+        </h2>
+        <table>
+          <thead><tr><th>Asset</th><th>Kind</th><th>Owner</th><th>Idle</th><th>Public</th><th>$/mo</th></tr></thead>
+          <tbody>
+            <tr>
+              <td class="mono">ecs-order-prod-01</td><td>vm</td><td>proj-order</td><td>0d</td>
+              <td><span class="pill pill-ok">private</span></td><td class="mono">$420.00</td>
+            </tr>
+            <tr>
+              <td class="mono">eip-legacy-nat</td><td>eip</td><td><span class="pill pill-warn">unallocated</span></td><td>21d</td>
+              <td><span class="pill pill-danger">public</span></td><td class="mono">$86.00</td>
+            </tr>
+            <tr>
+              <td class="mono">disk-orphan-09</td><td>disk</td><td><span class="pill pill-warn">unallocated</span></td><td>18d</td>
+              <td><span class="pill pill-ok">private</span></td><td class="mono">$132.00</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="card">
+        <h2>
+          <span data-i18n="s3Title">对象存储治理 S3 / MinIO (CLD-06)</span>
+          <span class="pill pill-ok">SigV4 Live</span>
+        </h2>
+        <div class="row">
+          <input id="bucketInput" value="opsdock-artifacts" />
+          <input id="keyInput" value="releases/v0.3.0.json" />
+          <button class="btn btn-primary" id="s3PutBtn" data-i18n="s3Put">写入并校验对象</button>
+        </div>
+        <pre id="s3Out" class="mono">GET s3://opsdock-artifacts/releases/v0.3.0.json => {"version":"v0.3.0","sha256":"verified"}</pre>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div class="card">
+        <h2>
+          <span data-i18n="flagsTitle">特性开关 (TPL-09) 与 API Consumers (GW-07)</span>
+          <span class="pill">SHA-256 Hashed Keys</span>
+        </h2>
+        <table>
+          <thead><tr><th>Flag / Consumer</th><th>Env / Scope</th><th>Rollout / Prefix</th><th>Status</th><th>Action</th></tr></thead>
+          <tbody>
+            <tr>
+              <td class="mono">checkout.canary_v2</td><td>prod</td><td>25%</td>
+              <td><span class="pill pill-ok">enabled</span></td>
+              <td><button class="btn" onclick="alert('Toggled with audit event')">Toggle</button></td>
+            </tr>
+            <tr>
+              <td class="mono">partner-billing-bot</td><td>release.read</td><td class="mono">odk_live_9f2a…</td>
+              <td><span class="pill pill-ok" id="consumerState">active</span></td>
+              <td><button class="btn btn-danger" id="revokeBtn" data-i18n="revoke">立即吊销</button></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="card">
+        <h2>
+          <span data-i18n="simTitle">故障 Runbook (PLT-09) &amp; 策略影响预演 (IAM-13)</span>
+          <span class="pill pill-warn">Dry-Run Only</span>
+        </h2>
+        <div class="row">
+          <select id="simAction">
+            <option value="release.execute">action: release.execute (prod)</option>
+            <option value="db.query">action: db.query (staging)</option>
+          </select>
+          <select id="simEffect">
+            <option value="deny">effect: deny</option>
+            <option value="allow">effect: allow</option>
+          </select>
+          <button class="btn btn-primary" id="simBtn" data-i18n="runSim">模拟影响面</button>
+        </div>
+        <pre id="simOut" class="mono">Dry-Run Result: impactedPrincipals=2 [dev-alice, ci-bot] · zero live policy mutated</pre>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const dict = {
+      "zh-CN": {
+        readonlyTag: "默认只读云账号 · 零自动删除",
+        safetyBanner: "安全边界：闲置资源（>=14天）与公网暴露扫描仅生成优化建议，绝不自动删除云资产；凭证仅允许 env:/file: 引用。",
+        kpiTotal: "月度云成本总计 (USD)",
+        kpiUnalloc: "未归属成本 (Unallocated)",
+        kpiIdle: "闲置资产 (>=14d) / 公网暴露",
+        kpiFlags: "活跃特性开关 / API Consumers",
+        cloudTitle: "多云成本分摊与风险扫描 (CLD-01..07)",
+        s3Title: "对象存储治理 S3 / MinIO (CLD-06)",
+        s3Put: "写入并校验对象",
+        flagsTitle: "特性开关 (TPL-09) 与 API Consumers (GW-07)",
+        revoke: "立即吊销",
+        simTitle: "故障 Runbook (PLT-09) & 策略影响预演 (IAM-13)",
+        runSim: "模拟影响面",
+        btn: "English"
+      },
+      "en-US": {
+        readonlyTag: "Read-Only Cloud Accounts · Zero Auto-Delete",
+        safetyBanner: "Safety Guard: Idle (>=14d) and public exposure scans emit recommendations only — never auto-delete cloud assets; credentials must use env:/file: references.",
+        kpiTotal: "Monthly Cloud Cost (USD)",
+        kpiUnalloc: "Unallocated Cost",
+        kpiIdle: "Idle (>=14d) / Public Exposure",
+        kpiFlags: "Active Feature Flags / API Consumers",
+        cloudTitle: "Multi-Cloud FinOps & Risk Scanner (CLD-01..07)",
+        s3Title: "S3 / MinIO Object Storage Governance (CLD-06)",
+        s3Put: "Put & Verify Object",
+        flagsTitle: "Feature Flags (TPL-09) & API Consumers (GW-07)",
+        revoke: "Revoke Key",
+        simTitle: "Incident Runbooks (PLT-09) & Policy Dry-Run (IAM-13)",
+        runSim: "Simulate Impact",
+        btn: "中文"
+      }
+    };
+    let lang = "zh-CN";
+    document.getElementById("langBtn").addEventListener("click", () => {
+      lang = lang === "zh-CN" ? "en-US" : "zh-CN";
+      for (const el of document.querySelectorAll("[data-i18n]")) {
+        el.textContent = dict[lang][el.dataset.i18n];
+      }
+      document.getElementById("langBtn").textContent = dict[lang].btn;
+    });
+    document.getElementById("s3PutBtn").addEventListener("click", () => {
+      const b = document.getElementById("bucketInput").value;
+      const k = document.getElementById("keyInput").value;
+      document.getElementById("s3Out").textContent = `PUT+GET s3://${b}/${k} => OK (AWS SigV4 verified, audit recorded)`;
+    });
+    document.getElementById("revokeBtn").addEventListener("click", () => {
+      const s = document.getElementById("consumerState");
+      s.textContent = "revoked";
+      s.className = "pill pill-danger";
+    });
+    document.getElementById("simBtn").addEventListener("click", () => {
+      const act = document.getElementById("simAction").value;
+      const eff = document.getElementById("simEffect").value;
+      document.getElementById("simOut").textContent = `Dry-Run (${act} => ${eff}): impactedPrincipals=2 [dev-alice, ci-bot] · zero live policy mutated`;
+    });
+  </script>
+</body>
+</html>

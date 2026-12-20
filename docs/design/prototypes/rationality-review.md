@@ -20,6 +20,7 @@
 | Web P1 Extensions | `web-p1-modules.html` | **Approved** | Dynamic plugin visibility, `RESULT_UNKNOWN` zero-replay warning, `***MASKED***` SQL result cells, break-glass `reviewNeeded` badge, live canary NGINX preview, freeze window & drift alerts |
 | Web P1 Depth Governance | `web-p1-depth.html` | **Approved** | Blast-radius impact distinction (direct vs indirect), policy evaluation transparency & distinct countersign guard, silence window suppression clarity, platform vs business health separation, HPA manual-scale lock |
 | Web P2-A Insights & Redis | `web-p2-delivery-redis.html` | **Approved** | Explicit retry-excluded DORA denominator, frozen cross-service train manifest, clear ARM64/AMD64 mismatch block banner, Redis read-only command + key-prefix whitelist visibility |
+| Web P2-B Cloud FinOps & Platform Ops | `web-p2-cloud-ops.html` | **Approved** | Top zero-auto-delete safety guard banner, unallocated & idle/public-exposure highlight pills, SigV4 S3/MinIO inspector, one-click API consumer key revocation with SHA-256 prefix masking, non-mutating IAM policy dry-run preview |
 | Desktop Tauri 2 | `desktop-shell.html` | **Approved** | Local Sidecar vs Remote 0-sidecar clarity, `T-DEMO-A` cross-instance epoch isolation log, owned-process-only exit guard |
 | Mobile React Native | `mobile-app.html` | **Approved** | Focused on-call layout (Releases / Schema Guard / Connect), `zh-CN`/`en-US` toggle, loopback URL block, offline read-only banner, background-resume revocation lock |
 
