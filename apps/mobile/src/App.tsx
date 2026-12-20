@@ -10,7 +10,7 @@ import {
   TextInput,
   View,
 } from "react-native";
-import { formatErrorMessage, hasAction } from "@opsdock/client-core";
+import { DEFAULT_LOCALE, formatErrorMessage, hasAction, t, type Locale } from "@opsdock/client-core";
 import { OpsDockApiError, type Approval, type Release } from "@opsdock/sdk";
 import { MobileController } from "./mobileController";
 
@@ -26,7 +26,9 @@ export default function App() {
   const [approvals, setApprovals] = useState<Approval[]>([]);
   const [selectedRelease, setSelectedRelease] = useState<Release | null>(null);
   const [offline, setOffline] = useState(false);
+  const [locale, setLocale] = useState<Locale>(DEFAULT_LOCALE);
   const [statusMsg, setStatusMsg] = useState("");
+  const toggleLocale = () => setLocale((l) => (l === "zh-CN" ? "en-US" : "zh-CN"));
 
   // Re-verify capabilities & revocation whenever the mobile app resumes to foreground (ARC-16 / ARC-36)
   useEffect(() => {
@@ -91,13 +93,18 @@ export default function App() {
     return (
       <SafeAreaView style={styles.root}>
         <View style={styles.card}>
-          <Text style={styles.title}>OpsDock · 运维坞 移动端</Text>
-          <Text style={styles.muted}>连接团队 HTTPS 服务（禁止误用本机回环地址）</Text>
+          <View style={styles.header}>
+            <Text style={styles.title}>{t(locale, "mobile.title")}</Text>
+            <Pressable style={styles.btn} onPress={toggleLocale}>
+              <Text>{t(locale, "topbar.switchLang")}</Text>
+            </Pressable>
+          </View>
+          <Text style={styles.muted}>{t(locale, "mobile.connectHint")}</Text>
           {statusMsg ? <Text style={styles.err}>{statusMsg}</Text> : null}
           <TextInput style={styles.input} value={serverUrl} onChangeText={setServerUrl} placeholder="https://opsdock.example.com" autoCapitalize="none" />
-          <TextInput style={styles.input} value={tokenInput} onChangeText={setTokenInput} placeholder="访问令牌" secureTextEntry />
+          <TextInput style={styles.input} value={tokenInput} onChangeText={setTokenInput} placeholder={t(locale, "mobile.tokenPlaceholder")} secureTextEntry />
           <Pressable style={styles.btnPrimary} onPress={() => void handleLogin()}>
-            <Text style={styles.btnPrimaryText}>安全登录</Text>
+            <Text style={styles.btnPrimaryText}>{t(locale, "mobile.loginBtn")}</Text>
           </Pressable>
         </View>
       </SafeAreaView>
@@ -107,17 +114,20 @@ export default function App() {
   return (
     <SafeAreaView style={styles.root}>
       <View style={styles.header}>
-        <Text style={styles.title}>OpsDock 移动端</Text>
-        <Pressable style={styles.btn} onPress={toggleOffline}>
-          <Text>{offline ? "离线只读中（点击重连）" : "在线"}</Text>
-        </Pressable>
+        <Text style={styles.title}>{t(locale, "mobile.shortTitle")}</Text>
+        <View style={{ flexDirection: "row", gap: 6 }}>
+          <Pressable style={styles.btn} onPress={toggleLocale}>
+            <Text>{t(locale, "topbar.switchLang")}</Text>
+          </Pressable>
+          <Pressable style={styles.btn} onPress={toggleOffline}>
+            <Text>{offline ? t(locale, "mobile.offlineBtn") : t(locale, "mobile.online")}</Text>
+          </Pressable>
+        </View>
       </View>
 
       {offline ? (
         <View style={styles.warnBanner}>
-          <Text style={styles.warnText}>
-            离线只读模式（缓存时间：{controller.getCache()?.lastUpdatedAt || "-"}）。已禁用所有写入与审批动作，重连后不会自动提交。
-          </Text>
+          <Text style={styles.warnText}>{t(locale, "mobile.offlineBanner")}</Text>
         </View>
       ) : null}
 

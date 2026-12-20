@@ -1,4 +1,7 @@
 import type { CapabilitiesResponse, ReleasePlan, TargetPlan } from "@opsdock/sdk";
+import { DEFAULT_LOCALE, ERROR_LABELS_BY_LOCALE, type Locale } from "./i18n";
+
+export * from "./i18n";
 
 // --- Capability intersection & action gating (A2/A3/A6) ---
 
@@ -175,26 +178,10 @@ export function computePlanDiffRows(plan: ReleasePlan, targetId?: string): DiffR
   return rows.sort((a, b) => a.targetId.localeCompare(b.targetId) || a.roleName.localeCompare(b.roleName));
 }
 
-// --- Standardized error labels in Simplified Chinese ---
+// --- Standardized error labels (zh-CN default, en-US supported) ---
 
-const ERROR_LABELS: Record<string, string> = {
-  UNAUTHORIZED: "登录已失效，请重新认证",
-  FORBIDDEN: "无权执行此操作",
-  CAPABILITY_DISABLED: "当前实例未启用该能力或插件已停用",
-  TYPE_UNAVAILABLE: "物料类型不可用或提供者已禁用",
-  SCHEMA_INVALID: "参数不符合物料模式校验规则",
-  VERSION_CONFLICT: "版本冲突或已被锁定/撤销",
-  DEPENDENCY_CYCLE: "检测到依赖环，请检查 dependsOn",
-  INCOMPATIBLE_TARGET: "目标环境与物料兼容性不匹配",
-  PLAN_STALE: "计划已过期或目标修订已变化，请重新生成计划",
-  APPROVAL_REQUIRED: "需要授权审批后方可继续",
-  APPROVAL_STALE: "审批已失效或与当前计划摘要不匹配",
-  RESULT_UNKNOWN: "外部执行结果未知，请先对账核查（禁止盲目重放）",
-  CONFLICT: "资源状态冲突，请刷新后重试",
-};
-
-export function formatErrorMessage(code: string, fallback?: string): string {
-  return ERROR_LABELS[code] || fallback || "请求失败";
+export function formatErrorMessage(code: string, fallback?: string, locale: Locale = DEFAULT_LOCALE): string {
+  return ERROR_LABELS_BY_LOCALE[locale]?.[code] || fallback || (locale === "en-US" ? "Request failed" : "请求失败");
 }
 
 // --- Instance switch epoch guard (ARC-15 / ARC-35) ---

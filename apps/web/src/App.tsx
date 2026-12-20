@@ -6,6 +6,7 @@ import {
   hasAction,
   hasFeature,
   computePlanDiffRows,
+  t,
 } from "@opsdock/client-core";
 import { OpsDockApiError, OpsDockClient, type ReleasePlan } from "@opsdock/sdk";
 import {
@@ -239,11 +240,16 @@ export function App() {
     return (
       <div style={{ minHeight: "100vh", display: "grid", placeItems: "center", padding: 24 }}>
         <form onSubmit={handleLogin} className="od-card" style={{ width: 400, display: "grid", gap: 12 }}>
-          <div>
-            <h1 style={{ margin: 0, fontSize: 18 }}>OpsDock · 运维坞</h1>
-            <div style={{ color: "var(--od-text-muted)", fontSize: 12, marginTop: 4 }}>
-              One Core. Endless Possibilities. · 请连接实例并完成认证
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 8 }}>
+            <div>
+              <h1 style={{ margin: 0, fontSize: 18 }}>{t(store.locale, "app.title")}</h1>
+              <div style={{ color: "var(--od-text-muted)", fontSize: 12, marginTop: 4 }}>
+                {t(store.locale, "app.tagline")}
+              </div>
             </div>
+            <button type="button" className="od-btn" data-testid="lang-toggle" onClick={() => store.toggleLocale()}>
+              {t(store.locale, "topbar.switchLang")}
+            </button>
           </div>
           {(loginErr || globalErr) && (
             <div className="od-badge od-badge-err" style={{ padding: "6px 8px" }}>
@@ -251,19 +257,19 @@ export function App() {
             </div>
           )}
           <label style={{ display: "grid", gap: 4 }}>
-            <span style={{ fontSize: 12 }}>实例地址</span>
+            <span style={{ fontSize: 12 }}>{t(store.locale, "login.instanceUrl")}</span>
             <input className="od-input" value={loginUrl} onChange={(e) => setLoginUrl(e.target.value)} data-testid="login-url" />
           </label>
           <label style={{ display: "grid", gap: 4 }}>
-            <span style={{ fontSize: 12 }}>本机配对码（local 模式）</span>
+            <span style={{ fontSize: 12 }}>{t(store.locale, "login.pairingCode")}</span>
             <input className="od-input od-mono" value={pairingCode} onChange={(e) => setPairingCode(e.target.value)} placeholder="dataDir/pairing.token" data-testid="login-pairing" />
           </label>
           <label style={{ display: "grid", gap: 4 }}>
-            <span style={{ fontSize: 12 }}>访问令牌（server / test-identity 模式）</span>
+            <span style={{ fontSize: 12 }}>{t(store.locale, "login.token")}</span>
             <input className="od-input od-mono" type="password" value={bearerToken} onChange={(e) => setBearerToken(e.target.value)} placeholder="opd_..." data-testid="login-token" />
           </label>
           <button type="submit" className="od-btn od-btn-primary" style={{ justifyContent: "center" }} data-testid="login-submit">
-            登录工作台
+            {t(store.locale, "login.submit")}
           </button>
         </form>
       </div>
@@ -273,18 +279,18 @@ export function App() {
   const caps = capsQuery.data;
   const targets = targetsQuery.data?.targets ?? [];
   const navItems = ([
-    { id: "workbench", label: "工作台", icon: <LayoutDashboard size={14} />, visible: true },
-    { id: "services", label: "服务与目标", icon: <Server size={14} />, visible: hasFeature(caps, "service.list") },
-    { id: "materials", label: "物料中心", icon: <Boxes size={14} />, visible: hasFeature(caps, "material.edit") },
-    { id: "releases", label: "发布与回退", icon: <Rocket size={14} />, visible: hasFeature(caps, "release.timeline") },
-    { id: "approvals", label: "审批中心", icon: <CheckSquare size={14} />, visible: hasAction(caps, "approval.read") },
-    { id: "ops", label: "主机与作业", icon: <HardDrive size={14} />, visible: hasFeature(caps, "ops.hosts") },
-    { id: "db", label: "SQL 工作台", icon: <Database size={14} />, visible: hasFeature(caps, "db.workbench") },
-    { id: "access", label: "临时授权", icon: <KeyRound size={14} />, visible: hasFeature(caps, "access.grants") },
-    { id: "gateway", label: "网关路由", icon: <Globe size={14} />, visible: hasFeature(caps, "gateway.routes") },
-    { id: "ci", label: "轻量流水线", icon: <Workflow size={14} />, visible: hasFeature(caps, "ci.builtin") },
-    { id: "audit", label: "审计时间线", icon: <History size={14} />, visible: hasAction(caps, "audit.read") },
-    { id: "plugins", label: "插件诊断", icon: <PlugZap size={14} />, visible: hasAction(caps, "admin.plugins.read") },
+    { id: "workbench", label: t(store.locale, "nav.workbench"), icon: <LayoutDashboard size={14} />, visible: true },
+    { id: "services", label: t(store.locale, "nav.services"), icon: <Server size={14} />, visible: hasFeature(caps, "service.list") },
+    { id: "materials", label: t(store.locale, "nav.materials"), icon: <Boxes size={14} />, visible: hasFeature(caps, "material.edit") },
+    { id: "releases", label: t(store.locale, "nav.releases"), icon: <Rocket size={14} />, visible: hasFeature(caps, "release.timeline") },
+    { id: "approvals", label: t(store.locale, "nav.approvals"), icon: <CheckSquare size={14} />, visible: hasAction(caps, "approval.read") },
+    { id: "ops", label: t(store.locale, "nav.ops"), icon: <HardDrive size={14} />, visible: hasFeature(caps, "ops.hosts") },
+    { id: "db", label: t(store.locale, "nav.db"), icon: <Database size={14} />, visible: hasFeature(caps, "db.workbench") },
+    { id: "access", label: t(store.locale, "nav.access"), icon: <KeyRound size={14} />, visible: hasFeature(caps, "access.grants") },
+    { id: "gateway", label: t(store.locale, "nav.gateway"), icon: <Globe size={14} />, visible: hasFeature(caps, "gateway.routes") },
+    { id: "ci", label: t(store.locale, "nav.ci"), icon: <Workflow size={14} />, visible: hasFeature(caps, "ci.builtin") },
+    { id: "audit", label: t(store.locale, "nav.audit"), icon: <History size={14} />, visible: hasAction(caps, "audit.read") },
+    { id: "plugins", label: t(store.locale, "nav.plugins"), icon: <PlugZap size={14} />, visible: hasAction(caps, "admin.plugins.read") },
   ] as Array<{ id: Tab; label: string; icon: React.ReactNode; visible: boolean }>).filter((n) => n.visible);
 
   const handleReleaseAction = async (releaseId: string, action: string, targetId?: string) => {
@@ -304,7 +310,7 @@ export function App() {
     <div style={{ display: "grid", gridTemplateColumns: sidebarCollapsed ? "52px 1fr" : "200px 1fr", minHeight: "100vh" }}>
       <aside style={{ background: "var(--od-surface)", borderRight: "1px solid var(--od-border)", padding: 10, display: "flex", flexDirection: "column", gap: 6 }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "4px 4px 10px" }}>
-          {!sidebarCollapsed && <strong style={{ fontSize: 14 }}>OpsDock 运维坞</strong>}
+          {!sidebarCollapsed && <strong style={{ fontSize: 14 }}>{t(store.locale, "app.shortTitle")}</strong>}
           <button className="od-btn" style={{ padding: "2px 6px" }} onClick={() => setSidebarCollapsed((c) => !c)}>
             {sidebarCollapsed ? "»" : "«"}
           </button>
@@ -322,13 +328,17 @@ export function App() {
           </button>
         ))}
         <div style={{ marginTop: "auto", display: "grid", gap: 6 }}>
+          <button className="od-btn" data-testid="lang-toggle" onClick={() => store.toggleLocale()}>
+            <Globe size={13} />
+            {!sidebarCollapsed && <span>{t(store.locale, "topbar.switchLang")}</span>}
+          </button>
           <button className="od-btn" onClick={() => store.toggleTheme()}>
             {store.theme === "light" ? <Moon size={13} /> : <Sun size={13} />}
-            {!sidebarCollapsed && <span>{store.theme === "light" ? "深色" : "浅色"}</span>}
+            {!sidebarCollapsed && <span>{store.theme === "light" ? t(store.locale, "topbar.themeDark") : t(store.locale, "topbar.themeLight")}</span>}
           </button>
           <button className="od-btn" onClick={() => { store.setConnection(store.baseUrl, null); queryClient.clear(); }}>
             <LogOut size={13} />
-            {!sidebarCollapsed && <span>退出</span>}
+            {!sidebarCollapsed && <span>{t(store.locale, "topbar.logout")}</span>}
           </button>
         </div>
       </aside>
@@ -810,8 +820,8 @@ export function App() {
           )}
 
           {(tab === "ops" || tab === "db" || tab === "access" || tab === "gateway" || tab === "ci") && (
-            <React.Suspense fallback={<div className="od-card">正在按需加载 P1 扩展模块...</div>}>
-              <LazyP1Panels tab={tab} client={client} />
+            <React.Suspense fallback={<div className="od-card">{t(store.locale, "p1.loading")}</div>}>
+              <LazyP1Panels tab={tab} client={client} locale={store.locale} />
             </React.Suspense>
           )}
         </main>

@@ -358,11 +358,17 @@ func (s *Server) handleOIDCExchange(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) handleGetSession(w http.ResponseWriter, r *http.Request) {
 	p, _ := kernel.PrincipalFromContext(r.Context())
+	locHeader := r.Header.Get("X-OpsDock-Locale")
+	if locHeader == "" {
+		locHeader = r.Header.Get("Accept-Language")
+	}
 	writeJSON(w, http.StatusOK, map[string]any{
-		"instanceId": s.cfg.InstanceID,
-		"profile":    s.cfg.Profile,
-		"roles":      s.cfg.Roles,
-		"principal":  p,
+		"instanceId":       s.cfg.InstanceID,
+		"profile":          s.cfg.Profile,
+		"roles":            s.cfg.Roles,
+		"principal":        p,
+		"locale":           kernel.ParseLocale(locHeader),
+		"supportedLocales": kernel.SupportedLocales,
 	})
 }
 

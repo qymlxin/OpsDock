@@ -34,6 +34,7 @@
 <body>
   <div class="controls">
     <strong style="font-size:14px;">移动端原型安全场景模拟器 (ARC-16 / ARC-36)</strong>
+    <button id="toggleLangBtn">0. 切换语言：中文 (默认) → English</button>
     <button id="toggleOfflineBtn">1. 切换网络状态：当前在线</button>
     <button id="triggerRevokeBtn">2. 模拟切回前台 + 令牌已被撤销</button>
     <button id="testLoopbackBtn">3. 测试输入 127.0.0.1 回环地址</button>
@@ -107,7 +108,16 @@
   </div>
 
   <script>
-    let offline = false;
+    let offline = false, isEn = false;
+    document.getElementById('toggleLangBtn').addEventListener('click', (e) => {
+      isEn = !isEn;
+      e.target.textContent = isEn ? '0. Language: English → 中文' : '0. 切换语言：中文 (默认) → English';
+      document.getElementById('offlineBar').textContent = isEn
+        ? 'Offline Read-Only Mode: approvals & writes disabled, zero auto-queue'
+        : '离线只读模式：已禁用所有审批与写操作，不会自动队列提交';
+      const tabText = isEn ? ['Releases', 'Schema', 'Connect'] : ['发布与审批', '模式降级', '连接设置'];
+      document.querySelectorAll('.tabbar button').forEach((b, i) => { b.textContent = tabText[i]; });
+    });
     function switchM(id) {
       document.querySelectorAll('.m-panel').forEach(p => p.classList.add('hidden'));
       document.getElementById('m-' + id).classList.remove('hidden');

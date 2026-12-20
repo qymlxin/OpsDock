@@ -81,6 +81,7 @@
         <option value="operator-ro">server 只读操作员（无写权限）</option>
       </select>
     </span>
+    <button id="langBtn">语言：中文 → EN</button>
     <button id="themeBtn">切换深色/浅色主题</button>
     <button id="loginModalBtn">预览登录页</button>
     <span style="margin-left:auto;color:#9ca3af;">校验点：ARC-13 / ARC-34 / 能力门控 / 生产防误操作 / Schema 只读降级</span>
@@ -293,6 +294,17 @@
       document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === id));
     }
     document.querySelectorAll('.nav-btn').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
+    document.getElementById('langBtn').addEventListener('click', (e) => {
+      const en = e.target.dataset.lang !== 'en';
+      e.target.dataset.lang = en ? 'en' : 'zh';
+      e.target.textContent = en ? 'Language: EN → 中文' : '语言：中文 → EN';
+      const labels = en
+        ? { workbench: 'Workbench', services: 'Services & Targets', materials: 'Materials', releases: 'Releases & Rollback', approvals: 'Approvals', audit: 'Audit Log', plugins: 'Plugins' }
+        : { workbench: '工作台', services: '服务与目标', materials: '物料中心', releases: '发布与回退', approvals: '审批中心', audit: '审计时间线', plugins: '插件诊断' };
+      document.querySelectorAll('.nav-btn').forEach(b => {
+        if (labels[b.dataset.tab]) b.firstChild.textContent = labels[b.dataset.tab] + ' ';
+      });
+    });
     document.getElementById('themeBtn').addEventListener('click', () => {
       const root = document.documentElement;
       root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';

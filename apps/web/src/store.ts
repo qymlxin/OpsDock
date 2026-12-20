@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import { ConnectionEpochGuard } from "@opsdock/client-core";
+import { ConnectionEpochGuard, DEFAULT_LOCALE, normalizeLocale, type Locale } from "@opsdock/client-core";
 import { OpsDockClient } from "@opsdock/sdk";
 
 export interface InstanceProfile {
@@ -18,11 +18,13 @@ interface ConnectionState {
   profile: string;
   targetId: string;
   theme: "light" | "dark";
+  locale: Locale;
   guard: ConnectionEpochGuard;
   setConnection: (baseUrl: string, token: string | null, mode?: "local" | "remote", label?: string) => void;
   setMeta: (instanceId: string, profile: string) => void;
   setTargetId: (targetId: string) => void;
   toggleTheme: () => void;
+  toggleLocale: () => void;
   client: () => OpsDockClient;
   switchInstance: (next: InstanceProfile, nextToken: string | null) => number;
 }
@@ -40,6 +42,7 @@ export const useConnectionStore = create<ConnectionState>((set, get) => ({
   profile: "",
   targetId: "",
   theme: "light",
+  locale: typeof window !== "undefined" ? normalizeLocale(window.localStorage?.getItem("opsdock.locale")) : DEFAULT_LOCALE,
   guard: sharedGuard,
   setConnection: (baseUrl, token, mode = "local", label = "当前实例") => {
     const key = `${mode}:${baseUrl}`;
@@ -72,6 +75,16 @@ export const useConnectionStore = create<ConnectionState>((set, get) => ({
       const next = s.theme === "light" ? "dark" : "light";
       document.documentElement.setAttribute("data-theme", next);
       return { theme: next };
+    }),
+  toggleLocale: () =>
+    set((s) => {
+      const next: Locale = s.locale === "zh-CN" ? "en-US" : "zh-CN";
+      try {
+        window.localStorage?.setItem("opsdock.locale", next);
+      } catch {
+        // ignore storage restrictions
+      }
+      return { locale: next };
     }),
   client: () =>
     new OpsDockClient({

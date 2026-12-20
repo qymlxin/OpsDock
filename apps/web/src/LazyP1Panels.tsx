@@ -1,13 +1,13 @@
 import React from "react";
 import { useQuery } from "@tanstack/react-query";
 import { OpsDockApiError, type OpsDockClient } from "@opsdock/sdk";
-import { formatErrorMessage } from "@opsdock/client-core";
+import { formatErrorMessage, t, type Locale } from "@opsdock/client-core";
 import { StatusBadge } from "@opsdock/ui";
 
 export type P1Tab = "ops" | "db" | "access" | "gateway" | "ci";
 
-export default function LazyP1Panels(props: { tab: P1Tab; client: OpsDockClient }) {
-  const { tab, client } = props;
+export default function LazyP1Panels(props: { tab: P1Tab; client: OpsDockClient; locale: Locale }) {
+  const { tab, client, locale } = props;
   const [msg, setMsg] = React.useState("");
 
   // OPS states
@@ -45,24 +45,24 @@ export default function LazyP1Panels(props: { tab: P1Tab; client: OpsDockClient 
     return (
       <div style={{ display: "grid", gap: 12 }}>
         <div className="od-card">
-          <strong>主机资产清单与受控作业（OPS-01..06）</strong>
+          <strong>{t(locale, "p1.ops.title")}</strong>
           {msg && <div style={{ fontSize: 12, marginTop: 6 }}>{msg}</div>}
           <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
-            <input className="od-input" value={hostName} onChange={(e) => setHostName(e.target.value)} placeholder="主机名称" />
-            <input className="od-input" value={hostAddr} onChange={(e) => setHostAddr(e.target.value)} placeholder="主机地址" />
+            <input className="od-input" value={hostName} onChange={(e) => setHostName(e.target.value)} placeholder={t(locale, "p1.ops.hostName")} />
+            <input className="od-input" value={hostAddr} onChange={(e) => setHostAddr(e.target.value)} placeholder={t(locale, "p1.ops.hostAddr")} />
             <button
               className="od-btn od-btn-primary"
               onClick={() =>
                 void client
                   .createHost({ name: hostName, address: hostAddr, sshPort: 22, networkZone: "default", os: "linux", arch: "amd64" })
                   .then(() => {
-                    setMsg("主机已登记");
+                    setMsg(t(locale, "p1.ops.created"));
                     void hostsQ.refetch();
                   })
-                  .catch((e) => setMsg(e instanceof OpsDockApiError ? formatErrorMessage(e.code, e.message) : "登记失败"))
+                  .catch((e) => setMsg(e instanceof OpsDockApiError ? formatErrorMessage(e.code, e.message, locale) : "Error"))
               }
             >
-              登记主机
+              {t(locale, "p1.ops.register")}
             </button>
           </div>
           <table className="od-table" style={{ marginTop: 10 }}>
@@ -87,7 +87,7 @@ export default function LazyP1Panels(props: { tab: P1Tab; client: OpsDockClient 
     const firstDs = selectedDS || dsQ.data?.items?.[0]?.id || "";
     return (
       <div className="od-card" style={{ display: "grid", gap: 10 }}>
-        <strong>数据库只读脱敏工作台与变更工单（DB-01..08）</strong>
+        <strong>{t(locale, "p1.db.title")}</strong>
         <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
           <select className="od-input" value={firstDs} onChange={(e) => setSelectedDS(e.target.value)}>
             {(dsQ.data?.items ?? []).map((d) => (
@@ -104,7 +104,7 @@ export default function LazyP1Panels(props: { tab: P1Tab; client: OpsDockClient 
                 .catch((e) => setQueryOut(e instanceof OpsDockApiError ? formatErrorMessage(e.code, e.message) : "查询失败"))
             }
           >
-            执行只读查询
+            {t(locale, "p1.db.runQuery")}
           </button>
         </div>
         <textarea className="od-input od-mono" rows={3} value={sqlText} onChange={(e) => setSqlText(e.target.value)} />
@@ -119,7 +119,7 @@ export default function LazyP1Panels(props: { tab: P1Tab; client: OpsDockClient 
   if (tab === "access") {
     return (
       <div className="od-card">
-        <strong>临时授权与应急破窗（IAM-07 / IAM-10）</strong>
+        <strong>{t(locale, "p1.access.title")}</strong>
         <table className="od-table" style={{ marginTop: 8 }}>
           <thead><tr><th>ID</th><th>主体</th><th>目标</th><th>动作</th><th>应急破窗</th><th>状态</th><th>过期时间</th></tr></thead>
           <tbody>
@@ -139,7 +139,7 @@ export default function LazyP1Panels(props: { tab: P1Tab; client: OpsDockClient 
   if (tab === "gateway") {
     return (
       <div className="od-card" style={{ display: "grid", gap: 10 }}>
-        <strong>网关域名、金丝雀路由与 NGINX 配置预览（GW-01..03 / REL-08）</strong>
+        <strong>{t(locale, "p1.gateway.title")}</strong>
         <div style={{ fontSize: 12 }}>域名数：{(domsQ.data?.items ?? []).length} · 路由数：{(routesQ.data?.items ?? []).length}</div>
         <pre className="od-mono" style={{ fontSize: 12, background: "var(--od-bg)", padding: 10, borderRadius: 6 }}>
           {nginxQ.data?.nginxConf || "# 暂无网关配置"}
@@ -150,9 +150,9 @@ export default function LazyP1Panels(props: { tab: P1Tab; client: OpsDockClient 
 
   return (
     <div className="od-card" style={{ display: "grid", gap: 10 }}>
-      <strong>内置轻量 CI 与全局权限过滤检索（CI-04..07 / CAT-06）</strong>
+      <strong>{t(locale, "p1.ci.title")}</strong>
       <div style={{ display: "flex", gap: 8 }}>
-        <input className="od-input" value={searchQ} onChange={(e) => setSearchQ(e.target.value)} placeholder="按服务/目标/主机/数据源/路由检索..." />
+        <input className="od-input" value={searchQ} onChange={(e) => setSearchQ(e.target.value)} placeholder={t(locale, "p1.ci.searchPlaceholder")} />
       </div>
       <div style={{ fontSize: 12 }}>内置流水线：{(pipesQ.data?.items ?? []).length} 条 · 检索命中：{(searchRes.data?.items ?? []).length} 条</div>
       <table className="od-table">
