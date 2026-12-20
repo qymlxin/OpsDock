@@ -8,7 +8,7 @@ import {
   computePlanDiffRows,
   t,
 } from "@opsdock/client-core";
-import { OpsDockApiError, OpsDockClient, type ReleasePlan } from "@opsdock/sdk";
+import { OpsDockApiError, type ReleasePlan } from "@opsdock/sdk";
 import {
   DiffTable,
   EmptyState,
@@ -42,6 +42,7 @@ import {
 import { useConnectionStore } from "./store";
 import { OnboardingCard } from "./components/OnboardingCard";
 import { CommandPalette, type PaletteEntry } from "./components/CommandPalette";
+import { LoginView } from "./components/LoginView";
 
 const LazyDiffViewer = React.lazy(() => import("./LazyDiffViewer"));
 const LazyP1Panels = React.lazy(() => import("./LazyP1Panels"));
@@ -107,12 +108,6 @@ export function App() {
   const [seedingDemo, setSeedingDemo] = React.useState(false);
   const [seedStatus, setSeedStatus] = React.useState<"idle" | "done" | "partial">("idle");
 
-  // Login form state
-  const [authMode, setAuthMode] = React.useState<"local" | "server">("local");
-  const [loginUrl, setLoginUrl] = React.useState(store.baseUrl);
-  const [pairingCode, setPairingCode] = React.useState("");
-  const [bearerToken, setBearerToken] = React.useState("");
-  const [loginErr, setLoginErr] = React.useState("");
   const [globalErr, setGlobalErr] = React.useState("");
 
   // Materials schema editor state
@@ -251,137 +246,20 @@ export function App() {
     }
   }, [capsQuery.error, sessionQuery.error, locale]);
 
-  const handleLogin = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setLoginErr("");
-    setGlobalErr("");
-    const targetUrl = loginUrl.trim().replace(/\/+$/, "");
-    try {
-      const tmp = new OpsDockClient({
-        baseUrl: targetUrl,
-        getToken: () => bearerToken.trim() || null,
-      });
-      if (bearerToken.trim()) {
-        const sess = await tmp.getSession();
-        store.setConnection(targetUrl, bearerToken.trim(), "remote", sess.instanceId);
-        store.setMeta(sess.instanceId, sess.profile);
-      } else if (pairingCode.trim()) {
-        const res = await tmp.exchangePairing(pairingCode.trim(), "personal");
-        store.setConnection(targetUrl, res.token, "local", res.instanceId);
-        store.setMeta(res.instanceId, "local");
-        setPairingCode("");
-      } else {
-        setLoginErr(t(locale, "login.errEmpty"));
-        return;
-      }
-      queryClient.clear();
-    } catch (err) {
-      if (err instanceof OpsDockApiError) {
-        setLoginErr(formatErrorMessage(err.code, err.message, locale));
-      } else {
-        setLoginErr(t(locale, "login.errConnect"));
-      }
-    }
-  };
-
   if (!store.token) {
     return (
-      <div style={{ minHeight: "100vh", display: "grid", placeItems: "center", padding: 24 }}>
-        <form
-          onSubmit={handleLogin}
-          className="od-card"
-          style={{ width: 440, maxWidth: "100%", display: "grid", gap: 14, borderTop: "3px solid var(--od-accent)" }}
-        >
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 10 }}>
-            <div>
-              <h1 style={{ margin: 0, fontSize: 18, display: "flex", alignItems: "center", gap: 8 }}>
-                <span
-                  style={{
-                    width: 9,
-                    height: 9,
-                    borderRadius: "50%",
-                    background: "var(--od-accent)",
-                    boxShadow: "0 0 0 3px var(--od-accent-soft)",
-                    display: "inline-block",
-                  }}
-                />
-                {t(locale, "app.title")}
-              </h1>
-              <div style={{ color: "var(--od-text-muted)", fontSize: 12, marginTop: 4 }}>
-                {t(locale, "app.tagline")}
-              </div>
-            </div>
-            <button type="button" className="od-btn" data-testid="lang-toggle" onClick={() => store.toggleLocale()}>
-              {t(locale, "topbar.switchLang")}
-            </button>
-          </div>
-
-          <div className="od-tab-pill-bar" role="tablist">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={authMode === "local"}
-              className={`od-tab-pill ${authMode === "local" ? "od-tab-pill-active" : ""}`}
-              data-testid="login-mode-local"
-              onClick={() => setAuthMode("local")}
-            >
-              {t(locale, "login.modeLocal")}
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={authMode === "server"}
-              className={`od-tab-pill ${authMode === "server" ? "od-tab-pill-active" : ""}`}
-              data-testid="login-mode-server"
-              onClick={() => setAuthMode("server")}
-            >
-              {t(locale, "login.modeServer")}
-            </button>
-          </div>
-
-          {(loginErr || globalErr) && (
-            <div className="od-badge od-badge-err" style={{ padding: "7px 9px" }}>
-              {loginErr || globalErr}
-            </div>
-          )}
-
-          <label style={{ display: "grid", gap: 4 }}>
-            <span style={{ fontSize: 12, fontWeight: 500 }}>{t(locale, "login.instanceUrl")}</span>
-            <input className="od-input" value={loginUrl} onChange={(e) => setLoginUrl(e.target.value)} data-testid="login-url" />
-          </label>
-
-          {authMode === "local" ? (
-            <label style={{ display: "grid", gap: 4 }}>
-              <span style={{ fontSize: 12, fontWeight: 500 }}>{t(locale, "login.pairingCode")}</span>
-              <input
-                className="od-input od-mono"
-                value={pairingCode}
-                onChange={(e) => setPairingCode(e.target.value)}
-                placeholder="dataDir/pairing.token"
-                data-testid="login-pairing"
-              />
-              <span style={{ fontSize: 11, color: "var(--od-text-muted)" }}>{t(locale, "login.pairingHint")}</span>
-            </label>
-          ) : (
-            <label style={{ display: "grid", gap: 4 }}>
-              <span style={{ fontSize: 12, fontWeight: 500 }}>{t(locale, "login.token")}</span>
-              <input
-                className="od-input od-mono"
-                type="password"
-                value={bearerToken}
-                onChange={(e) => setBearerToken(e.target.value)}
-                placeholder="opd_..."
-                data-testid="login-token"
-              />
-              <span style={{ fontSize: 11, color: "var(--od-text-muted)" }}>{t(locale, "login.tokenHint")}</span>
-            </label>
-          )}
-
-          <button type="submit" className="od-btn od-btn-primary" style={{ justifyContent: "center", padding: "8px 12px" }} data-testid="login-submit">
-            {t(locale, "login.submit")}
-          </button>
-        </form>
-      </div>
+      <LoginView
+        locale={locale}
+        defaultUrl={store.baseUrl}
+        globalErr={globalErr}
+        onToggleLocale={() => store.toggleLocale()}
+        onAuthenticated={({ baseUrl, token, mode, instanceId, profile }) => {
+          setGlobalErr("");
+          store.setConnection(baseUrl, token, mode, instanceId);
+          store.setMeta(instanceId, profile);
+          queryClient.clear();
+        }}
+      />
     );
   }
 
