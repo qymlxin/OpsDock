@@ -6,7 +6,7 @@ export default function LazyDiffViewer({ title, renderedDiff }: { title: string;
     <div className="od-card" data-testid="lazy-diff-viewer">
       <div style={{ fontWeight: 600, marginBottom: 6 }}>{title}</div>
       <pre className="od-mono" style={{ margin: 0, overflow: "auto", maxHeight: 260, background: "var(--od-surface-muted)", padding: 10, borderRadius: 4 }}>
-        {renderedDiff || "(无渲染差异)"}
+        {renderedDiff || "(no rendered diff)"}
       </pre>
     </div>
   );
