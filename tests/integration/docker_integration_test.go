@@ -151,6 +151,7 @@ func TestDockerStack_RealContainers_EndToEnd(t *testing.T) {
 				"gateway",
 				"insights", "datasource.redis",
 				"cloudops", "cloud.s3",
+				"opsgov",
 			},
 			Settings: map[string]map[string]any{
 				"deploy.kubernetes": {"kubeconfig": kcPath},
@@ -277,7 +278,12 @@ func TestDockerStack_RealContainers_EndToEnd(t *testing.T) {
 			if resp.StatusCode != 200 || !strings.Contains(string(raw), tc.wantUp) {
 				t.Fatalf("[%s] expected %s in real container, got %s", tc.engine, tc.wantUp, raw)
 			}
-			t.Logf("[%s] REAL container masked SELECT + table guard + approved DML VERIFIED", tc.engine)
+			// DB-09 live session diagnostics against real PG 18 & MySQL 8.4 containers
+			resp, raw = doReq(t, http.MethodGet, ts.URL+"/api/v1/opsgov/db-diagnostics/"+tc.id, adminTok, nil)
+			if resp.StatusCode != 200 || !strings.Contains(string(raw), `"sessions":[{`) {
+				t.Fatalf("[%s] real container DB-09 diagnostics failed: %d %s", tc.engine, resp.StatusCode, raw)
+			}
+			t.Logf("[%s] REAL container masked SELECT + table guard + approved DML + DB-09 diagnostics VERIFIED", tc.engine)
 		}
 	})
 
@@ -311,7 +317,14 @@ func TestDockerStack_RealContainers_EndToEnd(t *testing.T) {
 		if run.Status != "succeeded" || !strings.Contains(run.OutputSummary, "HOST=Linux") || !strings.Contains(run.OutputSummary, "USER=opsdock") || !strings.Contains(run.OutputSummary, "TAG=v0.1.0") {
 			t.Fatalf("unexpected real SSH output: %+v", run)
 		}
-		t.Logf("REAL SSH container execution VERIFIED: %s", run.OutputSummary)
+		// OPS-08 real SSH SHA-256 file distribution & remote checksum verification
+		resp, raw = doReq(t, http.MethodPost, ts.URL+"/api/v1/opsgov/file-distributions", adminTok, map[string]any{
+			"targetHost": "127.0.0.1:12222", "destPath": "/tmp/opsdock-it/app.conf", "content": "env=docker-it\n", "executor": "job.ssh",
+		})
+		if resp.StatusCode != 201 || !strings.Contains(string(raw), `"verified":true`) {
+			t.Fatalf("real SSH OPS-08 file distribution failed: %d %s", resp.StatusCode, raw)
+		}
+		t.Logf("REAL SSH container execution + OPS-08 SHA-256 file distribution VERIFIED: %s", run.OutputSummary)
 	})
 
 	// =========================================================================
