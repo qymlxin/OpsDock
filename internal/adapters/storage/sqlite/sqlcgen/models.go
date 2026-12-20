@@ -43,6 +43,17 @@ type ApiConsumer struct {
 	CreatedAt   string `json:"created_at"`
 }
 
+type ApiContract struct {
+	ID                  string `json:"id"`
+	WorkspaceID         string `json:"workspace_id"`
+	ServiceID           string `json:"service_id"`
+	Version             string `json:"version"`
+	RequiredFieldsJson  string `json:"required_fields_json"`
+	ConsumersJson       string `json:"consumers_json"`
+	BreakingChangesJson string `json:"breaking_changes_json"`
+	CreatedAt           string `json:"created_at"`
+}
+
 type Approval struct {
 	WorkspaceID   string `json:"workspace_id"`
 	ID            string `json:"id"`
@@ -192,6 +203,57 @@ type DeploymentUnit struct {
 	CreatedAt   string `json:"created_at"`
 }
 
+type DrDrill struct {
+	ID                string `json:"id"`
+	WorkspaceID       string `json:"workspace_id"`
+	SourceRegion      string `json:"source_region"`
+	TargetRegion      string `json:"target_region"`
+	RpoSeconds        int64  `json:"rpo_seconds"`
+	RtoSeconds        int64  `json:"rto_seconds"`
+	ReplicationLagSec int64  `json:"replication_lag_sec"`
+	ConsistencyOk     int64  `json:"consistency_ok"`
+	Status            string `json:"status"`
+	ExecutedAt        string `json:"executed_at"`
+}
+
+type EdgeNode struct {
+	ID             string `json:"id"`
+	WorkspaceID    string `json:"workspace_id"`
+	Region         string `json:"region"`
+	Site           string `json:"site"`
+	DeviceGroup    string `json:"device_group"`
+	Arch           string `json:"arch"`
+	CurrentVersion string `json:"current_version"`
+	Online         int64  `json:"online"`
+	BusyWindow     int64  `json:"busy_window"`
+	LastSeenAt     string `json:"last_seen_at"`
+}
+
+type EdgeRollout struct {
+	ID             string `json:"id"`
+	WorkspaceID    string `json:"workspace_id"`
+	TargetGroup    string `json:"target_group"`
+	Version        string `json:"version"`
+	Arch           string `json:"arch"`
+	MaxConcurrency int64  `json:"max_concurrency"`
+	ExpiresAt      string `json:"expires_at"`
+	ForceReboot    int64  `json:"force_reboot"`
+	Status         string `json:"status"`
+	CreatedAt      string `json:"created_at"`
+}
+
+type EphemeralEnv struct {
+	ID          string `json:"id"`
+	WorkspaceID string `json:"workspace_id"`
+	Branch      string `json:"branch"`
+	PrNumber    int64  `json:"pr_number"`
+	Namespace   string `json:"namespace"`
+	Domain      string `json:"domain"`
+	Status      string `json:"status"`
+	CreatedAt   string `json:"created_at"`
+	ReclaimedAt string `json:"reclaimed_at"`
+}
+
 type ExternalEvent struct {
 	Provider    string `json:"provider"`
 	Org         string `json:"org"`
@@ -211,6 +273,18 @@ type FeatureFlag struct {
 	Owner             string `json:"owner"`
 	ExpiresAt         string `json:"expires_at"`
 	UpdatedAt         string `json:"updated_at"`
+}
+
+type FileDistribution struct {
+	ID          string `json:"id"`
+	WorkspaceID string `json:"workspace_id"`
+	TargetHost  string `json:"target_host"`
+	DestPath    string `json:"dest_path"`
+	Sha256      string `json:"sha256"`
+	BackupPath  string `json:"backup_path"`
+	Status      string `json:"status"`
+	Verified    int64  `json:"verified"`
+	CreatedAt   string `json:"created_at"`
 }
 
 type GatewayDomain struct {
@@ -250,6 +324,19 @@ type Host struct {
 	LabelsJson  string `json:"labels_json"`
 	Status      string `json:"status"`
 	CreatedAt   string `json:"created_at"`
+}
+
+type IacPlan struct {
+	ID                string  `json:"id"`
+	WorkspaceID       string  `json:"workspace_id"`
+	Provider          string  `json:"provider"`
+	PlanDigest        string  `json:"plan_digest"`
+	EstimatedDeltaUsd float64 `json:"estimated_delta_usd"`
+	DestroyCount      int64   `json:"destroy_count"`
+	BackupVerified    int64   `json:"backup_verified"`
+	ApprovalID        string  `json:"approval_id"`
+	Status            string  `json:"status"`
+	CreatedAt         string  `json:"created_at"`
 }
 
 type IdempotencyKey struct {
@@ -511,6 +598,19 @@ type ReleaseTrain struct {
 	CreatedAt    string `json:"created_at"`
 }
 
+type RemediationRule struct {
+	ID               string `json:"id"`
+	WorkspaceID      string `json:"workspace_id"`
+	AlertFingerprint string `json:"alert_fingerprint"`
+	RunbookID        string `json:"runbook_id"`
+	CooldownSec      int64  `json:"cooldown_sec"`
+	MaxRetries       int64  `json:"max_retries"`
+	TriggerCount     int64  `json:"trigger_count"`
+	CircuitOpen      int64  `json:"circuit_open"`
+	LastActionAt     string `json:"last_action_at"`
+	Status           string `json:"status"`
+}
+
 type ResourceLock struct {
 	ResourceKey string `json:"resource_key"`
 	OwnerID     string `json:"owner_id"`
@@ -554,6 +654,19 @@ type Schedule struct {
 	ReleaseID   string `json:"release_id"`
 }
 
+type ScheduledJob struct {
+	ID           string `json:"id"`
+	WorkspaceID  string `json:"workspace_id"`
+	Name         string `json:"name"`
+	CronExpr     string `json:"cron_expr"`
+	Timezone     string `json:"timezone"`
+	TemplateID   string `json:"template_id"`
+	Dangerous    int64  `json:"dangerous"`
+	MissedPolicy string `json:"missed_policy"`
+	Status       string `json:"status"`
+	UpdatedAt    string `json:"updated_at"`
+}
+
 type Service struct {
 	ID          string `json:"id"`
 	WorkspaceID string `json:"workspace_id"`
@@ -568,6 +681,17 @@ type Service struct {
 	Revision    int64  `json:"revision"`
 	CreatedAt   string `json:"created_at"`
 	UpdatedAt   string `json:"updated_at"`
+}
+
+type ServiceLifecycle struct {
+	ID            string `json:"id"`
+	WorkspaceID   string `json:"workspace_id"`
+	ServiceID     string `json:"service_id"`
+	Purpose       string `json:"purpose"`
+	CostCenter    string `json:"cost_center"`
+	RetentionDays int64  `json:"retention_days"`
+	Status        string `json:"status"`
+	UpdatedAt     string `json:"updated_at"`
 }
 
 type ServiceTemplate struct {
@@ -656,6 +780,19 @@ type TempGrant struct {
 	ExpiresAt    string `json:"expires_at"`
 	GrantedBy    string `json:"granted_by"`
 	CreatedAt    string `json:"created_at"`
+}
+
+type ThirdPartyApi struct {
+	ID           string `json:"id"`
+	WorkspaceID  string `json:"workspace_id"`
+	ServiceID    string `json:"service_id"`
+	Vendor       string `json:"vendor"`
+	CredRef      string `json:"cred_ref"`
+	DailyQuota   int64  `json:"daily_quota"`
+	UsedQuota    int64  `json:"used_quota"`
+	KeyExpiresAt string `json:"key_expires_at"`
+	Status       string `json:"status"`
+	UpdatedAt    string `json:"updated_at"`
 }
 
 type Workspace struct {
