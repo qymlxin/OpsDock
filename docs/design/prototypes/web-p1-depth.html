@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OpsDock · P1 深度治理原型 (CAT-05 / IAM-09 / OBS-05 / PLT-05 / RUN-03)</title>
+  <style>
+    :root {
+      --od-bg: #f5f6f8; --od-surface: #ffffff; --od-surface-muted: #f0f2f5;
+      --od-border: #e1e4e8; --od-text: #1f2328; --od-text-muted: #59636e;
+      --od-accent: #2f54eb; --od-danger: #cf1322; --od-warning: #d46b08; --od-success: #237804;
+      --od-prod-bg: #fff1f0; --od-prod-border: #ffa39e; --od-prod-text: #a8071a;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", sans-serif; font-size: 13px; color: var(--od-text); background: var(--od-bg); }
+    .proto-bar { background: #111827; color: #f9fafb; padding: 8px 14px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 12px; border-bottom: 2px solid #2f54eb; }
+    .proto-tag { background: #2f54eb; color: #fff; padding: 2px 7px; border-radius: 4px; font-weight: 600; }
+    .proto-bar button { background: #1f2937; color: #fff; border: 1px solid #374151; border-radius: 4px; padding: 3px 8px; font-size: 12px; cursor: pointer; }
+    .shell { display: grid; grid-template-columns: 220px 1fr; min-height: calc(100vh - 38px); }
+    .sidebar { background: var(--od-surface); border-right: 1px solid var(--od-border); padding: 12px 10px; display: flex; flex-direction: column; gap: 5px; }
+    .nav-btn { width: 100%; text-align: left; padding: 7px 10px; border-radius: 5px; border: 1px solid transparent; background: transparent; cursor: pointer; font-size: 12.5px; color: var(--od-text); }
+    .nav-btn:hover { background: var(--od-surface-muted); }
+    .nav-btn.active { background: var(--od-accent); color: #fff; }
+    .content { padding: 16px; display: grid; gap: 12px; align-content: start; }
+    .card { background: var(--od-surface); border: 1px solid var(--od-border); border-radius: 6px; padding: 14px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+    .badge { display: inline-flex; align-items: center; padding: 1px 7px; border-radius: 4px; font-size: 11px; border: 1px solid var(--od-border); background: var(--od-surface-muted); }
+    .badge.ok { color: var(--od-success); border-color: var(--od-success); }
+    .badge.warn { color: var(--od-warning); border-color: var(--od-warning); }
+    .badge.err { color: var(--od-danger); border-color: var(--od-danger); background: var(--od-prod-bg); }
+    .btn { padding: 5px 10px; border-radius: 4px; border: 1px solid var(--od-border); background: var(--od-surface); color: var(--od-text); font-size: 12px; cursor: pointer; }
+    .btn.primary { background: var(--od-accent); border-color: var(--od-accent); color: #fff; }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11.5px; }
+    .muted { color: var(--od-text-muted); font-size: 12px; }
+    .hidden { display: none !important; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 8px; }
+    th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--od-border); }
+    th { background: var(--od-surface-muted); color: var(--od-text-muted); }
+    .graph-box { display: flex; align-items: center; gap: 12px; padding: 12px; border: 1px dashed var(--od-border); border-radius: 6px; background: var(--od-surface-muted); flex-wrap: wrap; margin-top: 8px; }
+    .node { background: #fff; border: 1px solid var(--od-border); border-radius: 6px; padding: 8px 10px; font-size: 12px; }
+    .node.impact { border-color: var(--od-danger); background: var(--od-prod-bg); }
+  </style>
+</head>
+<body>
+  <div class="proto-bar">
+    <span class="proto-tag">原型归档 · P1 深度治理 (v0.2)</span>
+    <button id="langBtn">语言：中文 → EN</button>
+    <span style="margin-left:auto;color:#9ca3af;">校验点：CAT-05 影响面 / IAM-09 多级会签 / OBS-05 告警静默 / PLT-05 自监控 / RUN-03 HPA 冲突拦截</span>
+  </div>
+
+  <div class="shell">
+    <aside class="sidebar">
+      <div style="padding:4px 6px 10px;border-bottom:1px solid var(--od-border);margin-bottom:4px;">
+        <strong id="sideTitle">治理与观测中心</strong>
+        <div class="muted">plugin: governance</div>
+      </div>
+      <button class="nav-btn active" data-t="topology" id="nav-topology">依赖拓扑与影响面</button>
+      <button class="nav-btn" data-t="policies" id="nav-policies">多级审批策略链</button>
+      <button class="nav-btn" data-t="alerts" id="nav-alerts">告警聚合与静默</button>
+      <button class="nav-btn" data-t="metrics" id="nav-metrics">平台自监控与 HPA</button>
+    </aside>
+
+    <main class="content">
+      <section id="sec-topology" class="panel" style="display:grid;gap:12px;">
+        <div class="card">
+          <strong id="t-topology">资源依赖拓扑与变更影响面分析（CAT-05）</strong>
+          <div class="muted" style="margin-top:4px;">变更共享数据库、路由或主机前，自动反查全部直接与间接依赖服务及受影响目标。</div>
+          <div class="graph-box">
+            <div class="node impact"><strong>[共享库] DB-01</strong><div class="mono">datasource/ds-prod-orders</div></div>
+            <span>← 被依赖 ←</span>
+            <div class="node"><strong>order-api</strong><div class="mono">T-03 (A/prod) · T-04 (B/prod)</div></div>
+            <span>← 上游调用 ←</span>
+            <div class="node"><strong>checkout-bff</strong><div class="mono">间接影响 · P0 核心</div></div>
+          </div>
+          <table>
+            <thead><tr><th>影响层级</th><th>资源类型</th><th>资源 ID</th><th>关系</th><th>风险提醒</th></tr></thead>
+            <tbody>
+              <tr><td><span class="badge err">直接影响</span></td><td>service</td><td class="mono">order-api</td><td>depends_on</td><td>涉及双集群共享迁移锁</td></tr>
+              <tr><td><span class="badge warn">间接影响</span></td><td>service</td><td class="mono">checkout-bff</td><td>calls</td><td>需在变更单披露上游调用方</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="sec-policies" class="panel hidden" style="display:grid;gap:12px;">
+        <div class="card">
+          <strong id="t-policies">操作策略与多级会签审批链（IAM-09）</strong>
+          <div class="muted" style="margin-top:4px;">按环境、服务等级与动作试算命中策略版本，明确区分免审、单审、双人会签与拒绝。</div>
+          <table>
+            <thead><tr><th>策略 ID</th><th>环境</th><th>服务等级</th><th>动作</th><th>模式</th><th>所需独立审批人</th></tr></thead>
+            <tbody>
+              <tr><td class="mono">pol-prod-p0</td><td><span class="badge err">prod</span></td><td>P0</td><td class="mono">release.execute</td><td><span class="badge warn">multi_countersign</span></td><td>2 人会签（禁止自批/重复投票）</td></tr>
+              <tr><td class="mono">pol-test-auto</td><td><span class="badge ok">test</span></td><td>*</td><td class="mono">release.execute</td><td><span class="badge ok">auto_allow</span></td><td>0（测试环境自助）</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="sec-alerts" class="panel hidden" style="display:grid;gap:12px;">
+        <div class="card">
+          <strong id="t-alerts">告警聚合去重与维护静默（OBS-05）</strong>
+          <div class="muted" style="margin-top:4px;">按指纹去重聚合同一故障的触发与恢复事件；生效中的维护静默窗自动抑制告警噪音并留痕。</div>
+          <table>
+            <thead><tr><th>指纹</th><th>目标</th><th>级别</th><th>重复次数</th><th>状态</th><th>操作</th></tr></thead>
+            <tbody>
+              <tr><td class="mono">fp-high-5xx</td><td class="mono">T-03</td><td><span class="badge err">critical</span></td><td>4</td><td><span class="badge warn">firing</span></td><td><button class="btn primary">认领 (Ack)</button></td></tr>
+              <tr><td class="mono">fp-maint-cpu</td><td class="mono">T-04</td><td><span class="badge">warning</span></td><td>2</td><td><span class="badge ok">silenced (维护窗)</span></td><td class="muted">静默至 23:59Z</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="sec-metrics" class="panel hidden" style="display:grid;gap:12px;">
+        <div class="grid-4">
+          <div class="card"><div class="muted">待派发任务 (pending)</div><div style="font-size:20px;font-weight:700;">0</div></div>
+          <div class="card"><div class="muted">执行中 (leased)</div><div style="font-size:20px;font-weight:700;">1</div></div>
+          <div class="card"><div class="muted">状态未知 (unknown)</div><div style="font-size:20px;font-weight:700;color:var(--od-danger);">0</div></div>
+          <div class="card"><div class="muted">健康节点心跳</div><div style="font-size:20px;font-weight:700;color:var(--od-success);">3 / 3</div></div>
+        </div>
+        <div class="card">
+          <strong id="t-metrics">K8s 可视化运维与 HPA 控制权冲突守卫（RUN-03 / PLT-05）</strong>
+          <div style="margin-top:8px;padding:8px 10px;border-radius:5px;border:1px solid var(--od-prod-border);background:var(--od-prod-bg);color:var(--od-prod-text);font-size:12px;">
+            HPA 托管提示：目标 <span class="mono">T-03 (order-api)</span> 当前副本数由 Kubernetes HPA 托管，手动扩缩容已被平台拦截以防止双写冲突。
+          </div>
+          <div style="display:flex;gap:8px;margin-top:10px;">
+            <button class="btn" disabled>手动扩缩容（HPA 托管已锁定）</button>
+            <button class="btn primary">触发受控滚动重启（写审计）</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    document.querySelectorAll('.nav-btn').forEach(b => b.addEventListener('click', () => {
+      document.querySelectorAll('.panel').forEach(p => p.classList.add('hidden'));
+      document.getElementById('sec-' + b.dataset.t).classList.remove('hidden');
+      document.querySelectorAll('.nav-btn').forEach(x => x.classList.toggle('active', x === b));
+    }));
+    document.getElementById('langBtn').addEventListener('click', (e) => {
+      const en = e.target.dataset.lang !== 'en';
+      e.target.dataset.lang = en ? 'en' : 'zh';
+      e.target.textContent = en ? 'Language: EN → 中文' : '语言：中文 → EN';
+      document.getElementById('sideTitle').textContent = en ? 'Governance & Observability' : '治理与观测中心';
+      document.getElementById('nav-topology').textContent = en ? 'Topology & Impact' : '依赖拓扑与影响面';
+      document.getElementById('nav-policies').textContent = en ? 'Approval Policies' : '多级审批策略链';
+      document.getElementById('nav-alerts').textContent = en ? 'Alerts & Silences' : '告警聚合与静默';
+      document.getElementById('nav-metrics').textContent = en ? 'Platform Health & HPA' : '平台自监控与 HPA';
+    });
+  </script>
+</body>
+</html>

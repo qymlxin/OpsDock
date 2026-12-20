@@ -55,5 +55,5 @@
 
 ## 三、评审结论
 
-- **评审状态**：**通过（Approved）**（含中英双语切换：`zh-CN` 默认 / `en-US` 即时切换，Web/Desktop/Mobile 原型与代码已同步校验通过）
+- **评审状态**：**通过（Approved）**（含中英双语切换与 P1 深度治理原型 `web-p1-depth.html`：依赖影响面分层、多级会签策略解释、静默窗抑制、平台自监控与 HPA 冲突锁定均已核验通过）
 - **后续约束**：任何新增业务页面、表单流或导航调整，均须先在 `docs/design/prototypes/` 补充或迭代对应 HTML 原型并更新本评审记录，确认交互合理性与防误操作边界后，再修改 `apps/{web,desktop,mobile}` 与 `packages/ui` 代码。

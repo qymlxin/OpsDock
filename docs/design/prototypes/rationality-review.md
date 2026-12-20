@@ -18,6 +18,7 @@
 | --- | --- | --- | --- |
 | Web Core (P0) | `web-core-workbench.html` | **Approved** | Global target context + `PROD` alert bar, capability-gated nav, `zh-CN`/`en-US` switcher, schema read-only degradation, dual-target diff + single-target rollback, self-approval block, plugin drain |
 | Web P1 Extensions | `web-p1-modules.html` | **Approved** | Dynamic plugin visibility, `RESULT_UNKNOWN` zero-replay warning, `***MASKED***` SQL result cells, break-glass `reviewNeeded` badge, live canary NGINX preview, freeze window & drift alerts |
+| Web P1 Depth Governance | `web-p1-depth.html` | **Approved** | Blast-radius impact distinction (direct vs indirect), policy evaluation transparency & distinct countersign guard, silence window suppression clarity, platform vs business health separation, HPA manual-scale lock |
 | Desktop Tauri 2 | `desktop-shell.html` | **Approved** | Local Sidecar vs Remote 0-sidecar clarity, `T-DEMO-A` cross-instance epoch isolation log, owned-process-only exit guard |
 | Mobile React Native | `mobile-app.html` | **Approved** | Focused on-call layout (Releases / Schema Guard / Connect), `zh-CN`/`en-US` toggle, loopback URL block, offline read-only banner, background-resume revocation lock |
 
