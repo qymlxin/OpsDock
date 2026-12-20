@@ -1,0 +1,615 @@
+openapi: 3.1.1
+info:
+  title: OpsDock API
+  summary: OpsDock（运维坞）统一控制与交付 API
+  version: 1.0.0
+  description: |
+    Web、Tauri 2 桌面端、React Native 移动端与 CLI 共享的版本化 API 契约。
+    所有变更请求支持 Idempotency-Key，并发更新支持 If-Match，错误响应经过脱敏处理。
+servers:
+  - url: http://127.0.0.1:8080
+    description: 本机或测试服务端实例
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+  schemas:
+    ErrorResponse:
+      type: object
+      required: [code, message, retryable]
+      properties:
+        code:
+          type: string
+          enum:
+            - TYPE_UNAVAILABLE
+            - SCHEMA_INVALID
+            - VERSION_CONFLICT
+            - DEPENDENCY_CYCLE
+            - INCOMPATIBLE_TARGET
+            - PLAN_STALE
+            - CAPABILITY_DISABLED
+            - RESULT_UNKNOWN
+            - UNAUTHORIZED
+            - FORBIDDEN
+            - NOT_FOUND
+            - CONFLICT
+            - BAD_REQUEST
+            - INTERNAL_ERROR
+            - UPSTREAM_UNAVAILABLE
+            - APPROVAL_REQUIRED
+            - APPROVAL_STALE
+        message: { type: string }
+        field: { type: string }
+        binding: { type: string }
+        targetId: { type: string }
+        requestId: { type: string }
+        retryable: { type: boolean }
+    Principal:
+      type: object
+      required: [id, workspaceId, name, roles, source, isAdmin]
+      properties:
+        id: { type: string }
+        workspaceId: { type: string }
+        name: { type: string }
+        roles: { type: array, items: { type: string } }
+        source: { type: string }
+        isAdmin: { type: boolean }
+    UIContribution:
+      type: object
+      required: [slot, component]
+      properties:
+        slot: { type: string }
+        component: { type: string }
+        requires: { type: string }
+    CapabilitiesResponse:
+      type: object
+      required: [apiVersion, instanceId, workspaceId, revision, actions, features, materialTypes, events]
+      properties:
+        apiVersion: { type: string }
+        instanceId: { type: string }
+        workspaceId: { type: string }
+        targetId: { type: string }
+        revision: { type: string }
+        actions: { type: array, items: { type: string } }
+        features: { type: array, items: { type: string } }
+        materialTypes: { type: array, items: { type: string } }
+        ui: { type: array, items: { $ref: '#/components/schemas/UIContribution' } }
+        events:
+          type: object
+          required: [sse, polling]
+          properties:
+            sse: { type: boolean }
+            polling: { type: boolean }
+    Service:
+      type: object
+      required: [id, workspaceId, projectId, name, owner]
+      properties:
+        id: { type: string }
+        workspaceId: { type: string }
+        projectId: { type: string }
+        name: { type: string }
+        description: { type: string }
+        owner: { type: string }
+        tier: { type: string }
+        revision: { type: integer }
+    Target:
+      type: object
+      required: [id, workspaceId, projectId, name, environment, deployer, isProduction, bindingRevision]
+      properties:
+        id: { type: string }
+        workspaceId: { type: string }
+        projectId: { type: string }
+        serviceId: { type: string }
+        unitId: { type: string }
+        name: { type: string }
+        environment: { type: string }
+        cluster: { type: string }
+        namespace: { type: string }
+        deployer: { type: string }
+        isProduction: { type: boolean }
+        bindingRevision: { type: integer }
+        facts: { type: object, additionalProperties: true }
+        currentBindings: { type: object, additionalProperties: true }
+    MaterialType:
+      type: object
+      required: [id, contractVersion, ownerPlugin, displayName, family, actions, schemaVersion, active]
+      properties:
+        id: { type: string }
+        contractVersion: { type: integer }
+        ownerPlugin: { type: string }
+        displayName: { type: string }
+        family: { type: string }
+        actions: { type: array, items: { type: string } }
+        schemaVersion: { type: integer }
+        uiComponent: { type: string }
+        active: { type: boolean }
+    MaterialSchema:
+      type: object
+      required: [typeId, schemaVersion, schemaJson, digest]
+      properties:
+        typeId: { type: string }
+        schemaVersion: { type: integer }
+        schemaJson: { type: string }
+        uiHintsJson: { type: string }
+        digest: { type: string }
+    Material:
+      type: object
+      required: [id, workspaceId, projectId, typeId, name, owner, status]
+      properties:
+        id: { type: string }
+        workspaceId: { type: string }
+        projectId: { type: string }
+        typeId: { type: string }
+        name: { type: string }
+        owner: { type: string }
+        status: { type: string }
+    MaterialVersion:
+      type: object
+      required: [versionId, materialId, typeId, schemaVersion, source, contentRef, digest, status]
+      properties:
+        versionId: { type: string }
+        workspaceId: { type: string }
+        projectId: { type: string }
+        materialId: { type: string }
+        typeId: { type: string }
+        tag: { type: string }
+        schemaVersion: { type: integer }
+        source: { type: string }
+        contentRef: { type: string }
+        digest: { type: string }
+        metadata: { type: object, additionalProperties: true }
+        requires: { type: object, additionalProperties: true }
+        status: { type: string }
+    EffectiveBinding:
+      type: object
+      required: [roleName, type, materialId, versionId, digest, schemaVersion, source, reversible]
+      properties:
+        roleName: { type: string }
+        type: { type: string }
+        materialId: { type: string }
+        versionId: { type: string }
+        digest: { type: string }
+        schemaVersion: { type: integer }
+        source: { type: string }
+        reversible: { type: boolean }
+        metadata: { type: object, additionalProperties: true }
+        riskNotes: { type: array, items: { type: string } }
+    TargetPlan:
+      type: object
+      required: [targetId, isProduction, bindingRevision, bindings, changedRoles, rollbackScope, reversible]
+      properties:
+        targetId: { type: string }
+        environment: { type: string }
+        cluster: { type: string }
+        namespace: { type: string }
+        isProduction: { type: boolean }
+        bindingRevision: { type: integer }
+        bindings:
+          type: object
+          additionalProperties: { $ref: '#/components/schemas/EffectiveBinding' }
+        baselineBindings:
+          type: object
+          additionalProperties: { type: string }
+        changedRoles: { type: array, items: { type: string } }
+        rollbackScope: { type: string }
+        reversible: { type: boolean }
+        renderedDiff: { type: string }
+    ReleasePlan:
+      type: object
+      required: [id, workspaceId, serviceId, unitId, planDigest, policyVersion, approvalRequired, batches, targetPlans, topoOrder, rollbackScope, hasIrreversible, status]
+      properties:
+        id: { type: string }
+        workspaceId: { type: string }
+        projectId: { type: string }
+        bundleId: { type: string }
+        bundleRevision: { type: integer }
+        serviceId: { type: string }
+        unitId: { type: string }
+        planDigest: { type: string }
+        policyVersion: { type: string }
+        approvalRequired: { type: boolean }
+        approvalProvider: { type: string }
+        batches:
+          type: array
+          items:
+            type: object
+            required: [targets]
+            properties:
+              targets: { type: array, items: { type: string } }
+        targetPlans:
+          type: object
+          additionalProperties: { $ref: '#/components/schemas/TargetPlan' }
+        topoOrder: { type: array, items: { type: string } }
+        rollbackScope: { type: string }
+        hasIrreversible: { type: boolean }
+        manualNotices: { type: array, items: { type: string } }
+        status: { type: string }
+    ReleaseTargetState:
+      type: object
+      required: [releaseId, targetId, batchIndex, status, baselineVersions, desiredVersions, actualVersions]
+      properties:
+        releaseId: { type: string }
+        targetId: { type: string }
+        batchIndex: { type: integer }
+        status: { type: string }
+        baselineVersions: { type: object, additionalProperties: { type: string } }
+        desiredVersions: { type: object, additionalProperties: { type: string } }
+        actualVersions: { type: object, additionalProperties: { type: string } }
+        operationId: { type: string }
+        healthStatus: { type: string }
+        lastError: { type: string }
+        evidence: { type: string }
+    Release:
+      type: object
+      required: [id, workspaceId, planId, planDigest, serviceId, unitId, status, version, currentBatch, lastEventSeq]
+      properties:
+        id: { type: string }
+        workspaceId: { type: string }
+        projectId: { type: string }
+        planId: { type: string }
+        planDigest: { type: string }
+        serviceId: { type: string }
+        unitId: { type: string }
+        status: { type: string }
+        version: { type: integer }
+        currentBatch: { type: integer }
+        approvalId: { type: string }
+        executionLabel: { type: string }
+        lastEventSeq: { type: integer }
+        allowedActions: { type: array, items: { type: string } }
+        targets:
+          type: object
+          additionalProperties: { $ref: '#/components/schemas/ReleaseTargetState' }
+        createdAt: { type: string }
+        updatedAt: { type: string }
+    Approval:
+      type: object
+      required: [id, workspaceId, planId, planDigest, policyVersion, provider, applicantId, status, expiresAt]
+      properties:
+        id: { type: string }
+        workspaceId: { type: string }
+        releaseId: { type: string }
+        planId: { type: string }
+        planDigest: { type: string }
+        policyVersion: { type: string }
+        provider: { type: string }
+        externalId: { type: string }
+        deepLink: { type: string }
+        applicantId: { type: string }
+        approverId: { type: string }
+        status: { type: string }
+        reason: { type: string }
+        expiresAt: { type: string }
+    AuditEvent:
+      type: object
+      required: [id, workspaceId, actorId, action, resource, outcome, createdAt]
+      properties:
+        id: { type: string }
+        workspaceId: { type: string }
+        projectId: { type: string }
+        targetId: { type: string }
+        changeId: { type: string }
+        actorId: { type: string }
+        action: { type: string }
+        resource: { type: string }
+        resourceId: { type: string }
+        outcome: { type: string }
+        reason: { type: string }
+        requestId: { type: string }
+        createdAt: { type: string }
+    PluginStatus:
+      type: object
+      required: [id, version, contract, kind, enabled, roleMatched, state, healthy, configEpoch]
+      properties:
+        id: { type: string }
+        version: { type: string }
+        contract: { type: string }
+        kind: { type: string }
+        enabled: { type: boolean }
+        roleMatched: { type: boolean }
+        state: { type: string }
+        healthy: { type: boolean }
+        configEpoch: { type: integer }
+        capabilities: { type: array, items: { type: string } }
+        factoryCalls: { type: integer }
+        connections: { type: integer }
+        activeTasks: { type: integer }
+        timers: { type: integer }
+        lastError: { type: string }
+paths:
+  /health/ready:
+    get:
+      summary: 就绪探针
+      responses:
+        "200":
+          description: OK
+  /api/v1/pairing/exchange:
+    post:
+      summary: 本机一次性配对换取会话
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [pairingCode]
+              properties:
+                pairingCode: { type: string }
+                workspaceId: { type: string }
+      responses:
+        "200":
+          description: 会话签发成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [token, expiresAt, principal, instanceId]
+                properties:
+                  token: { type: string }
+                  expiresAt: { type: string }
+                  principal: { $ref: '#/components/schemas/Principal' }
+                  instanceId: { type: string }
+  /api/v1/session:
+    get:
+      security: [{ bearerAuth: [] }]
+      summary: 获取当前会话
+      responses:
+        "200":
+          description: 会话信息
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [instanceId, profile, roles, principal]
+                properties:
+                  instanceId: { type: string }
+                  profile: { type: string }
+                  roles: { type: array, items: { type: string } }
+                  principal: { $ref: '#/components/schemas/Principal' }
+  /api/v1/capabilities:
+    get:
+      security: [{ bearerAuth: [] }]
+      summary: 获取当前主体与目标的过滤后能力集合
+      parameters:
+        - name: targetId
+          in: query
+          schema: { type: string }
+      responses:
+        "200":
+          description: 能力响应
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CapabilitiesResponse' }
+  /api/v1/services:
+    get:
+      security: [{ bearerAuth: [] }]
+      summary: 查询服务目录
+      responses:
+        "200":
+          description: 服务列表
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [services]
+                properties:
+                  services: { type: array, items: { $ref: '#/components/schemas/Service' } }
+    post:
+      security: [{ bearerAuth: [] }]
+      summary: 创建服务
+      responses:
+        "201":
+          description: 创建成功
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Service' }
+  /api/v1/targets:
+    get:
+      security: [{ bearerAuth: [] }]
+      summary: 查询部署目标
+      responses:
+        "200":
+          description: 目标列表
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [targets]
+                properties:
+                  targets: { type: array, items: { $ref: '#/components/schemas/Target' } }
+    post:
+      security: [{ bearerAuth: [] }]
+      summary: 创建部署目标
+      responses:
+        "201":
+          description: 创建成功
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Target' }
+  /api/v1/material-types:
+    get:
+      security: [{ bearerAuth: [] }]
+      summary: 获取物料类型
+      responses:
+        "200":
+          description: 类型列表
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [materialTypes]
+                properties:
+                  materialTypes: { type: array, items: { $ref: '#/components/schemas/MaterialType' } }
+  /api/v1/material-types/{id}/schemas/{version}:
+    get:
+      security: [{ bearerAuth: [] }]
+      summary: 获取指定版本的物料模式
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - name: version
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: 物料模式
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MaterialSchema' }
+  /api/v1/materials:
+    get:
+      security: [{ bearerAuth: [] }]
+      summary: 获取物料目录
+      responses:
+        "200":
+          description: 物料列表
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [materials]
+                properties:
+                  materials: { type: array, items: { $ref: '#/components/schemas/Material' } }
+  /api/v1/materials/{id}/versions:
+    get:
+      security: [{ bearerAuth: [] }]
+      summary: 获取物料版本列表
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: 版本列表
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [versions]
+                properties:
+                  versions: { type: array, items: { $ref: '#/components/schemas/MaterialVersion' } }
+    post:
+      security: [{ bearerAuth: [] }]
+      summary: 登记不可变物料版本
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "201":
+          description: 创建成功
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MaterialVersion' }
+  /api/v1/release-plans:
+    post:
+      security: [{ bearerAuth: [] }]
+      summary: 生成冻结发布计划与逐目标差异
+      responses:
+        "201":
+          description: 计划生成成功
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ReleasePlan' }
+  /api/v1/releases:
+    get:
+      security: [{ bearerAuth: [] }]
+      summary: 查询发布单列表
+      responses:
+        "200":
+          description: 发布单列表
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [releases]
+                properties:
+                  releases: { type: array, items: { $ref: '#/components/schemas/Release' } }
+    post:
+      security: [{ bearerAuth: [] }]
+      summary: 提交冻结计划发起发布
+      responses:
+        "201":
+          description: 已受理
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Release' }
+  /api/v1/releases/{id}:
+    get:
+      security: [{ bearerAuth: [] }]
+      summary: 查询发布单详情
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: 发布单详情
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Release' }
+  /api/v1/releases/{id}/actions:
+    post:
+      security: [{ bearerAuth: [] }]
+      summary: 执行暂停/恢复/取消/回退/对账动作
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: 更新后的发布单
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Release' }
+  /api/v1/approvals:
+    get:
+      security: [{ bearerAuth: [] }]
+      summary: 查询审批列表
+      responses:
+        "200":
+          description: 审批列表
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [approvals]
+                properties:
+                  approvals: { type: array, items: { $ref: '#/components/schemas/Approval' } }
+  /api/v1/audit-events:
+    get:
+      security: [{ bearerAuth: [] }]
+      summary: 查询脱敏审计事件
+      responses:
+        "200":
+          description: 审计事件列表
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [events]
+                properties:
+                  events: { type: array, items: { $ref: '#/components/schemas/AuditEvent' } }
+  /api/v1/admin/plugins:
+    get:
+      security: [{ bearerAuth: [] }]
+      summary: 管理员插件诊断列表
+      responses:
+        "200":
+          description: 插件状态
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [instanceId, plugins]
+                properties:
+                  instanceId: { type: string }
+                  plugins: { type: array, items: { $ref: '#/components/schemas/PluginStatus' } }

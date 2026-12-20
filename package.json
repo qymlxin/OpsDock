@@ -1,0 +1,13 @@
+{
+  "name": "opsdock-workspace",
+  "private": true,
+  "packageManager": "pnpm@10.18.3",
+  "scripts": {
+    "sdk:generate": "pnpm --filter @opsdock/sdk generate",
+    "sdk:check": "pnpm --filter @opsdock/sdk check",
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm -r test",
+    "build": "pnpm --filter @opsdock/web build",
+    "check:boundaries": "node scripts/check-frontend-boundaries.mjs"
+  }
+}

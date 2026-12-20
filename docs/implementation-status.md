@@ -57,8 +57,8 @@
 
 | 编号 | 操作或功能 | 状态 | 实现与验证证据 | 未完成与下一步 |
 | --- | --- | --- | --- | --- |
-| ARC-13 | 一份前端连接两种运行模式并切换目标 | 未开始 | 待填写 | M3 |
-| ARC-34 | 用注册模式生成表单、预览和逐目标差异，同时撤销操作权限 | 未开始 | 待填写 | M3 |
+| ARC-13 | 一份前端连接两种运行模式并切换目标 | 已验证 | `api/openapi.yaml` (3.1.1) + `@opsdock/sdk` (`pnpm sdk:check` 零漂移) + `apps/web` 同源构建 (`225.13 kB`) + `tests/m3/web_serving_test.go` PASS；支持 local 配对 / remote 令牌双模式及目标切换 | 可选：无头 Playwright 截图联调 |
+| ARC-34 | 用注册模式生成表单、预览和逐目标差异，同时撤销操作权限 | 已验证 | `packages/client-core/tests/client-core.test.ts` (5/5 PASS)：标准字段渲染、未知必填项阻断保存、未编辑字段保留、实例切换 epoch 丢弃迟到响应、`GenericSchemaForm` + `DiffTable` | 持续回归 |
 
 ## M4 架构验收 · 3 项
 
