@@ -241,6 +241,145 @@ func wireCloudOpsApp(_ context.Context, app *App) error {
 			}
 			httpapi.WriteJSON(w, http.StatusOK, map[string]any{"bucket": bucket, "key": key, "content": string(data)})
 		})
+
+		// TPL-09: Feature Flags
+		r.Get("/feature-flags", func(w http.ResponseWriter, req *http.Request) {
+			svc, ok := getSvc()
+			if !ok {
+				httpapi.WriteError(w, req, kernel.NewError(kernel.ErrCodeCapabilityDisabled, "cloudops plugin disabled"))
+				return
+			}
+			p, _ := kernel.PrincipalFromContext(req.Context())
+			items, err := svc.ListFeatureFlags(req.Context(), p)
+			if err != nil {
+				httpapi.WriteError(w, req, err)
+				return
+			}
+			httpapi.WriteJSON(w, http.StatusOK, map[string]any{"items": items})
+		})
+		r.Post("/feature-flags", func(w http.ResponseWriter, req *http.Request) {
+			svc, ok := getSvc()
+			if !ok {
+				httpapi.WriteError(w, req, kernel.NewError(kernel.ErrCodeCapabilityDisabled, "cloudops plugin disabled"))
+				return
+			}
+			p, _ := kernel.PrincipalFromContext(req.Context())
+			var flag ports.FeatureFlag
+			if err := json.NewDecoder(req.Body).Decode(&flag); err != nil {
+				httpapi.WriteError(w, req, kernel.NewError(kernel.ErrCodeBadRequest, "invalid JSON"))
+				return
+			}
+			saved, err := svc.UpsertFeatureFlag(req.Context(), p, flag)
+			if err != nil {
+				httpapi.WriteError(w, req, err)
+				return
+			}
+			httpapi.WriteJSON(w, http.StatusCreated, saved)
+		})
+
+		// GW-07: API Consumers & Revocation
+		r.Get("/api-consumers", func(w http.ResponseWriter, req *http.Request) {
+			svc, ok := getSvc()
+			if !ok {
+				httpapi.WriteError(w, req, kernel.NewError(kernel.ErrCodeCapabilityDisabled, "cloudops plugin disabled"))
+				return
+			}
+			p, _ := kernel.PrincipalFromContext(req.Context())
+			items, err := svc.ListAPIConsumers(req.Context(), p)
+			if err != nil {
+				httpapi.WriteError(w, req, err)
+				return
+			}
+			httpapi.WriteJSON(w, http.StatusOK, map[string]any{"items": items})
+		})
+		r.Post("/api-consumers", func(w http.ResponseWriter, req *http.Request) {
+			svc, ok := getSvc()
+			if !ok {
+				httpapi.WriteError(w, req, kernel.NewError(kernel.ErrCodeCapabilityDisabled, "cloudops plugin disabled"))
+				return
+			}
+			p, _ := kernel.PrincipalFromContext(req.Context())
+			var c ports.APIConsumer
+			if err := json.NewDecoder(req.Body).Decode(&c); err != nil {
+				httpapi.WriteError(w, req, kernel.NewError(kernel.ErrCodeBadRequest, "invalid JSON"))
+				return
+			}
+			res, err := svc.CreateAPIConsumer(req.Context(), p, c)
+			if err != nil {
+				httpapi.WriteError(w, req, err)
+				return
+			}
+			httpapi.WriteJSON(w, http.StatusCreated, res)
+		})
+		r.Post("/api-consumers/{id}/revoke", func(w http.ResponseWriter, req *http.Request) {
+			svc, ok := getSvc()
+			if !ok {
+				httpapi.WriteError(w, req, kernel.NewError(kernel.ErrCodeCapabilityDisabled, "cloudops plugin disabled"))
+				return
+			}
+			p, _ := kernel.PrincipalFromContext(req.Context())
+			if err := svc.RevokeAPIConsumer(req.Context(), p, chi.URLParam(req, "id")); err != nil {
+				httpapi.WriteError(w, req, err)
+				return
+			}
+			httpapi.WriteJSON(w, http.StatusOK, map[string]any{"status": "revoked"})
+		})
+
+		// PLT-09: Runbooks
+		r.Get("/runbooks", func(w http.ResponseWriter, req *http.Request) {
+			svc, ok := getSvc()
+			if !ok {
+				httpapi.WriteError(w, req, kernel.NewError(kernel.ErrCodeCapabilityDisabled, "cloudops plugin disabled"))
+				return
+			}
+			p, _ := kernel.PrincipalFromContext(req.Context())
+			items, err := svc.ListRunbooks(req.Context(), p)
+			if err != nil {
+				httpapi.WriteError(w, req, err)
+				return
+			}
+			httpapi.WriteJSON(w, http.StatusOK, map[string]any{"items": items})
+		})
+		r.Post("/runbooks", func(w http.ResponseWriter, req *http.Request) {
+			svc, ok := getSvc()
+			if !ok {
+				httpapi.WriteError(w, req, kernel.NewError(kernel.ErrCodeCapabilityDisabled, "cloudops plugin disabled"))
+				return
+			}
+			p, _ := kernel.PrincipalFromContext(req.Context())
+			var rb ports.Runbook
+			if err := json.NewDecoder(req.Body).Decode(&rb); err != nil {
+				httpapi.WriteError(w, req, kernel.NewError(kernel.ErrCodeBadRequest, "invalid JSON"))
+				return
+			}
+			saved, err := svc.UpsertRunbook(req.Context(), p, rb)
+			if err != nil {
+				httpapi.WriteError(w, req, err)
+				return
+			}
+			httpapi.WriteJSON(w, http.StatusCreated, saved)
+		})
+
+		// IAM-13: Policy Dry-Run Simulation
+		r.Post("/policies/simulate", func(w http.ResponseWriter, req *http.Request) {
+			svc, ok := getSvc()
+			if !ok {
+				httpapi.WriteError(w, req, kernel.NewError(kernel.ErrCodeCapabilityDisabled, "cloudops plugin disabled"))
+				return
+			}
+			p, _ := kernel.PrincipalFromContext(req.Context())
+			var simReq ports.PolicySimulationRequest
+			if err := json.NewDecoder(req.Body).Decode(&simReq); err != nil {
+				httpapi.WriteError(w, req, kernel.NewError(kernel.ErrCodeBadRequest, "invalid JSON"))
+				return
+			}
+			res, err := svc.SimulatePolicyChange(req.Context(), p, simReq)
+			if err != nil {
+				httpapi.WriteError(w, req, err)
+				return
+			}
+			httpapi.WriteJSON(w, http.StatusOK, res)
+		})
 	})
 	return nil
 }

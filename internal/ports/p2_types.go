@@ -145,6 +145,35 @@ type Runbook struct {
 	UpdatedAt   time.Time `json:"updatedAt"`
 }
 
+type CreateAPIConsumerResult struct {
+	Consumer APIConsumer `json:"consumer"`
+	PlainKey string      `json:"plainKey"` // returned ONCE on creation; only SHA-256 hash is persisted (GW-07)
+}
+
+type PolicySimulationCandidate struct {
+	PrincipalID string   `json:"principalId"`
+	Roles       []string `json:"roles"`
+}
+
+type PolicySimulationRequest struct {
+	Action      string                      `json:"action"`
+	Environment string                      `json:"environment,omitempty"`
+	TargetRoles []string                    `json:"targetRoles"`
+	Effect      string                      `json:"effect"` // allow | deny
+	Candidates  []PolicySimulationCandidate `json:"candidates"`
+}
+
+type PolicySimulationResult struct {
+	Action             string   `json:"action"`
+	Environment        string   `json:"environment"`
+	Effect             string   `json:"effect"`
+	ImpactedPrincipals []string `json:"impactedPrincipals"`
+	NewlyDenied        []string `json:"newlyDenied"`
+	NewlyAllowed       []string `json:"newlyAllowed"`
+	Unchanged          []string `json:"unchanged"`
+	Mutated            bool     `json:"mutated"` // always false for dry-run simulation (IAM-13)
+}
+
 // ObjectStorageClient is implemented by plugins/cloud/s3_store for real MinIO/S3 operations (CLD-06).
 type ObjectStorageClient interface {
 	ID() string
