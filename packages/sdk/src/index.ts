@@ -79,6 +79,12 @@ export type OSPatchBatch = components["schemas"]["OSPatchBatch"];
 export type RunnerQuotaPool = components["schemas"]["RunnerQuotaPool"];
 export type CredentialRotation = components["schemas"]["CredentialRotation"];
 export type AuditExportArchive = components["schemas"]["AuditExportArchive"];
+export type EditionTierInfo = components["schemas"]["EditionTierInfo"];
+export type EditionFeatureStatus = components["schemas"]["EditionFeatureStatus"];
+export type EditionSummary = components["schemas"]["EditionSummary"];
+export type EditionState = components["schemas"]["EditionState"];
+export type ReadinessCheck = components["schemas"]["ReadinessCheck"];
+export type ReadinessReport = components["schemas"]["ReadinessReport"];
 
 export class OpsDockApiError extends Error {
   readonly status: number;
@@ -591,5 +597,31 @@ export class OpsDockClient {
       method: "POST",
       body: JSON.stringify({ retentionDays }),
     });
+  }
+
+  // --- v0.9.0 Tiered Edition Control Plane & Pre-GA Readiness ---
+  getEditionSummary() {
+    return this.request<EditionSummary>("/api/v1/edition");
+  }
+  switchEdition(edition: "personal" | "team" | "enterprise", reason = "ui switch") {
+    return this.request<EditionState>("/api/v1/edition/active", {
+      method: "PUT",
+      body: JSON.stringify({ edition, reason }),
+    });
+  }
+  setFeatureOverride(key: string, state: "inherit" | "enabled" | "disabled", reason = "ui switch") {
+    return this.request<EditionState>(`/api/v1/edition/features/${encodeURIComponent(key)}/override`, {
+      method: "PUT",
+      body: JSON.stringify({ state, reason }),
+    });
+  }
+  applyEditionManifest(items: Array<Record<string, unknown>>) {
+    return this.request<EditionState>("/api/v1/edition/manifest", {
+      method: "PUT",
+      body: JSON.stringify({ items }),
+    });
+  }
+  getReadinessReport() {
+    return this.request<ReadinessReport>("/api/v1/system/readiness-report");
   }
 }

@@ -270,6 +270,35 @@ type EdgeRollout struct {
 	CreatedAt      time.Time `json:"created_at"`
 }
 
+type EditionFeatureCatalog struct {
+	FeatureKey     string    `json:"feature_key"`
+	PluginID       string    `json:"plugin_id"`
+	Category       string    `json:"category"`
+	MinEdition     string    `json:"min_edition"`
+	DefaultEnabled bool      `json:"default_enabled"`
+	TitleZh        string    `json:"title_zh"`
+	TitleEn        string    `json:"title_en"`
+	DescriptionZh  string    `json:"description_zh"`
+	DescriptionEn  string    `json:"description_en"`
+	UpdatedAt      time.Time `json:"updated_at"`
+}
+
+type EditionFeatureOverride struct {
+	FeatureKey string    `json:"feature_key"`
+	State      string    `json:"state"`
+	Reason     string    `json:"reason"`
+	UpdatedBy  string    `json:"updated_by"`
+	UpdatedAt  time.Time `json:"updated_at"`
+}
+
+type EditionState struct {
+	ID            string    `json:"id"`
+	ActiveEdition string    `json:"active_edition"`
+	Revision      int64     `json:"revision"`
+	UpdatedBy     string    `json:"updated_by"`
+	UpdatedAt     time.Time `json:"updated_at"`
+}
+
 type EphemeralEnv struct {
 	ID          string       `json:"id"`
 	WorkspaceID string       `json:"workspace_id"`

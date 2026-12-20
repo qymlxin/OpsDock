@@ -70,6 +70,7 @@ components:
         instanceId: { type: string }
         workspaceId: { type: string }
         targetId: { type: string }
+        edition: { type: string }
         revision: { type: string }
         actions: { type: array, items: { type: string } }
         features: { type: array, items: { type: string } }
@@ -1081,6 +1082,76 @@ components:
         eventCount: { type: integer }
         archiveSha256: { type: string }
         exportedAt: { type: string }
+    EditionTierInfo:
+      type: object
+      required: [id, nameZh, nameEn, taglineZh, taglineEn, defaultCount, recommendedDb, recommendedMode]
+      properties:
+        id: { type: string }
+        nameZh: { type: string }
+        nameEn: { type: string }
+        taglineZh: { type: string }
+        taglineEn: { type: string }
+        defaultCount: { type: integer }
+        recommendedDb: { type: string }
+        recommendedMode: { type: string }
+    EditionFeatureStatus:
+      type: object
+      required: [key, pluginId, category, minEdition, defaultEnabled, titleZh, titleEn, overrideState, includedInTier, pluginLoaded, effectiveEnabled]
+      properties:
+        key: { type: string }
+        pluginId: { type: string }
+        category: { type: string }
+        minEdition: { type: string }
+        defaultEnabled: { type: boolean }
+        titleZh: { type: string }
+        titleEn: { type: string }
+        descriptionZh: { type: string }
+        descriptionEn: { type: string }
+        overrideState: { type: string }
+        overrideReason: { type: string }
+        includedInTier: { type: boolean }
+        pluginLoaded: { type: boolean }
+        effectiveEnabled: { type: boolean }
+        updatedAt: { type: string }
+    EditionSummary:
+      type: object
+      required: [activeEdition, revision, updatedBy, updatedAt, tiers, features]
+      properties:
+        activeEdition: { type: string }
+        revision: { type: integer }
+        updatedBy: { type: string }
+        updatedAt: { type: string }
+        tiers: { type: array, items: { $ref: '#/components/schemas/EditionTierInfo' } }
+        features: { type: array, items: { $ref: '#/components/schemas/EditionFeatureStatus' } }
+    EditionState:
+      type: object
+      required: [id, activeEdition, revision, updatedBy, updatedAt]
+      properties:
+        id: { type: string }
+        activeEdition: { type: string }
+        revision: { type: integer }
+        updatedBy: { type: string }
+        updatedAt: { type: string }
+    ReadinessCheck:
+      type: object
+      required: [id, titleZh, titleEn, status, detailZh, detailEn]
+      properties:
+        id: { type: string }
+        titleZh: { type: string }
+        titleEn: { type: string }
+        status: { type: string }
+        detailZh: { type: string }
+        detailEn: { type: string }
+    ReadinessReport:
+      type: object
+      required: [generatedAt, score, status, edition, profile, checks]
+      properties:
+        generatedAt: { type: string }
+        score: { type: integer }
+        status: { type: string }
+        edition: { type: string }
+        profile: { type: string }
+        checks: { type: array, items: { $ref: '#/components/schemas/ReadinessCheck' } }
 paths:
   /health/ready:
     get:
@@ -2342,3 +2413,58 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/AuditExportArchive' }
+  /api/v1/edition:
+    get:
+      security: [{ bearerAuth: [] }]
+      summary: 查询当前分级版本、三档套餐与动态功能开关矩阵 (v0.9.0)
+      responses:
+        "200":
+          description: 分级版本汇总
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/EditionSummary' }
+  /api/v1/edition/active:
+    put:
+      security: [{ bearerAuth: [] }]
+      summary: 切换当前实例分级版本 (personal | team | enterprise)
+      responses:
+        "200":
+          description: 切换后的版本状态
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/EditionState' }
+  /api/v1/edition/features/{key}/override:
+    put:
+      security: [{ bearerAuth: [] }]
+      summary: 覆写单个功能的生效开关 (inherit | enabled | disabled)
+      parameters:
+        - name: key
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: 更新后的版本状态
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/EditionState' }
+  /api/v1/edition/manifest:
+    put:
+      security: [{ bearerAuth: [] }]
+      summary: 热更新分级版本功能清单定义 (JSON Manifest)
+      responses:
+        "200":
+          description: 更新后的版本状态
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/EditionState' }
+  /api/v1/system/readiness-report:
+    get:
+      security: [{ bearerAuth: [] }]
+      summary: 获取 Pre-GA 生产就绪度与安全基线自检报告
+      responses:
+        "200":
+          description: 就绪度评分卡
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ReadinessReport' }

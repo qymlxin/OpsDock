@@ -79,9 +79,22 @@ test("Full P1 / P2 / P3 lazy module navigation, onboarding, Demo Seeder, Cmd+K &
       await expect(page.getByText(expectedText).first()).toBeVisible({ timeout: 10_000 });
     }
 
-    // 5. Switch locale to English (en-US) and verify instant bilingual re-render & ZERO leaked Chinese on Workbench
+    // 5. Verify Tiered Edition Switchboard (Enterprise -> Personal hides Ecosystem, Override restores it) & Readiness Scorecard
+    await page.getByTestId("header-edition-pill").click();
+    await expect(page.getByTestId("edition-panel")).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByTestId("readiness-scorecard")).toBeVisible();
+    await page.getByTestId("edition-switch-personal").click();
+    await expect(page.getByTestId("header-edition-pill")).toContainText("PERSONAL", { timeout: 10_000 });
+    await expect(page.getByTestId("nav-ecosystem")).toBeHidden();
+    await page.getByTestId("override-ecosystem.center").selectOption("enabled");
+    await expect(page.getByTestId("nav-ecosystem")).toBeVisible({ timeout: 10_000 });
+    await page.getByTestId("override-ecosystem.center").selectOption("inherit");
+    await page.getByTestId("edition-switch-enterprise").click();
+    await expect(page.getByTestId("header-edition-pill")).toContainText("ENTERPRISE", { timeout: 10_000 });
+
+    // 6. Switch locale to English (en-US) and verify instant bilingual re-render & ZERO leaked Chinese on Workbench
     await page.getByTestId("lang-toggle").click();
-    await expect(page.getByText("SLO Error Budgets").first()).toBeVisible();
+    await expect(page.getByText("Tiered Edition").first()).toBeVisible();
     await page.getByTestId("nav-cloudops").click();
     await expect(page.getByText("Multi-Cloud FinOps").first()).toBeVisible();
 

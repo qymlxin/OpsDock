@@ -52,6 +52,7 @@ const LazyCloudOpsPanel = React.lazy(() => import("./LazyCloudOpsPanel"));
 const LazyOpsGovPanel = React.lazy(() => import("./LazyOpsGovPanel"));
 const LazyP3EdgeAutoPanel = React.lazy(() => import("./LazyP3EdgeAutoPanel"));
 const LazyEcosystemPanel = React.lazy(() => import("./LazyEcosystemPanel"));
+const LazyEditionPanel = React.lazy(() => import("./LazyEditionPanel"));
 
 const serviceFormSchema = z.object({
   id: z.string().min(1),
@@ -84,7 +85,8 @@ type Tab =
   | "cloudops"
   | "opsgov"
   | "edgeauto"
-  | "ecosystem";
+  | "ecosystem"
+  | "edition";
 
 type NavGroupId = "core" | "ops" | "governance" | "ecosystem" | "system";
 
@@ -290,6 +292,7 @@ export function App() {
     { id: "ecosystem", group: "ecosystem", label: t(locale, "nav.ecosystem"), keywords: "slo incident trace mq kafka nacos gitops patch quota rotation", icon: <Boxes size={14} />, visible: hasFeature(caps, "ecosystem.center") },
     { id: "audit", group: "system", label: t(locale, "nav.audit"), keywords: "logs security compliance trace", icon: <History size={14} />, visible: hasAction(caps, "audit.read") },
     { id: "plugins", group: "system", label: t(locale, "nav.plugins"), keywords: "diagnostics drain lifecycle extensions", icon: <PlugZap size={14} />, visible: hasAction(caps, "admin.plugins.read") },
+    { id: "edition", group: "system", label: t(locale, "nav.edition"), keywords: "edition personal team enterprise switch manifest readiness", icon: <Sparkles size={14} />, visible: hasFeature(caps, "edition.control") && hasAction(caps, "admin.edition.read") },
   ];
 
   const navItems = allNavItems.filter((n) => n.visible);
@@ -555,6 +558,21 @@ export function App() {
           <span className="od-badge" data-testid="header-instance">
             {t(locale, "topbar.instance")}: {store.instanceId || store.baseUrl} ({store.profile || "connecting"})
           </span>
+          {caps?.edition && (
+            <button
+              type="button"
+              className="od-badge od-badge-ok"
+              style={{ cursor: hasFeature(caps, "edition.control") ? "pointer" : "default" }}
+              data-testid="header-edition-pill"
+              onClick={() => {
+                if (hasFeature(caps, "edition.control") && hasAction(caps, "admin.edition.read")) {
+                  setTab("edition");
+                }
+              }}
+            >
+              {t(locale, "ed.topbarEdition")}: {caps.edition.toUpperCase()}
+            </button>
+          )}
           <span className="od-mono" style={{ color: "var(--od-text-muted)" }}>
             {t(locale, "topbar.capVersion")}: {caps?.revision || "-"}
           </span>
@@ -1321,6 +1339,11 @@ export function App() {
           {tab === "ecosystem" && (
             <React.Suspense fallback={<div className="od-card">{t(locale, "p1.loading")}</div>}>
               <LazyEcosystemPanel client={client} locale={locale} />
+            </React.Suspense>
+          )}
+          {tab === "edition" && (
+            <React.Suspense fallback={<div className="od-card">{t(locale, "p1.loading")}</div>}>
+              <LazyEditionPanel client={client} locale={locale} canWrite={hasAction(caps, "admin.edition.write")} />
             </React.Suspense>
           )}
         </main>

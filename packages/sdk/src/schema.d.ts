@@ -3267,6 +3267,188 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/edition": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 查询当前分级版本、三档套餐与动态功能开关矩阵 (v0.9.0) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description 分级版本汇总 */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["EditionSummary"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/edition/active": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** 切换当前实例分级版本 (personal | team | enterprise) */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description 切换后的版本状态 */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["EditionState"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/edition/features/{key}/override": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** 覆写单个功能的生效开关 (inherit | enabled | disabled) */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    key: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description 更新后的版本状态 */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["EditionState"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/edition/manifest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** 热更新分级版本功能清单定义 (JSON Manifest) */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description 更新后的版本状态 */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["EditionState"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/system/readiness-report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 获取 Pre-GA 生产就绪度与安全基线自检报告 */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description 就绪度评分卡 */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ReadinessReport"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -3299,6 +3481,7 @@ export interface components {
             instanceId: string;
             workspaceId: string;
             targetId?: string;
+            edition?: string;
             revision: string;
             actions: string[];
             features: string[];
@@ -4164,6 +4347,64 @@ export interface components {
             eventCount: number;
             archiveSha256: string;
             exportedAt: string;
+        };
+        EditionTierInfo: {
+            id: string;
+            nameZh: string;
+            nameEn: string;
+            taglineZh: string;
+            taglineEn: string;
+            defaultCount: number;
+            recommendedDb: string;
+            recommendedMode: string;
+        };
+        EditionFeatureStatus: {
+            key: string;
+            pluginId: string;
+            category: string;
+            minEdition: string;
+            defaultEnabled: boolean;
+            titleZh: string;
+            titleEn: string;
+            descriptionZh?: string;
+            descriptionEn?: string;
+            overrideState: string;
+            overrideReason?: string;
+            includedInTier: boolean;
+            pluginLoaded: boolean;
+            effectiveEnabled: boolean;
+            updatedAt?: string;
+        };
+        EditionSummary: {
+            activeEdition: string;
+            revision: number;
+            updatedBy: string;
+            updatedAt: string;
+            tiers: components["schemas"]["EditionTierInfo"][];
+            features: components["schemas"]["EditionFeatureStatus"][];
+        };
+        EditionState: {
+            id: string;
+            activeEdition: string;
+            revision: number;
+            updatedBy: string;
+            updatedAt: string;
+        };
+        ReadinessCheck: {
+            id: string;
+            titleZh: string;
+            titleEn: string;
+            status: string;
+            detailZh: string;
+            detailEn: string;
+        };
+        ReadinessReport: {
+            generatedAt: string;
+            score: number;
+            status: string;
+            edition: string;
+            profile: string;
+            checks: components["schemas"]["ReadinessCheck"][];
         };
     };
     responses: never;
