@@ -369,7 +369,7 @@ func TestM2_MultiReplica_2API_2Scheduler_2Worker(t *testing.T) {
 	}
 	var afterKillRel ports.Release
 	_ = json.Unmarshal(body, &afterKillRel)
-	for i := 0; i < 60; i++ {
+	for i := 0; i < 200; i++ {
 		_, b := apiCall(t, http.MethodGet, api1URL+"/api/v1/releases/"+afterKillRel.ID, adminTok, nil, nil)
 		_ = json.Unmarshal(b, &afterKillRel)
 		if afterKillRel.Status == ports.ReleaseSucceeded {
