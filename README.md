@@ -41,9 +41,12 @@ export OPSDOCK_DATABASE_URL="postgres://..."
 
 ## 文档导航
 
-- [实施进度总表（68 项首期核对）](docs/implementation-status.md)
+- [开发原则与工程规范（含 UI 原型先行原则）](docs/development-principles.md)
+- [UI 原型设计归档库（Web P0/P1 · Desktop · Mobile）](docs/design/prototypes/README.md)
+- [实施进度总表（首期 68 项 + P1 扩展）](docs/implementation-status.md)
 - [验收与交付报告（含 7 问解答与基准实测）](docs/verification-report.md)
 - [技术栈决策记录 ADR-0001](docs/decisions/0001-stack.md)
+- [UI 原型先行决策记录 ADR-0002](docs/decisions/0002-ui-prototype-first.md)
 - [本地快速启动指南](docs/guides/local-quickstart.md)
 - [服务端部署、多副本与备份恢复指南](docs/guides/server-deployment.md)
 - [插件开发指南](docs/guides/plugin-development.md)
