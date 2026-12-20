@@ -55,5 +55,5 @@
 
 ## 三、评审结论
 
-- **评审状态**：**通过（Approved）**（含中英双语切换、P1 深度治理原型 `web-p1-depth.html`、P2-A 效能/Redis 原型 `web-p2-delivery-redis.html` 与 P2-B 多云 FinOps/S3/特性开关/策略预演原型 `web-p2-cloud-ops.html`：零自动删除安全条、未归属成本与公网暴露高亮、SigV4 对象治理、API Key 哈希前缀与一键吊销、策略非变更预演均已核验通过）
+- **评审状态**：**通过（Approved）**（含中英双语切换、P1 深度治理、P2-A 效能/Redis、P2-B 多云 FinOps/S3 与 P2-OpsGov 深化治理原型 `web-p2-ops-governance.html`：流量阻断下线、高危定时任务禁止自动补跑、文件防穿越 SHA-256、DB 二次确认终止与 OpenAPI 破坏性变更提示均已核验通过）
 - **后续约束**：任何新增业务页面、表单流或导航调整，均须先在 `docs/design/prototypes/` 补充或迭代对应 HTML 原型并更新本评审记录，确认交互合理性与防误操作边界后，再修改 `apps/{web,desktop,mobile}` 与 `packages/ui` 代码。
