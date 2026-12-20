@@ -1152,6 +1152,63 @@ components:
         edition: { type: string }
         profile: { type: string }
         checks: { type: array, items: { $ref: '#/components/schemas/ReadinessCheck' } }
+    RBACRole:
+      type: object
+      required: [id, workspaceId, name, description, actions, builtin, createdAt]
+      properties:
+        id: { type: string }
+        workspaceId: { type: string }
+        name: { type: string }
+        description: { type: string }
+        actions: { type: array, items: { type: string } }
+        builtin: { type: boolean }
+        createdAt: { type: string }
+    RBACBinding:
+      type: object
+      required: [id, workspaceId, subject, roleId, projectId, targetId, effect, createdBy, createdAt]
+      properties:
+        id: { type: string }
+        workspaceId: { type: string }
+        subject: { type: string }
+        roleId: { type: string }
+        projectId: { type: string }
+        targetId: { type: string }
+        effect: { type: string }
+        createdBy: { type: string }
+        createdAt: { type: string }
+    PermissionCheckResult:
+      type: object
+      required: [subject, targetId, action, allowed, reason]
+      properties:
+        subject: { type: string }
+        targetId: { type: string }
+        action: { type: string }
+        allowed: { type: boolean }
+        reason: { type: string }
+    ConsoleSession:
+      type: object
+      required: [id, workspaceId, targetId, actorId, reason, status, createdAt]
+      properties:
+        id: { type: string }
+        workspaceId: { type: string }
+        targetId: { type: string }
+        actorId: { type: string }
+        reason: { type: string }
+        status: { type: string }
+        createdAt: { type: string }
+        closedAt: { type: string }
+    ConsoleTranscriptEntry:
+      type: object
+      required: [id, sessionId, seq, actorId, command, outcome, output, createdAt]
+      properties:
+        id: { type: string }
+        sessionId: { type: string }
+        seq: { type: integer }
+        actorId: { type: string }
+        command: { type: string }
+        outcome: { type: string }
+        output: { type: string }
+        createdAt: { type: string }
 paths:
   /health/ready:
     get:
@@ -2468,3 +2525,128 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/ReadinessReport' }
+  /api/v1/rbac/roles:
+    get:
+      security: [{ bearerAuth: [] }]
+      summary: 查询内置与自定义 RBAC 角色列表 (v0.10.0)
+      responses:
+        "200":
+          description: 角色列表
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/RBACRole' } }
+    post:
+      security: [{ bearerAuth: [] }]
+      summary: 创建或更新自定义 RBAC 角色
+      responses:
+        "201":
+          description: 角色对象
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RBACRole' }
+  /api/v1/rbac/bindings:
+    get:
+      security: [{ bearerAuth: [] }]
+      summary: 查询主体-角色绑定列表
+      responses:
+        "200":
+          description: 绑定列表
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/RBACBinding' } }
+    post:
+      security: [{ bearerAuth: [] }]
+      summary: 创建主体-角色绑定并实时同步 Casbin 策略
+      responses:
+        "201":
+          description: 绑定记录
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RBACBinding' }
+  /api/v1/rbac/bindings/{id}:
+    delete:
+      security: [{ bearerAuth: [] }]
+      summary: 删除绑定并撤回关联 Casbin 策略
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: 删除结果
+  /api/v1/rbac/check:
+    post:
+      security: [{ bearerAuth: [] }]
+      summary: 实时模拟校验指定主体与目标的有效权限
+      responses:
+        "200":
+          description: 权限判定结果
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PermissionCheckResult' }
+  /api/v1/console/sessions:
+    get:
+      security: [{ bearerAuth: [] }]
+      summary: 查询受控审计控制台会话列表
+      responses:
+        "200":
+          description: 会话列表
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/ConsoleSession' } }
+    post:
+      security: [{ bearerAuth: [] }]
+      summary: 打开带目标级 RBAC 校验的受控审计会话
+      responses:
+        "201":
+          description: 会话对象
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ConsoleSession' }
+  /api/v1/console/sessions/{id}/exec:
+    post:
+      security: [{ bearerAuth: [] }]
+      summary: 在受控会话中执行命令（内置高危命令阻断与全量录屏）
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: 执行录屏条目
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ConsoleTranscriptEntry' }
+  /api/v1/console/sessions/{id}/transcript:
+    get:
+      security: [{ bearerAuth: [] }]
+      summary: 查询受控会话不可篡改录屏记录
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: 录屏条目列表
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/ConsoleTranscriptEntry' } }

@@ -53,6 +53,7 @@ const LazyOpsGovPanel = React.lazy(() => import("./LazyOpsGovPanel"));
 const LazyP3EdgeAutoPanel = React.lazy(() => import("./LazyP3EdgeAutoPanel"));
 const LazyEcosystemPanel = React.lazy(() => import("./LazyEcosystemPanel"));
 const LazyEditionPanel = React.lazy(() => import("./LazyEditionPanel"));
+const LazyRbacConsolePanel = React.lazy(() => import("./LazyRbacConsolePanel"));
 
 const serviceFormSchema = z.object({
   id: z.string().min(1),
@@ -86,7 +87,8 @@ type Tab =
   | "opsgov"
   | "edgeauto"
   | "ecosystem"
-  | "edition";
+  | "edition"
+  | "rbacconsole";
 
 type NavGroupId = "core" | "ops" | "governance" | "ecosystem" | "system";
 
@@ -288,6 +290,7 @@ export function App() {
     { id: "governance", group: "governance", label: t(locale, "nav.governance"), keywords: "topology policy alert metrics hpa", icon: <Server size={14} />, visible: hasFeature(caps, "governance.center") },
     { id: "cloudops", group: "governance", label: t(locale, "nav.cloudops"), keywords: "finops cost s3 minio feature flags runbook iam", icon: <Globe size={14} />, visible: hasFeature(caps, "cloudops.center") },
     { id: "opsgov", group: "governance", label: t(locale, "nav.opsgov"), keywords: "lifecycle ephemeral cron file db contract", icon: <Server size={14} />, visible: hasFeature(caps, "opsgov.center") },
+    { id: "rbacconsole", group: "governance", label: t(locale, "nav.rbacconsole"), keywords: "rbac role permission casbin console terminal audit", icon: <KeyRound size={14} />, visible: hasFeature(caps, "rbac.console") },
     { id: "edgeauto", group: "ecosystem", label: t(locale, "nav.edgeauto"), keywords: "edge offline self-heal iac terraform dr drill", icon: <Rocket size={14} />, visible: hasFeature(caps, "edgeauto.center") },
     { id: "ecosystem", group: "ecosystem", label: t(locale, "nav.ecosystem"), keywords: "slo incident trace mq kafka nacos gitops patch quota rotation", icon: <Boxes size={14} />, visible: hasFeature(caps, "ecosystem.center") },
     { id: "audit", group: "system", label: t(locale, "nav.audit"), keywords: "logs security compliance trace", icon: <History size={14} />, visible: hasAction(caps, "audit.read") },
@@ -1344,6 +1347,11 @@ export function App() {
           {tab === "edition" && (
             <React.Suspense fallback={<div className="od-card">{t(locale, "p1.loading")}</div>}>
               <LazyEditionPanel client={client} locale={locale} canWrite={hasAction(caps, "admin.edition.write")} />
+            </React.Suspense>
+          )}
+          {tab === "rbacconsole" && (
+            <React.Suspense fallback={<div className="od-card">{t(locale, "p1.loading")}</div>}>
+              <LazyRbacConsolePanel client={client} locale={locale} canWrite={hasAction(caps, "rbac.write")} />
             </React.Suspense>
           )}
         </main>

@@ -79,7 +79,22 @@ test("Full P1 / P2 / P3 lazy module navigation, onboarding, Demo Seeder, Cmd+K &
       await expect(page.getByText(expectedText).first()).toBeVisible({ timeout: 10_000 });
     }
 
-    // 5. Verify Tiered Edition Switchboard (Enterprise -> Personal hides Ecosystem, Override restores it) & Readiness Scorecard
+    // 5. Verify Visual RBAC Matrix, Live Permission Check & Controlled Audited Console (v0.10.0)
+    await page.getByTestId("nav-rbacconsole").click();
+    await expect(page.getByTestId("rbac-console-panel")).toBeVisible({ timeout: 10_000 });
+    await page.getByTestId("rbac-bind-btn").click();
+    await expect(page.getByText("alice").first()).toBeVisible({ timeout: 10_000 });
+    await page.getByTestId("rbac-sim-btn").click();
+    await expect(page.getByTestId("rbac-sim-result")).toContainText("ALLOW");
+    await page.getByTestId("console-open-btn").click();
+    await expect(page.getByTestId("console-cmd-input")).toBeVisible({ timeout: 10_000 });
+    await page.getByTestId("console-exec-btn").click();
+    await expect(page.getByTestId("console-transcript")).toContainText("[OK]");
+    await page.getByTestId("console-cmd-input").fill("rm -rf /");
+    await page.getByTestId("console-exec-btn").click();
+    await expect(page.getByTestId("console-transcript")).toContainText("BLOCKED_DANGEROUS_COMMAND");
+
+    // 6. Verify Tiered Edition Switchboard (Enterprise -> Personal hides Ecosystem, Override restores it) & Readiness Scorecard
     await page.getByTestId("header-edition-pill").click();
     await expect(page.getByTestId("edition-panel")).toBeVisible({ timeout: 10_000 });
     await expect(page.getByTestId("readiness-scorecard")).toBeVisible();

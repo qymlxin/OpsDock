@@ -85,6 +85,11 @@ export type EditionSummary = components["schemas"]["EditionSummary"];
 export type EditionState = components["schemas"]["EditionState"];
 export type ReadinessCheck = components["schemas"]["ReadinessCheck"];
 export type ReadinessReport = components["schemas"]["ReadinessReport"];
+export type RBACRole = components["schemas"]["RBACRole"];
+export type RBACBinding = components["schemas"]["RBACBinding"];
+export type PermissionCheckResult = components["schemas"]["PermissionCheckResult"];
+export type ConsoleSession = components["schemas"]["ConsoleSession"];
+export type ConsoleTranscriptEntry = components["schemas"]["ConsoleTranscriptEntry"];
 
 export class OpsDockApiError extends Error {
   readonly status: number;
@@ -623,5 +628,40 @@ export class OpsDockClient {
   }
   getReadinessReport() {
     return this.request<ReadinessReport>("/api/v1/system/readiness-report");
+  }
+
+  // --- v0.10.0 Visual RBAC Matrix & Controlled Audited Console ---
+  listRBACRoles() {
+    return this.request<{ items: RBACRole[] }>("/api/v1/rbac/roles");
+  }
+  upsertRBACRole(body: { name: string; description: string; actions: string[] }) {
+    return this.request<RBACRole>("/api/v1/rbac/roles", { method: "POST", body: JSON.stringify(body) });
+  }
+  listRBACBindings() {
+    return this.request<{ items: RBACBinding[] }>("/api/v1/rbac/bindings");
+  }
+  createRBACBinding(body: { subject: string; roleId: string; projectId?: string; targetId?: string; effect?: string }) {
+    return this.request<RBACBinding>("/api/v1/rbac/bindings", { method: "POST", body: JSON.stringify(body) });
+  }
+  deleteRBACBinding(id: string) {
+    return this.request<{ deleted: boolean }>(`/api/v1/rbac/bindings/${encodeURIComponent(id)}`, { method: "DELETE" });
+  }
+  checkRBACPermission(body: { subject: string; projectId?: string; targetId?: string; action: string }) {
+    return this.request<PermissionCheckResult>("/api/v1/rbac/check", { method: "POST", body: JSON.stringify(body) });
+  }
+  listConsoleSessions() {
+    return this.request<{ items: ConsoleSession[] }>("/api/v1/console/sessions");
+  }
+  createConsoleSession(body: { targetId: string; reason: string }) {
+    return this.request<ConsoleSession>("/api/v1/console/sessions", { method: "POST", body: JSON.stringify(body) });
+  }
+  execConsoleCommand(sessionId: string, command: string) {
+    return this.request<ConsoleTranscriptEntry>(`/api/v1/console/sessions/${encodeURIComponent(sessionId)}/exec`, {
+      method: "POST",
+      body: JSON.stringify({ command }),
+    });
+  }
+  listConsoleTranscript(sessionId: string) {
+    return this.request<{ items: ConsoleTranscriptEntry[] }>(`/api/v1/console/sessions/${encodeURIComponent(sessionId)}/transcript`);
   }
 }
