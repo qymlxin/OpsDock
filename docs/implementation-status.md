@@ -72,8 +72,8 @@
 
 | 编号 | 操作或功能 | 状态 | 实现与验证证据 | 未完成与下一步 |
 | --- | --- | --- | --- | --- |
-| ARC-16 | Android 设备查看同一发布，后台恢复、断网与授权失效 | 未开始 | 待填写 | M5 |
-| ARC-36 | App 查看同一组合、遇到缺失控件后离线重连并撤权 | 未开始 | 待填写 | M5 |
+| ARC-16 | Android 设备查看同一发布，后台恢复、断网与授权失效 | 待外部联调 | `apps/mobile/src/mobileController.ts` + `apps/mobile/tests/mobile.test.ts` (3/3 PASS)：同 `releaseId`/`planDigest`、禁回环、离线零自动提交、恢复撤权清会话 | 待启动 Android 模拟器与完整 Xcode 环境完成真机/模拟器 UI 验收 |
+| ARC-36 | App 查看同一组合、遇到缺失控件后离线重连并撤权 | 待外部联调 | `apps/mobile/tests/mobile.test.ts` PASS（未知专用控件只读降级阻断保存、离线阻断、撤权生效） | 待真机/模拟器验收 |
 
 ## M6 架构验收 · 4 项
 
