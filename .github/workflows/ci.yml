@@ -73,6 +73,13 @@ jobs:
       - name: Verify Mobile Android Hermes bundle export
         run: pnpm --filter @opsdock/mobile export:android
 
+      - name: Upload Official Site & Docs preview artifact
+        if: github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@v4
+        with:
+          name: opsdock-docs-preview
+          path: apps/docs/src/.vitepress/dist
+
   desktop-rust:
     name: Desktop Tauri 2 Rust Tests
     runs-on: ubuntu-latest

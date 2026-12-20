@@ -49,6 +49,7 @@ jobs:
           pnpm typecheck
           pnpm test
           pnpm build
+          pnpm docs:build
           pnpm check:boundaries
           go test -count=1 ./tests/...
 

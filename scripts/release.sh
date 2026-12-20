@@ -57,6 +57,12 @@ fi
 echo "--- Packaging standalone Web bundle ---"
 tar -C "${ROOT}/apps/web/dist" -czf "${OUT_DIR}/opsdock-web-${VERSION}.tar.gz" .
 
+if [[ "${SKIP_WEB}" != "1" && -d "${ROOT}/apps/docs" ]]; then
+  echo "--- Building & Packaging Official Website + Bilingual Docs Portal (@opsdock/docs) ---"
+  DOCS_BASE="/" pnpm --filter @opsdock/docs build
+  tar -C "${ROOT}/apps/docs/src/.vitepress/dist" -czf "${OUT_DIR}/opsdock-docs-${VERSION}.tar.gz" .
+fi
+
 LDFLAGS="-s -w -X example.com/opsdock/internal/kernel.Version=${VERSION}"
 
 for target in ${TARGETS}; do
@@ -81,6 +87,10 @@ for target in ${TARGETS}; do
 
   cp -R "${ROOT}/apps/web/dist/." "${STAGE}/web/"
   cp "${ROOT}/configs/"*.yaml "${STAGE}/configs/"
+  if [[ -d "${ROOT}/configs/editions" ]]; then
+    mkdir -p "${STAGE}/configs/editions"
+    cp "${ROOT}/configs/editions/"*.yaml "${STAGE}/configs/editions/"
+  fi
   cp "${ROOT}/README.md" "${ROOT}/README.zh-CN.md" "${STAGE}/"
 
   ARCHIVE_BASE="opsdock-${VERSION}-${GOOS}-${GOARCH}"
