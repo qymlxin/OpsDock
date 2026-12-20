@@ -9,12 +9,20 @@ import (
 	"example.com/opsdock/internal/ports"
 )
 
+// FeatureFilter lets an optional Edition plugin dynamically gate capabilities by tier or switch override.
+type FeatureFilter interface {
+	ActiveEdition(ctx context.Context) (edition string, revision int64)
+	IsFeatureAllowed(ctx context.Context, featureKey string) bool
+	IsPluginAllowed(ctx context.Context, pluginID string) bool
+}
+
 // Response matches GET /api/v1/capabilities (A2 / examples/capabilities.json).
 type Response struct {
 	APIVersion    string                  `json:"apiVersion"`
 	InstanceID    string                  `json:"instanceId"`
 	WorkspaceID   string                  `json:"workspaceId"`
 	TargetID      string                  `json:"targetId,omitempty"`
+	Edition       string                  `json:"edition,omitempty"`
 	Revision      string                  `json:"revision"`
 	Actions       []string                `json:"actions"`
 	Features      []string                `json:"features"`
@@ -29,14 +37,19 @@ type EventCaps struct {
 }
 
 type Service struct {
-	cfg     kernel.Config
-	plugins *kernel.Manager
-	authz   kernel.Authorizer
-	store   ports.Store
+	cfg           kernel.Config
+	plugins       *kernel.Manager
+	authz         kernel.Authorizer
+	store         ports.Store
+	featureFilter FeatureFilter
 }
 
 func NewService(cfg kernel.Config, plugins *kernel.Manager, authz kernel.Authorizer, store ports.Store) *Service {
 	return &Service{cfg: cfg, plugins: plugins, authz: authz, store: store}
+}
+
+func (s *Service) SetFeatureFilter(f FeatureFilter) {
+	s.featureFilter = f
 }
 
 func (s *Service) Resolve(ctx context.Context, p kernel.Principal, targetID string) Response {
@@ -82,6 +95,8 @@ func (s *Service) Resolve(ctx context.Context, p kernel.Principal, targetID stri
 		{"edgeauto.write", "edgeauto"},
 		{"ecosystem.read", "ecosystem"},
 		{"ecosystem.write", "ecosystem"},
+		{"admin.edition.read", "edition"},
+		{"admin.edition.write", "edition"},
 		{"audit.read", ""},
 		{"admin.plugins.read", ""},
 	}
@@ -98,7 +113,10 @@ func (s *Service) Resolve(ctx context.Context, p kernel.Principal, targetID stri
 		if ca.plugin != "" && !s.plugins.IsEnabled(ca.plugin) {
 			continue
 		}
-		if ca.action == "admin.plugins.read" && !p.IsAdmin {
+		if ca.plugin != "" && s.featureFilter != nil && !s.featureFilter.IsPluginAllowed(ctx, ca.plugin) {
+			continue
+		}
+		if (ca.action == "admin.plugins.read" || ca.action == "admin.edition.read" || ca.action == "admin.edition.write") && !p.IsAdmin {
 			continue
 		}
 		dec, err := s.authz.Authorize(ctx, kernel.AuthzRequest{
@@ -181,6 +199,25 @@ func (s *Service) Resolve(ctx context.Context, p kernel.Principal, targetID stri
 	if s.plugins.IsEnabled("ecosystem") {
 		features = append(features, "ecosystem.center")
 	}
+	if s.plugins.IsEnabled("edition") {
+		features = append(features, "edition.control")
+	}
+
+	editionName := s.cfg.Edition
+	var editionRev int64
+	if s.featureFilter != nil {
+		editionName, editionRev = s.featureFilter.ActiveEdition(ctx)
+		filtered := make([]string, 0, len(features))
+		for _, f := range features {
+			if s.featureFilter.IsFeatureAllowed(ctx, f) {
+				filtered = append(filtered, f)
+			}
+		}
+		features = filtered
+	}
+	if editionName == "" {
+		editionName = "enterprise"
+	}
 
 	cfgEpoch := s.cfg.Cluster.ConfigEpoch
 	if cfgEpoch <= 0 {
@@ -203,12 +240,18 @@ func (s *Service) Resolve(ctx context.Context, p kernel.Principal, targetID stri
 		}
 	}
 
+	rev := fmt.Sprintf("cfg-%d.profile-%s", cfgEpoch, s.cfg.Profile)
+	if editionRev > 0 {
+		rev = fmt.Sprintf("%s.ed-%s-%d", rev, editionName, editionRev)
+	}
+
 	return Response{
 		APIVersion:    "v1",
 		InstanceID:    s.cfg.InstanceID,
 		WorkspaceID:   p.WorkspaceID,
 		TargetID:      targetID,
-		Revision:      fmt.Sprintf("cfg-%d.profile-%s", cfgEpoch, s.cfg.Profile),
+		Edition:       editionName,
+		Revision:      rev,
 		Actions:       allowedActions,
 		Features:      features,
 		MaterialTypes: s.plugins.EnabledMaterialTypes(),

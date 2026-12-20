@@ -38,7 +38,9 @@ type Server struct {
 	caps     *capabilities.Service
 	catalog  *catalog.Service
 	mats     *materials.Service
-	router   *chi.Mux
+	router        *chi.Mux
+	limiter       *rateLimiter
+	featureFilter FeatureFilter
 	// Optional extension handlers wired by M1/M6 modules
 	extraRoutes []func(r chi.Router)
 }
@@ -66,9 +68,14 @@ func NewServer(d Deps) *Server {
 		caps:     d.Caps,
 		catalog:  d.Catalog,
 		mats:     d.Materials,
+		limiter:  newRateLimiter(d.Config.HTTP.RateLimitPerMin),
 	}
 	s.buildRouter()
 	return s
+}
+
+func (s *Server) SetFeatureFilter(f FeatureFilter) {
+	s.featureFilter = f
 }
 
 func (s *Server) AddRoutes(fn func(r chi.Router)) {
@@ -84,7 +91,9 @@ func (s *Server) buildRouter() {
 	r := chi.NewRouter()
 	r.Use(middleware.Recoverer)
 	r.Use(s.requestIDMiddleware)
+	r.Use(s.securityHeadersMiddleware)
 	r.Use(s.corsMiddleware)
+	r.Use(s.rateLimitMiddleware)
 
 	// Public health probes (no sensitive info leaked)
 	r.Get("/health/live", func(w http.ResponseWriter, req *http.Request) {
@@ -115,6 +124,7 @@ func (s *Server) buildRouter() {
 	// Authenticated API v1
 	r.Route("/api/v1", func(ar chi.Router) {
 		ar.Use(s.authMiddleware)
+		ar.Use(s.editionGateMiddleware)
 
 		ar.Get("/session", s.handleGetSession)
 		ar.Post("/session/logout", s.handleLogout)

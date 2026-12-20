@@ -15,6 +15,7 @@ import (
 
 	"example.com/opsdock/internal/bootstrap"
 	"example.com/opsdock/internal/kernel"
+	"example.com/opsdock/internal/modules/edition"
 	"example.com/opsdock/internal/platform/identity"
 	"example.com/opsdock/internal/platform/secrets"
 )
@@ -43,6 +44,12 @@ func main() {
 			os.Exit(2)
 		}
 		err = runPluginsList(args[1:])
+	case "edition":
+		if len(args) == 0 || args[0] != "show" {
+			fmt.Fprintln(os.Stderr, "usage: opsdock edition show --config <file> [--edition personal|team|enterprise]")
+			os.Exit(2)
+		}
+		err = runEditionShow(args[1:])
 	case "migrate":
 		err = runMigrate(args)
 	case "start":
@@ -70,8 +77,9 @@ func printUsage() {
 Usage:
   opsdock config check --config <file>
   opsdock plugins list --config <file>
+  opsdock edition show --config <file> [--edition personal|team|enterprise]
   opsdock migrate --config <file>
-  opsdock start --config <file> [--roles api,scheduler,worker] [--listen addr] [--data-dir dir] [--sidecar-handshake]
+  opsdock start --config <file> [--edition personal|team|enterprise] [--roles api,scheduler,worker] [--listen addr] [--data-dir dir] [--sidecar-handshake]
   opsdock backup --config <file> --out <path>
   opsdock restore --config <file> --in <path>
   opsdock version`)
@@ -86,6 +94,7 @@ func parseCommonFlags(name string, args []string) (string, kernel.CLIOverrides, 
 	staticDir := fs.String("static-dir", "", "optional built web UI directory (defaults to ./web beside binary if present)")
 	instanceID := fs.String("instance-id", "", "instanceId override")
 	nodeID := fs.String("node-id", "", "cluster nodeId override")
+	editionFlag := fs.String("edition", "", "edition override (personal|team|enterprise)")
 	sidecar := fs.Bool("sidecar-handshake", false, "emit private JSON handshake line on stdout for Tauri sidecar")
 	if err := fs.Parse(args); err != nil {
 		return "", kernel.CLIOverrides{}, false, err
@@ -105,7 +114,42 @@ func parseCommonFlags(name string, args []string) (string, kernel.CLIOverrides, 
 		StaticDir:  *staticDir,
 		InstanceID: *instanceID,
 		NodeID:     *nodeID,
+		Edition:    *editionFlag,
 	}, *sidecar, nil
+}
+
+func runEditionShow(args []string) error {
+	cfgPath, ov, _, err := parseCommonFlags("edition show", args)
+	if err != nil {
+		return err
+	}
+	cfg, err := kernel.LoadConfig(cfgPath, ov)
+	if err != nil {
+		return err
+	}
+	ed := cfg.Edition
+	if ed == "" {
+		ed = edition.TierEnterprise
+	}
+	cat := edition.DefaultCatalog()
+	included := make([]string, 0, len(cat))
+	rank := map[string]int{edition.TierPersonal: 1, edition.TierTeam: 2, edition.TierEnterprise: 3}
+	for _, item := range cat {
+		if item.DefaultEnabled && rank[ed] >= rank[item.MinEdition] {
+			included = append(included, item.Key)
+		}
+	}
+	out := map[string]any{
+		"instanceId":       cfg.InstanceID,
+		"profile":          cfg.Profile,
+		"edition":          ed,
+		"enabledPlugins":   len(cfg.Plugins.Enabled),
+		"includedFeatures": included,
+		"featureCount":     len(included),
+	}
+	b, _ := json.MarshalIndent(out, "", "  ")
+	fmt.Println(string(b))
+	return nil
 }
 
 func runConfigCheck(args []string) error {

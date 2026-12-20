@@ -1,5 +1,6 @@
 schemaVersion: 1
 profile: local
+edition: enterprise
 instanceId: opsdock-p1-full
 roles: [api, scheduler, worker]
 http:
@@ -45,4 +46,5 @@ plugins:
     - opsgov
     - edgeauto
     - ecosystem
+    - edition
   settings: {}
