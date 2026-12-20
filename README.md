@@ -53,6 +53,15 @@ export OPSDOCK_DATABASE_URL="postgres://..."
 ./bin/opsdock start --config configs/server.yaml --roles worker
 ```
 
+## Official Website & Online Documentation Portal
+
+OpsDock includes an enterprise-grade bilingual (**English** & **Simplified Chinese**) official website and VitePress documentation portal (`apps/docs/`) covering User Guides, Editions, Production Operations, Architecture, Plugin SDK, and OpenAPI/SDK reference:
+
+```bash
+pnpm docs:dev     # Launch interactive local official website & docs portal
+pnpm docs:build   # Build static production portal (auto-deployed via .github/workflows/docs.yml)
+```
+
 ## Documentation
 
 - [Development Principles & Engineering Standards (incl. SemVer 2.0.0 & UI Prototype-First)](docs/development-principles.md) ([中文](docs/development-principles.zh-CN.md))

@@ -49,6 +49,15 @@ export OPSDOCK_DATABASE_URL="postgres://..."
 ./bin/opsdock start --config configs/server.yaml --roles worker
 ```
 
+## 企业级官网与在线文档门户（VitePress）
+
+OpsDock 内置中英双语企业级官网与在线文档门户（`apps/docs/`），完整涵盖使用指南、个人/团队/企业分级手册、生产部署运维、系统架构、插件 SDK 与 OpenAPI 开发文档：
+
+```bash
+pnpm docs:dev     # 本地预览官网与在线文档门户
+pnpm docs:build   # 构建生产静态站点（已配置 .github/workflows/docs.yml 自动部署至 GitHub Pages）
+```
+
 ## 文档导航
 
 - [开发原则与工程规范（含 SemVer 2.0.0 与 UI 原型先行原则）](docs/development-principles.zh-CN.md)（[English](docs/development-principles.md)）

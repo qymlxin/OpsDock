@@ -8,6 +8,9 @@
     "typecheck": "pnpm -r typecheck",
     "test": "pnpm -r test",
     "build": "pnpm --filter @opsdock/web build",
+    "docs:dev": "pnpm --filter @opsdock/docs dev",
+    "docs:build": "pnpm --filter @opsdock/docs build",
+    "docs:preview": "pnpm --filter @opsdock/docs preview",
     "check:boundaries": "node scripts/check-frontend-boundaries.mjs"
   }
 }

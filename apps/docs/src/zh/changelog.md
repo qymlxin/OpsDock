@@ -1,0 +1,33 @@
+# 更新日志 (Changelog)
+
+全部正式版本均发布在 [GitHub Releases](https://github.com/qymlxin/OpsDock/releases)，提供全平台二进制、Tauri 2 原生桌面安装包、SHA-256 校验文件及 GHCR 多架构容器镜像。
+
+## `v1.0.0` — 首个正式生产可用大版本（GA）
+
+- **GA 契约冻结**：正式冻结 OpenAPI `v1`、`@opsdock/sdk`、Go Plugin SDK `v1`、YAML v1 配置规范以及 Goose v1–v8 双库增量迁移。
+- **长期维护分支**：建立 `release/v1.0` 分支用于零风险 `v1.0.Z` 安全与缺陷补丁。
+- **全量认证大测试通过**：13 个 Go 测试包（SQLite + PG16）、7 容器真实 Docker 集成套件、真实 Google Chrome Playwright E2E（覆盖三大分级）、6 套 YAML 配置预设与跨平台发行包冒烟测试全绿。
+
+## `v0.10.0` — 可视化 RBAC 权限矩阵与受控审计终端
+
+- Goose v8 双库持久化 + `rbacconsole` 插件，提供 6 套内置角色与自定义角色并实时同步 Casbin，附带有效权限实时模拟器。
+- 受控审计运维控制台：内置高危命令阻断护栏（`rm -rf /`、`mkfs`、`dd if=`、`DROP DATABASE` 等）与不可篡改会话录屏。
+- 补齐中英双语《分级版本与开关指南》《原地升级与回滚手册》《生产安全上线自检清单》。
+
+## `v0.9.0` — 个人 / 团队 / 企业分级版本与 Pre-GA 加固
+
+- 插件化三级分级引擎（`internal/modules/edition`，Goose v7）、三套官方预设（`configs/editions/*.yaml`）与 `opsdock edition show` CLI。
+- 支持运行期切换分级、单功能三态开关（`inherit` / `enabled` / `disabled`）与 JSON 清单热更新，服务端路由强制拦截（`503 CAPABILITY_DISABLED`）。
+- 安全响应头、令牌桶限流（`429 RATE_LIMITED`）与 `/api/v1/system/readiness-report` 就绪评分卡。
+
+## `v0.8.0` — Web 体验、新手引导与 `⌘K` 命令面板
+
+- 五大分组能力门控侧边栏、`⌘K`/`Ctrl+K` 命令面板、四步新手引导 + 一键演示数据填充、`PROD` 守卫横幅、统一空状态与 `en-US` 零中文残留。
+
+## `v0.7.0` — 附录 A 100% 全生态闭环
+
+- 补齐附录 A 全部剩余 15 项能力（SLO 错误预算、事故复盘、MQ 受控重放、DB 恢复演练/多方言/RLS、Nacos/GitOps、OS 补丁、CI 配额、轮换与带痕审计导出）。
+
+## `v0.1.0` – `v0.6.1` — 核心控制面、P1/P2/P3 模块与全平台发布
+
+- M0–M7 核心控制面、P1–P3 全量业务模块、GHCR 多架构镜像、Helm Chart 与 macOS/Linux/Windows 全平台 Tauri 2 安装包。

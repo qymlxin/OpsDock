@@ -37,6 +37,8 @@ apps/mobile/.expo/
 apps/mobile/dist-android/
 apps/mobile/android/
 apps/mobile/ios/
+apps/docs/src/.vitepress/cache/
+apps/docs/src/.vitepress/dist/
 
 # OS & editor
 .DS_Store
