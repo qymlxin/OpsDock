@@ -105,6 +105,7 @@ func TestDockerStack_RealContainers_EndToEnd(t *testing.T) {
 	t.Setenv("IT_MYSQL_DSN", mysqlDSN)
 	t.Setenv("IT_SSH_PASS", "opsdock-it-pass")
 	t.Setenv("IT_REDIS_ADDR", "127.0.0.1:16379")
+	t.Setenv("IT_MINIO_CRED", "http://127.0.0.1:19000|opsdockminio|opsdock-minio-password")
 
 	// Wait for K3s kubeconfig and patch host to 127.0.0.1:16443
 	repoRoot, err := filepath.Abs("../..")
@@ -149,6 +150,7 @@ func TestDockerStack_RealContainers_EndToEnd(t *testing.T) {
 				"database", "datasource.postgres", "datasource.mysql",
 				"gateway",
 				"insights", "datasource.redis",
+				"cloudops", "cloud.s3",
 			},
 			Settings: map[string]map[string]any{
 				"deploy.kubernetes": {"kubeconfig": kcPath},
@@ -520,6 +522,69 @@ func TestDockerStack_RealContainers_EndToEnd(t *testing.T) {
 	t.Run("RealRedis8Container_ReadOnlyGovernanceAndPrefixGuard", func(t *testing.T) {
 		verifyRealRedisGovernance(t, ts.URL, adminTok)
 	})
+
+	// =========================================================================
+	// 7. REAL MINIO S3 CONTAINER SIGV4 GOVERNANCE (CLD-06)
+	// =========================================================================
+	t.Run("RealMinIO_S3_BucketAndObjectGovernance", func(t *testing.T) {
+		verifyRealMinIOS3(t, ts.URL, adminTok)
+	})
+}
+
+func verifyRealMinIOS3(t *testing.T, baseURL, adminTok string) {
+	t.Helper()
+	waitForTCP(t, "127.0.0.1:19000", 30*time.Second)
+
+	// Register read-only account first to prove write block
+	resp, raw := doReq(t, http.MethodPost, baseURL+"/api/v1/cloud/accounts", adminTok, map[string]any{
+		"id": "cld-minio-ro", "provider": "minio", "name": "Docker MinIO RO", "region": "us-east-1", "credRef": "env:IT_MINIO_CRED",
+	})
+	if resp.StatusCode != 201 {
+		t.Fatalf("create ro minio account failed: %d %s", resp.StatusCode, raw)
+	}
+	resp, _ = doReq(t, http.MethodPost, baseURL+"/api/v1/cloud/s3/buckets", adminTok, map[string]any{
+		"accountId": "cld-minio-ro", "bucket": "blocked-ro",
+	})
+	if resp.StatusCode != 403 {
+		t.Fatalf("expected 403 for S3 write on read-only MinIO account, got %d", resp.StatusCode)
+	}
+
+	// Register authorized read-write MinIO account
+	resp, raw = doReq(t, http.MethodPost, baseURL+"/api/v1/cloud/accounts", adminTok, map[string]any{
+		"id": "cld-minio-rw", "provider": "minio", "name": "Docker MinIO RW", "region": "us-east-1", "credRef": "env:IT_MINIO_CRED", "allowWrite": true,
+	})
+	if resp.StatusCode != 201 {
+		t.Fatalf("create rw minio account failed: %d %s", resp.StatusCode, raw)
+	}
+
+	// Real SigV4 CreateBucket -> PutObject -> GetObject -> ListBuckets against live MinIO container!
+	resp, raw = doReq(t, http.MethodPost, baseURL+"/api/v1/cloud/s3/buckets", adminTok, map[string]any{
+		"accountId": "cld-minio-rw", "bucket": "opsdock-it-bucket",
+	})
+	if resp.StatusCode != 201 {
+		t.Fatalf("real MinIO CreateBucket failed: %d %s", resp.StatusCode, raw)
+	}
+	resp, raw = doReq(t, http.MethodPost, baseURL+"/api/v1/cloud/s3/objects", adminTok, map[string]any{
+		"accountId": "cld-minio-rw", "bucket": "opsdock-it-bucket", "key": "releases/v0.3.0.json", "content": `{"release":"v0.3.0","verified":true}`,
+	})
+	if resp.StatusCode != 201 {
+		t.Fatalf("real MinIO PutObject failed: %d %s", resp.StatusCode, raw)
+	}
+	resp, raw = doReq(t, http.MethodGet, baseURL+"/api/v1/cloud/s3/objects?accountId=cld-minio-rw&bucket=opsdock-it-bucket&key=releases/v0.3.0.json", adminTok, nil)
+	var gotObj struct {
+		Bucket  string `json:"bucket"`
+		Key     string `json:"key"`
+		Content string `json:"content"`
+	}
+	_ = json.Unmarshal(raw, &gotObj)
+	if resp.StatusCode != 200 || gotObj.Content != `{"release":"v0.3.0","verified":true}` {
+		t.Fatalf("real MinIO GetObject failed: %d %s", resp.StatusCode, raw)
+	}
+	resp, raw = doReq(t, http.MethodGet, baseURL+"/api/v1/cloud/s3/buckets?accountId=cld-minio-rw", adminTok, nil)
+	if resp.StatusCode != 200 || !strings.Contains(string(raw), "opsdock-it-bucket") {
+		t.Fatalf("real MinIO ListBuckets failed: %d %s", resp.StatusCode, raw)
+	}
+	t.Log("REAL MinIO S3 container SigV4 CreateBucket + PutObject + GetObject + ListBuckets + RO-guard VERIFIED")
 }
 
 func verifyRealRedisGovernance(t *testing.T, baseURL, adminTok string) {

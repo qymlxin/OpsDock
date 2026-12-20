@@ -85,3 +85,14 @@ services:
       - ./.runtime:/output
     ports:
       - "127.0.0.1:16443:16443"
+
+  minio:
+    image: minio/minio:RELEASE.2024-12-18T13-15-44Z
+    container_name: opsdock-it-minio
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: opsdockminio
+      MINIO_ROOT_PASSWORD: opsdock-minio-password
+    ports:
+      - "127.0.0.1:19000:9000"
+      - "127.0.0.1:19001:9001"
