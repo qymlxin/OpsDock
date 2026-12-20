@@ -1,18 +1,34 @@
 import React from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { z } from "zod";
 import {
   formatErrorMessage,
   hasAction,
   hasFeature,
   computePlanDiffRows,
 } from "@opsdock/client-core";
-import { OpsDockApiError, type ReleasePlan } from "@opsdock/sdk";
+import { OpsDockApiError, OpsDockClient, type ReleasePlan } from "@opsdock/sdk";
 import {
   DiffTable,
   EnvironmentBadge,
   GenericSchemaForm,
   StatusBadge,
 } from "@opsdock/ui";
+
+const LazyDiffViewer = React.lazy(() => import("./LazyDiffViewer"));
+
+const serviceFormSchema = z.object({
+  id: z.string().min(1, "服务 ID 不能为空"),
+  name: z.string().min(1, "服务名称不能为空"),
+  projectId: z.string().min(1),
+  owner: z.string().min(1),
+});
+
+const targetFormSchema = z.object({
+  id: z.string().min(1, "目标 ID 不能为空"),
+  environment: z.string().min(1),
+  deployer: z.string().min(1),
+});
 import {
   Boxes,
   CheckSquare,
@@ -56,11 +72,24 @@ export function App() {
   const [selectedMaterialId, setSelectedMaterialId] = React.useState("");
   const [saveMessage, setSaveMessage] = React.useState("");
 
+  // Interactive creation states
+  const [newSvcId, setNewSvcId] = React.useState("");
+  const [newTgtId, setNewTgtId] = React.useState("");
+  const [newTgtEnv, setNewTgtEnv] = React.useState("demo");
+  const [newMatId, setNewMatId] = React.useState("");
+  const [newMatType, setNewMatType] = React.useState("artifact.oci");
+  const [catalogMsg, setCatalogMsg] = React.useState("");
+
   // Release planner state
   const [activePlan, setActivePlan] = React.useState<ReleasePlan | null>(null);
   const [showUnchanged, setShowUnchanged] = React.useState(false);
   const [selectedReleaseId, setSelectedReleaseId] = React.useState("");
   const [actionMsg, setActionMsg] = React.useState("");
+  const [planService, setPlanService] = React.useState("order-api");
+  const [planAppVer, setPlanAppVer] = React.useState("oci-01");
+  const [planCfgA, setPlanCfgA] = React.useState("prod-a-v9");
+  const [planCfgB, setPlanCfgB] = React.useState("prod-b-v6");
+  const [showRawDiff, setShowRawDiff] = React.useState(false);
 
   const epoch = store.guard.getEpoch();
   const client = store.client();
@@ -168,7 +197,7 @@ export function App() {
     setGlobalErr("");
     const targetUrl = loginUrl.trim().replace(/\/+$/, "");
     try {
-      const tmp = new (await import("@opsdock/sdk")).OpsDockClient({
+      const tmp = new OpsDockClient({
         baseUrl: targetUrl,
         getToken: () => bearerToken.trim() || null,
       });
@@ -344,6 +373,54 @@ export function App() {
 
           {tab === "services" && (
             <div style={{ display: "grid", gap: 12 }}>
+              {catalogMsg && <div className="od-badge od-badge-ok">{catalogMsg}</div>}
+              {hasAction(caps, "catalog.write") && (
+                <div className="od-card" style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+                  <input className="od-input" style={{ width: 160 }} placeholder="新服务 ID (如 order-api)" value={newSvcId} onChange={(e) => setNewSvcId(e.target.value)} data-testid="create-service-id" />
+                  <button
+                    className="od-btn od-btn-primary"
+                    data-testid="create-service-btn"
+                    onClick={async () => {
+                      const parsed = serviceFormSchema.safeParse({ id: newSvcId.trim(), name: newSvcId.trim(), projectId: "proj-order", owner: "team-order" });
+                      if (!parsed.success) { setCatalogMsg(parsed.error.issues[0].message); return; }
+                      try {
+                        await client.createService(parsed.data, `svc-${parsed.data.id}`);
+                        setNewSvcId("");
+                        setCatalogMsg(`服务 ${parsed.data.id} 已创建`);
+                        void servicesQuery.refetch();
+                      } catch (err) {
+                        setCatalogMsg(err instanceof OpsDockApiError ? formatErrorMessage(err.code, err.message) : "创建失败");
+                      }
+                    }}
+                  >
+                    创建服务
+                  </button>
+                  <input className="od-input" style={{ width: 150 }} placeholder="新目标 ID (如 T-DEMO-A)" value={newTgtId} onChange={(e) => setNewTgtId(e.target.value)} data-testid="create-target-id" />
+                  <select className="od-select" style={{ width: 100 }} value={newTgtEnv} onChange={(e) => setNewTgtEnv(e.target.value)}>
+                    <option value="demo">demo</option>
+                    <option value="staging">staging</option>
+                    <option value="prod">prod</option>
+                  </select>
+                  <button
+                    className="od-btn od-btn-primary"
+                    data-testid="create-target-btn"
+                    onClick={async () => {
+                      const parsed = targetFormSchema.safeParse({ id: newTgtId.trim(), environment: newTgtEnv, deployer: "deploy.sandbox" });
+                      if (!parsed.success) { setCatalogMsg(parsed.error.issues[0].message); return; }
+                      try {
+                        await client.createTarget({ ...parsed.data, name: parsed.data.id, projectId: "proj-order", isProduction: parsed.data.environment === "prod" });
+                        setNewTgtId("");
+                        setCatalogMsg(`目标 ${parsed.data.id} 已创建`);
+                        void targetsQuery.refetch();
+                      } catch (err) {
+                        setCatalogMsg(err instanceof OpsDockApiError ? formatErrorMessage(err.code, err.message) : "创建失败");
+                      }
+                    }}
+                  >
+                    创建目标
+                  </button>
+                </div>
+              )}
               <div className="od-card">
                 <strong>服务目录</strong>
                 <table className="od-table" style={{ marginTop: 8 }}>
@@ -385,6 +462,33 @@ export function App() {
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
               <div className="od-card">
                 <strong>物料目录与类型</strong>
+                {hasAction(caps, "material.create") && (
+                  <div style={{ display: "flex", gap: 6, margin: "8px 0" }}>
+                    <input className="od-input" placeholder="新物料 ID" value={newMatId} onChange={(e) => setNewMatId(e.target.value)} data-testid="create-material-id" />
+                    <select className="od-select" style={{ width: 140 }} value={newMatType} onChange={(e) => setNewMatType(e.target.value)}>
+                      {(caps?.materialTypes ?? ["artifact.oci", "config.yaml"]).map((t) => (
+                        <option key={t} value={t}>{t}</option>
+                      ))}
+                    </select>
+                    <button
+                      className="od-btn od-btn-primary"
+                      data-testid="create-material-btn"
+                      onClick={async () => {
+                        if (!newMatId.trim()) return;
+                        try {
+                          await client.createMaterial({ id: newMatId.trim(), name: newMatId.trim(), projectId: "proj-order", typeId: newMatType });
+                          setSelectedMaterialId(newMatId.trim());
+                          setNewMatId("");
+                          void materialsQuery.refetch();
+                        } catch (err) {
+                          setSaveMessage(err instanceof OpsDockApiError ? formatErrorMessage(err.code, err.message) : "创建物料失败");
+                        }
+                      }}
+                    >
+                      新增物料
+                    </button>
+                  </div>
+                )}
                 <div style={{ display: "flex", gap: 6, flexWrap: "wrap", margin: "8px 0" }}>
                   {(matTypesQuery.data?.materialTypes ?? []).map((mt) => (
                     <button
@@ -442,6 +546,104 @@ export function App() {
 
           {tab === "releases" && (
             <div style={{ display: "grid", gap: 12 }}>
+              {hasAction(caps, "release.preview") && targets.length > 0 && (
+                <div className="od-card" style={{ display: "grid", gap: 8 }}>
+                  <strong>生成双目标发布计划与差异预览</strong>
+                  <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+                    <input className="od-input" style={{ width: 130 }} value={planService} onChange={(e) => setPlanService(e.target.value)} placeholder="服务 ID" data-testid="plan-service" />
+                    <input className="od-input" style={{ width: 120 }} value={planAppVer} onChange={(e) => setPlanAppVer(e.target.value)} placeholder="镜像版本" data-testid="plan-app-ver" />
+                    <input className="od-input" style={{ width: 130 }} value={planCfgA} onChange={(e) => setPlanCfgA(e.target.value)} placeholder="目标1配置版本" data-testid="plan-cfg-a" />
+                    <input className="od-input" style={{ width: 130 }} value={planCfgB} onChange={(e) => setPlanCfgB(e.target.value)} placeholder="目标2配置版本" data-testid="plan-cfg-b" />
+                    <button
+                      className="od-btn od-btn-primary"
+                      data-testid="generate-plan-btn"
+                      onClick={async () => {
+                        setActionMsg("");
+                        const sel = targets.slice(0, 2);
+                        const spec = {
+                          apiVersion: "opsdock/v1",
+                          kind: "ReleaseBundle",
+                          service: planService,
+                          unit: planService,
+                          materials: [
+                            { name: "app", type: "artifact.oci", materialId: "order-image", versionId: planAppVer },
+                            { name: "config", type: "config.yaml", materialId: "order-config", versionId: planCfgA },
+                          ],
+                          targets: sel.map((t, i) => ({
+                            id: t.id,
+                            bindingRevision: t.bindingRevision,
+                            materialOverrides: { config: { versionId: i === 0 ? planCfgA : planCfgB } },
+                          })),
+                          release: {
+                            batches: sel.map((t) => ({ targets: [t.id] })),
+                            onHealthFailure: "pause",
+                            onMissingMetrics: "pause",
+                            rollbackScope: "affected-target",
+                          },
+                        };
+                        try {
+                          const plan = await client.createReleasePlan({ spec });
+                          setActivePlan(plan);
+                          setActionMsg(`计划 ${plan.id} 已冻结 (${plan.planDigest.slice(0, 19)})`);
+                        } catch (err) {
+                          setActionMsg(err instanceof OpsDockApiError ? formatErrorMessage(err.code, err.message) : "生成计划失败");
+                        }
+                      }}
+                    >
+                      生成发布计划
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {activePlan && (
+                <div className="od-card" data-testid="plan-preview-card">
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
+                    <strong>逐目标绑定差异 · 摘要 <span className="od-mono">{activePlan.planDigest.slice(0, 19)}</span></strong>
+                    <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+                      <label style={{ fontSize: 12 }}>
+                        <input type="checkbox" checked={showUnchanged} onChange={(e) => setShowUnchanged(e.target.checked)} /> 显示未变化绑定
+                      </label>
+                      <button className="od-btn" onClick={() => setShowRawDiff((v) => !v)} data-testid="toggle-raw-diff">
+                        {showRawDiff ? "隐藏源码差异" : "查看源码差异"}
+                      </button>
+                      {hasAction(caps, "release.submit") && (
+                        <button
+                          className="od-btn od-btn-primary"
+                          data-testid="submit-plan-btn"
+                          onClick={async () => {
+                            try {
+                              const rel = await client.submitRelease({ planId: activePlan.id, planDigest: activePlan.planDigest }, `ui-${activePlan.id}`);
+                              setSelectedReleaseId(rel.id);
+                              setActionMsg(`发布单 ${rel.id} 已提交`);
+                              void releasesQuery.refetch();
+                            } catch (err) {
+                              setActionMsg(err instanceof OpsDockApiError ? formatErrorMessage(err.code, err.message) : "提交失败");
+                            }
+                          }}
+                        >
+                          提交发布
+                        </button>
+                      )}
+                      <button className="od-btn" onClick={() => setActivePlan(null)}>关闭</button>
+                    </div>
+                  </div>
+                  <div style={{ marginTop: 8 }}>
+                    <DiffTable rows={computePlanDiffRows(activePlan)} showUnchanged={showUnchanged} />
+                  </div>
+                  {showRawDiff && (
+                    <React.Suspense fallback={<div style={{ padding: 8 }}>加载差异视图…</div>}>
+                      <div style={{ marginTop: 8 }}>
+                        <LazyDiffViewer
+                          title="按需加载目标渲染差异"
+                          renderedDiff={Object.values(activePlan.targetPlans).map((tp) => tp.renderedDiff || tp.targetId).join("\n")}
+                        />
+                      </div>
+                    </React.Suspense>
+                  )}
+                </div>
+              )}
+
               <div className="od-card">
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                   <strong>发布单与时间线</strong>
@@ -507,19 +709,6 @@ export function App() {
                       ))}
                     </ul>
                   </div>
-                </div>
-              )}
-
-              {activePlan && (
-                <div className="od-card">
-                  <div style={{ display: "flex", justifyContent: "space-between" }}>
-                    <strong>逐目标绑定差异</strong>
-                    <label style={{ fontSize: 12 }}>
-                      <input type="checkbox" checked={showUnchanged} onChange={(e) => setShowUnchanged(e.target.checked)} /> 显示未变化绑定
-                    </label>
-                  </div>
-                  <DiffTable rows={computePlanDiffRows(activePlan)} showUnchanged={showUnchanged} />
-                  <button className="od-btn" style={{ marginTop: 8 }} onClick={() => setActivePlan(null)}>关闭差异</button>
                 </div>
               )}
             </div>

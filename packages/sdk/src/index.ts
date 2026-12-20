@@ -64,7 +64,7 @@ export class OpsDockClient {
     this.baseUrl = opts.baseUrl.replace(/\/+$/, "");
     this.getToken = opts.getToken;
     this.getEpoch = opts.getEpoch;
-    this.fetchImpl = opts.fetchImpl ?? fetch;
+    this.fetchImpl = opts.fetchImpl ?? ((input, init) => globalThis.fetch(input, init));
   }
 
   private async request<T>(
