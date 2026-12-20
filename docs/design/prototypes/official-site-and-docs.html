@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>OpsDock · Enterprise Official Website &amp; VitePress Docs Portal Prototype</title>
+  <style>
+    :root[data-theme="dark"] {
+      --bg: #060911;
+      --bg-elev: #0c1220;
+      --bg-card: rgba(14, 21, 37, 0.78);
+      --border: rgba(148, 163, 184, 0.16);
+      --border-strong: rgba(56, 189, 248, 0.35);
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #2563eb;
+      --emerald: #10b981;
+      --amber: #f59e0b;
+      --grid: rgba(148, 163, 184, 0.055);
+    }
+    :root[data-theme="light"] {
+      --bg: #f8fafc;
+      --bg-elev: #ffffff;
+      --bg-card: rgba(255, 255, 255, 0.92);
+      --border: rgba(15, 23, 42, 0.11);
+      --border-strong: rgba(37, 99, 235, 0.35);
+      --text: #0f172a;
+      --muted: #475569;
+      --accent: #2563eb;
+      --accent-2: #0284c7;
+      --emerald: #059669;
+      --amber: #d97706;
+      --grid: rgba(15, 23, 42, 0.04);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", sans-serif;
+      background-color: var(--bg);
+      background-image:
+        radial-gradient(ellipse 80% 50% at 50% -12%, rgba(56, 189, 248, 0.16), transparent 65%),
+        linear-gradient(to right, var(--grid) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--grid) 1px, transparent 1px);
+      background-size: 100% 100%, 44px 44px, 44px 44px;
+      color: var(--text);
+      font-size: 14px;
+      line-height: 1.55;
+    }
+    .mono { font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace; }
+    header {
+      position: sticky; top: 0; z-index: 20;
+      backdrop-filter: blur(14px);
+      background: color-mix(in srgb, var(--bg) 82%, transparent);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav-inner { max-width: 1200px; margin: 0 auto; padding: 12px 24px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 16px; letter-spacing: -0.02em; }
+    .brand-mark { width: 26px; height: 26px; border-radius: 7px; background: linear-gradient(135deg, #38bdf8, #2563eb); display: grid; place-items: center; color: #fff; font-size: 13px; font-weight: 900; }
+    .pill { font-size: 11px; padding: 2px 8px; border-radius: 99px; border: 1px solid var(--border-strong); color: var(--accent); background: rgba(56, 189, 248, 0.08); font-weight: 600; }
+    .nav-links { display: flex; gap: 20px; color: var(--muted); font-size: 13px; font-weight: 500; }
+    .nav-links span { cursor: pointer; }
+    .nav-links span:hover { color: var(--text); }
+    .btn { padding: 8px 15px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg-elev); color: var(--text); font-size: 13px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+    .btn-primary { background: linear-gradient(135deg, #0284c7, #2563eb); border-color: transparent; color: #fff; box-shadow: 0 8px 24px rgba(37, 99, 235, 0.35); }
+    .container { max-width: 1200px; margin: 0 auto; padding: 48px 24px 72px; display: grid; gap: 56px; }
+    .hero { display: grid; grid-template-columns: 1.05fr 1fr; gap: 36px; align-items: center; }
+    .hero h1 { margin: 14px 0 14px; font-size: 46px; line-height: 1.08; letter-spacing: -0.035em; font-weight: 800; }
+    .grad { background: linear-gradient(135deg, #38bdf8 0%, #60a5fa 55%, #34d399 100%); -webkit-background-clip: text; color: transparent; }
+    .hero p { color: var(--muted); font-size: 16px; margin: 0 0 24px; max-width: 520px; }
+    .stage {
+      background: var(--bg-card); border: 1px solid var(--border); border-radius: 14px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45); overflow: hidden;
+    }
+    .stage-bar { display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; border-bottom: 1px solid var(--border); background: rgba(15, 23, 42, 0.45); }
+    .dots { display: flex; gap: 6px; }
+    .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--border); }
+    .stage-tabs { display: flex; gap: 6px; }
+    .stage-tab { font-size: 11.5px; padding: 4px 9px; border-radius: 6px; border: 1px solid transparent; background: transparent; color: var(--muted); cursor: pointer; }
+    .stage-tab.active { background: rgba(56, 189, 248, 0.14); border-color: var(--border-strong); color: var(--accent); font-weight: 600; }
+    .stage-body { padding: 16px; font-size: 12px; display: grid; gap: 10px; }
+    .stats { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; }
+    .stat-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 10px; padding: 14px; }
+    .stat-val { font-size: 22px; font-weight: 800; letter-spacing: -0.02em; }
+    .stat-lbl { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .section-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; }
+    .section-head h2 { margin: 0; font-size: 26px; letter-spacing: -0.025em; }
+    .bento { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+    .bento-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px; padding: 18px; display: grid; gap: 8px; }
+    .bento-card.wide { grid-column: span 2; }
+    .bento-card h3 { margin: 0; font-size: 15px; }
+    .bento-card p { margin: 0; color: var(--muted); font-size: 13px; }
+    .tiers { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+    .tier { background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px; padding: 18px; display: grid; gap: 10px; }
+    .tier.featured { border-color: var(--border-strong); box-shadow: 0 0 0 1px var(--border-strong); }
+    .codebox { background: #04070d; color: #e2e8f0; border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; font-size: 12px; overflow-x: auto; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="nav-inner">
+      <div class="brand">
+        <span class="brand-mark">OD</span>
+        <span>OpsDock</span>
+        <span class="pill mono">v1.0.0 GA</span>
+      </div>
+      <div class="nav-links">
+        <span>Guide</span><span>Editions</span><span>Operations</span><span>Developer</span><span>API &amp; SDK</span>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <button class="btn mono" style="font-size:11.5px;padding:5px 10px">Search ⌘K</button>
+        <button class="btn" id="themeBtn" style="padding:5px 10px">Light / Dark</button>
+        <button class="btn btn-primary" style="padding:6px 12px">Get Started →</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <div>
+        <span class="pill mono">v1.0.0 General Availability · Personal · Team · Enterprise</span>
+        <h1>One Core.<br /><span class="grad">Endless Possibilities.</span></h1>
+        <p>A plugin-driven, local-to-cluster isomorphic operations &amp; release control plane. Run zero-dependency SQLite on one laptop or scale multi-replica PostgreSQL 16 across enterprises—with frozen plan digests, visual RBAC, and audited guardrails.</p>
+        <div style="display:flex;gap:10px;flex-wrap:wrap">
+          <button class="btn btn-primary">Quick Start Guide →</button>
+          <button class="btn">Download v1.0.0</button>
+          <button class="btn mono">GitHub ★</button>
+        </div>
+      </div>
+
+      <div class="stage">
+        <div class="stage-bar">
+          <div class="dots"><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>
+          <div class="stage-tabs">
+            <button class="stage-tab active" onclick="showTab('diff', this)">Release Diff</button>
+            <button class="stage-tab" onclick="showTab('editions', this)">Editions</button>
+            <button class="stage-tab" onclick="showTab('console', this)">RBAC Console</button>
+          </div>
+        </div>
+        <div class="stage-body mono" id="stageBody">
+          <div style="color:#38bdf8">$ opsdock start --config configs/editions/enterprise.yaml</div>
+          <div style="color:#10b981">✓ Goose v8 ready · 34 plugins started · 0 side-effects on disabled</div>
+          <div style="border:1px solid rgba(56,189,248,0.28);border-radius:8px;padding:10px;background:rgba(15,23,42,0.65)">
+            <div style="color:#f59e0b;font-weight:700">PROD GUARD · T-PROD-A (prod) · planDigest sha256:9f4c...a18b</div>
+            <div style="margin-top:6px;color:#cbd5e1">app (artifact.oci): oci-00 → <span style="color:#38bdf8">oci-01</span></div>
+            <div style="color:#cbd5e1">config (config.yaml): v8 → <span style="color:#10b981">prod-a-v9 (target override)</span></div>
+            <div style="margin-top:6px;color:#94a3b8">approval: countersign 2/2 (self-approval blocked) · rollback: affected-target</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="stats">
+      <div class="stat-card"><div class="stat-val mono">22 MB</div><div class="stat-lbl">Minimal Binary (`opsdock_minimal`)</div></div>
+      <div class="stat-card"><div class="stat-val mono">0</div><div class="stat-lbl">Disabled Plugin Side-Effects</div></div>
+      <div class="stat-card"><div class="stat-val mono">12 / 12</div><div class="stat-lbl">Frozen Digest Contract Vectors</div></div>
+      <div class="stat-card"><div class="stat-val mono">3 Tiers</div><div class="stat-lbl">Personal · Team · Enterprise</div></div>
+      <div class="stat-card"><div class="stat-val mono">4 Clients</div><div class="stat-lbl">Web · Desktop · Mobile · CLI</div></div>
+    </section>
+
+    <section style="display:grid;gap:18px">
+      <div class="section-head">
+        <div>
+          <h2>Engineered for Safe, Scalable Operations</h2>
+          <div style="color:var(--muted);margin-top:4px">Zero architectural compromises—from a single laptop to multi-replica Kubernetes clusters.</div>
+        </div>
+        <span class="pill mono">OpenAPI 3.1.1 · Zero Drift</span>
+      </div>
+      <div class="bento">
+        <div class="bento-card wide">
+          <h3>Local-to-Server Isomorphism</h3>
+          <p>One Go binary and one business core power both zero-dependency SQLite (`local`) and independently scaled `--roles api,scheduler,worker` PostgreSQL 16 clusters with DB fencing tokens &amp; zero duplicate side-effects.</p>
+        </div>
+        <div class="bento-card">
+          <h3>Zero-Side-Effect Plugins</h3>
+          <p>Explicit factory DAG registration, cycle detection, and live drain. Disabled plugins keep `FactoryCalls == 0`, zero connections, and zero goroutines.</p>
+        </div>
+        <div class="bento-card">
+          <h3>Defense-in-Depth Safety Friction</h3>
+          <p>PROD target banners, immutable `planDigest` approvals, masked SQL (`***MASKED***`), and Audited Console blocking `rm -rf /` &amp; `DROP DATABASE`.</p>
+        </div>
+        <div class="bento-card wide">
+          <h3>Dynamic Feature Switchboard &amp; Visual RBAC</h3>
+          <p>Switch between Personal, Team, and Enterprise editions live, toggle individual features (`inherit` / `enabled` / `disabled`), hot-update JSON feature manifests, and sync 6+ RBAC roles directly into Casbin.</p>
+        </div>
+      </div>
+    </section>
+
+    <section style="display:grid;gap:18px">
+      <div class="section-head">
+        <div>
+          <h2>One Binary. Three Flexible Editions.</h2>
+          <div style="color:var(--muted);margin-top:4px">Start minimal on your laptop, unlock team approvals &amp; enterprise governance whenever ready.</div>
+        </div>
+      </div>
+      <div class="tiers">
+        <div class="tier">
+          <div style="display:flex;justify-content:space-between"><strong>Personal</strong><span class="pill mono">SQLite WAL</span></div>
+          <div style="color:var(--muted);font-size:13px">Zero-dependency local ops: Services, Materials, Sandbox/Docker/Systemd/PM2, Hosts &amp; Built-in CI.</div>
+          <div class="codebox mono">opsdock start -c configs/editions/personal.yaml</div>
+        </div>
+        <div class="tier featured">
+          <div style="display:flex;justify-content:space-between"><strong>Team</strong><span class="pill mono">PG16 Multi-Replica</span></div>
+          <div style="color:var(--muted);font-size:13px">Approvals &amp; OA, Kubernetes, Masked SQL Workbench, Temp Grants, DORA/Redis, Visual RBAC &amp; Audited Console.</div>
+          <div class="codebox mono">opsdock start -c configs/editions/team.yaml</div>
+        </div>
+        <div class="tier">
+          <div style="display:flex;justify-content:space-between"><strong>Enterprise</strong><span class="pill mono">Full Ecosystem</span></div>
+          <div style="color:var(--muted);font-size:13px">Cloud FinOps &amp; S3, Edge Offline &amp; Self-Heal, IaC/DR, SLO Budgets, MQ Replay, Nacos/GitOps &amp; Audited Export.</div>
+          <div class="codebox mono">opsdock start -c configs/editions/enterprise.yaml</div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const tabs = {
+      diff: `<div style="color:#38bdf8">$ opsdock start --config configs/editions/enterprise.yaml</div>
+        <div style="color:#10b981">✓ Goose v8 ready · 34 plugins started · 0 side-effects on disabled</div>
+        <div style="border:1px solid rgba(56,189,248,0.28);border-radius:8px;padding:10px;background:rgba(15,23,42,0.65)">
+          <div style="color:#f59e0b;font-weight:700">PROD GUARD · T-PROD-A (prod) · planDigest sha256:9f4c...a18b</div>
+          <div style="margin-top:6px;color:#cbd5e1">app (artifact.oci): oci-00 → <span style="color:#38bdf8">oci-01</span></div>
+          <div style="color:#cbd5e1">config (config.yaml): v8 → <span style="color:#10b981">prod-a-v9 (target override)</span></div>
+          <div style="margin-top:6px;color:#94a3b8">approval: countersign 2/2 (self-approval blocked) · rollback: affected-target</div>
+        </div>`,
+      editions: `<div style="color:#38bdf8">$ opsdock edition show --config configs/editions/team.yaml</div>
+        <div style="color:#10b981">{ "edition": "team", "featureCount": 21, "enabledPlugins": 29 }</div>
+        <div style="color:#cbd5e1">PUT /api/v1/edition/features/cloudops.center/override {"state":"enabled"}</div>
+        <div style="color:#94a3b8">→ capabilities revision bumped · server middleware updated live</div>`,
+      console: `<div style="color:#38bdf8">$ status --service order-api</div>
+        <div style="color:#10b981">[OK] target=T-DEMO-A env=staging rev=3 prod=false audited_seq=1</div>
+        <div style="color:#38bdf8">$ rm -rf /</div>
+        <div style="color:#f87171">[BLOCKED_DANGEROUS_COMMAND] recursive root deletion — recorded in audit log</div>`
+    };
+    function showTab(k, btn) {
+      document.querySelectorAll('.stage-tab').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById('stageBody').innerHTML = tabs[k];
+    }
+    document.getElementById('themeBtn').addEventListener('click', () => {
+      document.documentElement.dataset.theme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+    });
+  </script>
+</body>
+</html>
