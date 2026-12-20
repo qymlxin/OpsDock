@@ -12,6 +12,7 @@
 | [`web-core-workbench.html`](web-core-workbench.html) | Web 工作台首期 P0（M3） | 本机配对 / 远端 OIDC 登录、全局目标上下文与 `PROD` 强警示、服务/目标/物料、Schema 驱动表单与未知必填项只读降级、双目标发布计划与 Diff 对比、单目标回退与时间线、审批禁自批、脱敏审计、插件排空、浅色/深色主题与角色能力切换 | `apps/web/src/App.tsx`、`packages/ui/` |
 | [`web-p1-modules.html`](web-p1-modules.html) | Web P1 扩展模块 | 按插件能力动态显隐菜单模拟、主机清单与受控批量作业（`RESULT_UNKNOWN` 零自动重放）、只读脱敏 SQL 工作台（`***MASKED***`）与审批工单、临时授权与应急破窗、网关金丝雀权重滑块与 NGINX 预览、内置轻量 CI / 冻结窗 / 漂移检测 / 权限过滤检索 | `apps/web/src/LazyP1Panels.tsx` |
 | [`web-p1-depth.html`](web-p1-depth.html) | Web P1 深度治理（v0.2） | 资源依赖拓扑与变更影响面分析（`CAT-05`）、操作策略与多级会签审批链（`IAM-09`）、告警聚合去重与维护静默（`OBS-05`）、平台自监控与 HPA 控制权冲突守卫（`PLT-05` / `RUN-03`） | `apps/web/src/LazyGovernancePanels.tsx` |
+| [`web-p2-delivery-redis.html`](web-p2-delivery-redis.html) | Web P2-A 效能与 Redis 治理（v0.2） | DORA 发布质量报表（去重分母 `REL-12`）、跨服务发布列车（`REL-11`）、多架构 ARM64/AMD64 发布前拦截（`CI-08`）、Redis 命令与键前缀受控工作台（`DB-12`） | `apps/web/src/LazyP2InsightsPanel.tsx` |
 | [`desktop-shell.html`](desktop-shell.html) | Desktop Tauri 2 桌面壳（M4） | 本机 Sidecar 模式 vs 远端多实例连接切换、同名目标 `T-DEMO-A` 跨实例 Epoch 隔离提示、单实例锁状态、退出仅回收自有进程确认提示 | `apps/desktop/src-tauri/` |
 | [`mobile-app.html`](mobile-app.html) | Mobile React Native 移动端（M5） | 手机视口交互原型：禁止手机回环地址校验、同 `releaseId`/`planDigest` 查看、审批操作、断网只读锁止（零离线自动提交）、后台恢复撤权即时锁屏、未知专用控件只读降级 | `apps/mobile/src/App.tsx` |
 | [`rationality-review.md`](rationality-review.md) | 全端界面合理性评审报告 | 信息层级、防误操作摩擦设计、能力门控一致性、降级与离线安全、三端一致性逐项核验 | 全部前端与移动端 |

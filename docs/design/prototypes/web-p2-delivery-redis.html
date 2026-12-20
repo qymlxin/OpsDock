@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OpsDock · P2-A 发布质量 DORA、发布列车、多架构校验与 Redis 治理原型</title>
+  <style>
+    :root {
+      --od-bg: #f5f6f8; --od-surface: #ffffff; --od-surface-muted: #f0f2f5;
+      --od-border: #e1e4e8; --od-text: #1f2328; --od-text-muted: #59636e;
+      --od-accent: #2f54eb; --od-danger: #cf1322; --od-warning: #d46b08; --od-success: #237804;
+      --od-prod-bg: #fff1f0; --od-prod-border: #ffa39e; --od-prod-text: #a8071a;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", sans-serif; font-size: 13px; color: var(--od-text); background: var(--od-bg); }
+    .proto-bar { background: #111827; color: #f9fafb; padding: 8px 14px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 12px; border-bottom: 2px solid #2f54eb; }
+    .proto-tag { background: #2f54eb; color: #fff; padding: 2px 7px; border-radius: 4px; font-weight: 600; }
+    .proto-bar button { background: #1f2937; color: #fff; border: 1px solid #374151; border-radius: 4px; padding: 3px 8px; font-size: 12px; cursor: pointer; }
+    .shell { display: grid; grid-template-columns: 220px 1fr; min-height: calc(100vh - 38px); }
+    .sidebar { background: var(--od-surface); border-right: 1px solid var(--od-border); padding: 12px 10px; display: flex; flex-direction: column; gap: 5px; }
+    .nav-btn { width: 100%; text-align: left; padding: 7px 10px; border-radius: 5px; border: 1px solid transparent; background: transparent; cursor: pointer; font-size: 12.5px; color: var(--od-text); }
+    .nav-btn.active { background: var(--od-accent); color: #fff; }
+    .content { padding: 16px; display: grid; gap: 12px; align-content: start; }
+    .card { background: var(--od-surface); border: 1px solid var(--od-border); border-radius: 6px; padding: 14px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+    .badge { display: inline-flex; align-items: center; padding: 1px 7px; border-radius: 4px; font-size: 11px; border: 1px solid var(--od-border); background: var(--od-surface-muted); }
+    .badge.ok { color: var(--od-success); border-color: var(--od-success); }
+    .badge.warn { color: var(--od-warning); border-color: var(--od-warning); }
+    .badge.err { color: var(--od-danger); border-color: var(--od-danger); background: var(--od-prod-bg); }
+    .btn { padding: 5px 10px; border-radius: 4px; border: 1px solid var(--od-border); background: var(--od-surface); color: var(--od-text); font-size: 12px; cursor: pointer; }
+    .btn.primary { background: var(--od-accent); border-color: var(--od-accent); color: #fff; }
+    .input { padding: 6px 8px; border: 1px solid var(--od-border); border-radius: 4px; font-size: 12px; width: 100%; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11.5px; }
+    .muted { color: var(--od-text-muted); font-size: 12px; }
+    .hidden { display: none !important; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 8px; }
+    th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--od-border); }
+    th { background: var(--od-surface-muted); color: var(--od-text-muted); }
+  </style>
+</head>
+<body>
+  <div class="proto-bar">
+    <span class="proto-tag">原型归档 · P2-A 效能与 Redis 治理 (v0.2)</span>
+    <button id="langBtn">语言：中文 → EN</button>
+    <span style="margin-left:auto;color:#9ca3af;">校验点：REL-12 DORA 去重分母 / REL-11 发布列车 / CI-08 多架构阻断 / DB-12 Redis 命令与前缀隔离</span>
+  </div>
+
+  <div class="shell">
+    <aside class="sidebar">
+      <div style="padding:4px 6px 10px;border-bottom:1px solid var(--od-border);margin-bottom:4px;">
+        <strong id="sideTitle">效能与非关系型治理</strong>
+        <div class="muted">plugin: insights</div>
+      </div>
+      <button class="nav-btn active" data-p="dora" id="nav-dora">DORA 发布质量报表</button>
+      <button class="nav-btn" data-p="trains" id="nav-trains">发布列车与多架构</button>
+      <button class="nav-btn" data-p="redis" id="nav-redis">Redis 受控工作台</button>
+    </aside>
+
+    <main class="content">
+      <section id="panel-dora" class="panel" style="display:grid;gap:12px;">
+        <div class="grid-4">
+          <div class="card"><div class="muted">部署频率（去重发布单）</div><div style="font-size:22px;font-weight:700;margin-top:4px;">14 次 / 周</div><div class="muted">重试步骤不计入分母</div></div>
+          <div class="card"><div class="muted">变更失败率 (CFR)</div><div style="font-size:22px;font-weight:700;margin-top:4px;color:var(--od-warning);">7.1%</div><div class="muted">1 失败 / 14 发布单</div></div>
+          <div class="card"><div class="muted">平均恢复时长 (MTTR)</div><div style="font-size:22px;font-weight:700;margin-top:4px;color:var(--od-success);">4.2 min</div><div class="muted">按目标精准回退</div></div>
+          <div class="card"><div class="muted">平均审批等待时长</div><div style="font-size:22px;font-weight:700;margin-top:4px;">6.8 min</div><div class="muted">含 OA 回调耗时</div></div>
+        </div>
+        <div class="card">
+          <strong>分环境发布质量明细（REL-12）</strong>
+          <table>
+            <thead><tr><th>环境</th><th>唯一发布单数</th><th>成功</th><th>失败/回退</th><th>失败率</th></tr></thead>
+            <tbody>
+              <tr><td><span class="badge err">prod</span></td><td>6</td><td>6</td><td>0</td><td>0.0%</td></tr>
+              <tr><td><span class="badge">staging</span></td><td>8</td><td>7</td><td>1</td><td>12.5%</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="panel-trains" class="panel hidden" style="display:grid;gap:12px;">
+        <div class="card">
+          <strong>跨服务发布列车与多架构兼容性校验（REL-11 / CI-08）</strong>
+          <table>
+            <thead><tr><th>列车 ID</th><th>名称</th><th>冻结服务版本清单</th><th>状态</th></tr></thead>
+            <tbody>
+              <tr><td class="mono">train-2026w51</td><td>2026-W51 门店订单联合发版</td><td class="mono">order-api@v2.1.0, billing-api@v1.8.3</td><td><span class="badge ok">frozen</span></td></tr>
+            </tbody>
+          </table>
+          <div style="margin-top:10px;padding:8px 10px;border-radius:5px;border:1px solid var(--od-prod-border);background:var(--od-prod-bg);color:var(--od-prod-text);font-size:12px;">
+            多架构预检阻断（CI-08）：目标 <span class="mono">T-ARM64-EDGE (linux/arm64)</span> 收到仅含 <span class="mono">[linux/amd64]</span> 的制品，已在发布前拦截。
+          </div>
+        </div>
+      </section>
+
+      <section id="panel-redis" class="panel hidden" style="display:grid;gap:12px;">
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <strong>Redis 非关系型数据源受控工作台（DB-12）</strong>
+            <div><span class="badge ok">只读命令白名单：GET / TTL / EXISTS / TYPE / DBSIZE</span> <span class="badge warn">允许键前缀：session: / cache:</span></div>
+          </div>
+          <div style="display:flex;gap:8px;margin-top:10px;">
+            <input class="input mono" value="GET session:user:1001" />
+            <button class="btn primary">执行受控命令</button>
+          </div>
+          <div style="margin-top:10px;padding:8px 10px;border-radius:5px;border:1px solid var(--od-prod-border);background:var(--od-prod-bg);color:var(--od-prod-text);font-size:12px;">
+            安全守卫：禁止 <span class="mono">FLUSHDB / FLUSHALL / DEL / SET / EVAL</span> 及任何未知命令；访问超出 <span class="mono">allowedPrefixes</span> 的键直接返回 403 并写入审计。
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    document.querySelectorAll('.nav-btn').forEach(b => b.addEventListener('click', () => {
+      document.querySelectorAll('.panel').forEach(p => p.classList.add('hidden'));
+      document.getElementById('panel-' + b.dataset.p).classList.remove('hidden');
+      document.querySelectorAll('.nav-btn').forEach(x => x.classList.toggle('active', x === b));
+    }));
+    document.getElementById('langBtn').addEventListener('click', (e) => {
+      const en = e.target.dataset.lang !== 'en';
+      e.target.dataset.lang = en ? 'en' : 'zh';
+      e.target.textContent = en ? 'Language: EN → 中文' : '语言：中文 → EN';
+      document.getElementById('sideTitle').textContent = en ? 'Delivery Insights & Redis' : '效能与非关系型治理';
+      document.getElementById('nav-dora').textContent = en ? 'DORA Quality Metrics' : 'DORA 发布质量报表';
+      document.getElementById('nav-trains').textContent = en ? 'Release Trains & Multi-Arch' : '发布列车与多架构';
+      document.getElementById('nav-redis').textContent = en ? 'Redis Governance' : 'Redis 受控工作台';
+    });
+  </script>
+</body>
+</html>
