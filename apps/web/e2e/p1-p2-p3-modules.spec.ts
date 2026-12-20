@@ -21,7 +21,7 @@ async function waitReady(url: string) {
   throw new Error(`Backend ${url} did not become ready`);
 }
 
-test("Full P1 / P2 / P3 lazy module navigation & bilingual toggle E2E (zero runtime errors)", async ({ page }) => {
+test("Full P1 / P2 / P3 lazy module navigation, onboarding, Demo Seeder, Cmd+K & zero en-US i18n leaks E2E", async ({ page }) => {
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "opsdock-full-e2e-"));
   const port = 18932;
   const baseUrl = `http://127.0.0.1:${port}`;
@@ -46,7 +46,27 @@ test("Full P1 / P2 / P3 lazy module navigation & bilingual toggle E2E (zero runt
     await page.getByTestId("login-submit").click();
     await expect(page.getByTestId("header-instance")).toContainText("opsdock-p1-full");
 
-    // Verify all P1/P2/P3 lazy capability-gated tabs load cleanly in zh-CN default
+    // 1. Verify Workbench Onboarding Guide & 1-Click Demo Seeder
+    await expect(page.getByTestId("onboarding-card")).toBeVisible();
+    await expect(page.getByTestId("onboarding-progress")).toContainText("0 / 4");
+    await page.getByTestId("seed-demo-btn").click();
+    await expect(page.getByTestId("seed-demo-msg")).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByTestId("onboarding-progress")).toContainText("3 / 4");
+    await expect(page.getByTestId("kpi-services")).toHaveText("2");
+    await expect(page.getByTestId("kpi-targets")).toHaveText("2");
+
+    // 2. Verify high-contrast PROD target context banner
+    await page.getByTestId("target-switcher").selectOption("T-PROD-A");
+    await expect(page.getByTestId("prod-context-banner")).toBeVisible();
+
+    // 3. Verify Cmd+K Command Palette search & jump
+    await page.getByTestId("cmdk-trigger").click();
+    await expect(page.getByTestId("cmdk-modal")).toBeVisible();
+    await page.getByTestId("cmdk-input").fill("SLO");
+    await page.keyboard.press("Enter");
+    await expect(page.getByText("SLO 错误预算").first()).toBeVisible({ timeout: 10_000 });
+
+    // 4. Verify all P1/P2/P3 lazy capability-gated tabs load cleanly in zh-CN default
     for (const [navId, expectedText] of [
       ["nav-governance", "依赖拓扑"],
       ["nav-insights", "DORA"],
@@ -59,12 +79,26 @@ test("Full P1 / P2 / P3 lazy module navigation & bilingual toggle E2E (zero runt
       await expect(page.getByText(expectedText).first()).toBeVisible({ timeout: 10_000 });
     }
 
-    // Switch locale to English (en-US) and verify instant bilingual re-render
+    // 5. Switch locale to English (en-US) and verify instant bilingual re-render & ZERO leaked Chinese on Workbench
     await page.getByTestId("lang-toggle").click();
     await expect(page.getByText("SLO Error Budgets").first()).toBeVisible();
     await page.getByTestId("nav-cloudops").click();
     await expect(page.getByText("Multi-Cloud FinOps").first()).toBeVisible();
 
+    await page.getByTestId("nav-workbench").click();
+    await expect(page.getByText("Quick-Start Guide").first()).toBeVisible();
+    const leakedChinese = await page.evaluate(() => {
+      const out: string[] = [];
+      const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+      let node: Node | null;
+      while ((node = walker.nextNode())) {
+        const txt = (node.nodeValue || "").trim();
+        if (!txt || txt === "中文") continue;
+        if (/[\u4e00-\u9fff]/.test(txt)) out.push(txt);
+      }
+      return out;
+    });
+    expect(leakedChinese).toEqual([]);
     expect(pageErrors).toEqual([]);
   } finally {
     proc.kill("SIGTERM");

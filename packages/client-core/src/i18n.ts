@@ -314,7 +314,7 @@ export const MESSAGES = {
     "topbar.switchLang": "中文",
     "topbar.prodBanner": "PRODUCTION CONTEXT: A production target is selected. Changes require frozen plan diff preview and independent approval.",
     "topbar.prodGuard": "PROD GUARD",
-    "cmdk.trigger": "Quick jump to module or action…",
+    "cmdk.trigger": "Quick jump…",
     "cmdk.placeholder": "Type a module name or action (e.g. Releases, SQL, SLO, Demo Data)…",
     "cmdk.empty": "No matching modules or actions found",
     "cmdk.hint": "Click or press Enter · Esc to close",

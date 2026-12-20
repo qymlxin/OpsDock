@@ -105,7 +105,7 @@ export function App() {
   const [cmdkOpen, setCmdkOpen] = React.useState(false);
   const [showOnboarding, setShowOnboarding] = React.useState(true);
   const [seedingDemo, setSeedingDemo] = React.useState(false);
-  const [seedMsg, setSeedMsg] = React.useState("");
+  const [seedStatus, setSeedStatus] = React.useState<"idle" | "done" | "partial">("idle");
 
   // Login form state
   const [authMode, setAuthMode] = React.useState<"local" | "server">("local");
@@ -429,7 +429,7 @@ export function App() {
 
   const handleSeedDemo = async () => {
     setSeedingDemo(true);
-    setSeedMsg("");
+    setSeedStatus("idle");
     let createdAny = false;
     const safeRun = async (fn: () => Promise<unknown>) => {
       try {
@@ -503,7 +503,7 @@ export function App() {
         await safeRun(() => client.createEphemeralEnv({ branch: "feat/cart-v2", prNumber: 128 }));
       }
       await queryClient.invalidateQueries();
-      setSeedMsg(createdAny ? t(locale, "wb.demo.done") : t(locale, "wb.demo.partial"));
+      setSeedStatus(createdAny ? "done" : "partial");
     } finally {
       setSeedingDemo(false);
     }
@@ -726,7 +726,7 @@ export function App() {
                   materialCount={materials.length}
                   releaseCount={releases.length}
                   seeding={seedingDemo}
-                  seedMessage={seedMsg}
+                  seedMessage={seedStatus === "idle" ? "" : t(locale, seedStatus === "done" ? "wb.demo.done" : "wb.demo.partial")}
                   onSeedDemo={() => void handleSeedDemo()}
                   onNavigate={(nextTab) => setTab(nextTab)}
                   onDismiss={() => setShowOnboarding(false)}
