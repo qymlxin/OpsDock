@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OpsDock · Mobile React Native 移动端原型 (M5)</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif; background: #0f172a; color: #f8fafc; padding: 20px; display: flex; gap: 24px; justify-content: center; flex-wrap: wrap; align-items: flex-start; }
+    .controls { width: 320px; background: #1e293b; border: 1px solid #334155; border-radius: 10px; padding: 16px; display: grid; gap: 10px; font-size: 12.5px; }
+    .controls button { padding: 7px 10px; border-radius: 6px; border: 1px solid #475569; background: #0f172a; color: #f8fafc; cursor: pointer; text-align: left; }
+    .controls button:hover { border-color: #3b82f6; }
+    .phone { width: 375px; height: 740px; background: #f5f6f8; color: #1f2328; border-radius: 38px; border: 10px solid #020617; box-shadow: 0 24px 60px rgba(0,0,0,0.6); overflow: hidden; display: flex; flex-direction: column; position: relative; }
+    .statusbar { background: #1e293b; color: #fff; padding: 10px 18px 8px; font-size: 11px; display: flex; justify-content: space-between; }
+    .offline-bar { background: #d46b08; color: #fff; padding: 6px 12px; font-size: 11.5px; font-weight: 600; display: none; }
+    .offline-bar.show { display: block; }
+    .screen { flex: 1; padding: 12px; overflow-y: auto; display: grid; gap: 10px; align-content: start; }
+    .card { background: #fff; border: 1px solid #e1e4e8; border-radius: 8px; padding: 12px; font-size: 12.5px; }
+    .badge { display: inline-block; padding: 2px 6px; border-radius: 4px; font-size: 10.5px; border: 1px solid #cbd5e1; background: #f1f5f9; }
+    .badge.ok { color: #166534; border-color: #22c55e; }
+    .badge.warn { color: #b45309; border-color: #f59e0b; background: #fef3c7; }
+    .badge.err { color: #b91c1c; border-color: #ef4444; background: #fee2e2; }
+    .btn { width: 100%; padding: 9px; border-radius: 6px; border: 1px solid #cbd5e1; background: #fff; font-size: 12.5px; font-weight: 600; cursor: pointer; margin-top: 8px; }
+    .btn.primary { background: #2f54eb; border-color: #2f54eb; color: #fff; }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .tabbar { display: grid; grid-template-columns: repeat(3, 1fr); background: #fff; border-top: 1px solid #e1e4e8; }
+    .tabbar button { padding: 10px 4px; border: none; background: transparent; font-size: 11.5px; cursor: pointer; color: #64748b; }
+    .tabbar button.active { color: #2f54eb; font-weight: 700; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; }
+    .hidden { display: none !important; }
+    .overlay { position: absolute; inset: 0; background: rgba(15,23,42,0.92); color: #fff; display: grid; place-items: center; padding: 24px; text-align: center; z-index: 10; }
+  </style>
+</head>
+<body>
+  <div class="controls">
+    <strong style="font-size:14px;">移动端原型安全场景模拟器 (ARC-16 / ARC-36)</strong>
+    <button id="toggleOfflineBtn">1. 切换网络状态：当前在线</button>
+    <button id="triggerRevokeBtn">2. 模拟切回前台 + 令牌已被撤销</button>
+    <button id="testLoopbackBtn">3. 测试输入 127.0.0.1 回环地址</button>
+    <button id="openDegradeBtn">4. 查看未知专用控件降级页 (ARC-36)</button>
+    <div style="color:#94a3b8;font-size:11.5px;line-height:1.5;">
+      设计原则：移动端聚焦值班查看、摘要核对与审批，断网即进入只读模式并禁用提交，绝不缓存写请求后台自动重发。
+    </div>
+  </div>
+
+  <div class="phone">
+    <div class="statusbar"><span>21:10</span><span>OpsDock Mobile</span><span>5G · 92%</span></div>
+    <div id="offlineBar" class="offline-bar">离线只读模式：已禁用所有审批与写操作，不会自动队列提交</div>
+
+    <div id="revokedOverlay" class="overlay hidden">
+      <div style="display:grid;gap:10px;">
+        <div style="font-size:16px;font-weight:700;color:#fca5a5;">会话已失效（后台恢复校验）</div>
+        <div style="font-size:12px;color:#cbd5e1;">检测到当前令牌已在服务端撤销，本地缓存数据与凭据已立即清除。</div>
+        <button class="btn primary" onclick="document.getElementById('revokedOverlay').classList.add('hidden')">重新认证登录</button>
+      </div>
+    </div>
+
+    <div class="screen">
+      <!-- Releases Tab -->
+      <div id="m-releases" class="m-panel" style="display:grid;gap:10px;">
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <strong>rel-09f3a1 · order-api</strong>
+            <span class="badge warn">待审批</span>
+          </div>
+          <div class="mono" style="margin-top:6px;color:#475569;">planDigest: sha256:884c12e9...91b2</div>
+          <div style="font-size:11.5px;color:#64748b;margin-top:4px;">与 Web / Desktop 展示完全一致的发布单 ID 与冻结摘要</div>
+          <button class="btn primary write-btn" onclick="alert('已向 Go 服务端提交实时审批决定（服务端再次复核 Casbin 与摘要）')">审批通过 (在线实时)</button>
+        </div>
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;">
+            <strong>rel-08b2d0 · billing-api</strong>
+            <span class="badge ok">succeeded</span>
+          </div>
+          <div class="mono" style="margin-top:6px;color:#475569;">planDigest: sha256:41aa7703...00fe</div>
+        </div>
+      </div>
+
+      <!-- Schema Degrade Tab -->
+      <div id="m-schema" class="m-panel hidden" style="display:grid;gap:10px;">
+        <div class="card">
+          <strong>物料模式只读降级（ARC-36）</strong>
+          <div class="badge warn" style="margin-top:8px;">未知专用控件：npu-quant-matrix</div>
+          <p style="font-size:12px;color:#475569;line-height:1.5;">
+            当前移动端版本未内置该专用控件。为保障变更安全，已自动降级为只读展示并阻断保存，请在 Web / 桌面端升级后编辑。
+          </p>
+          <button class="btn" disabled>保存已禁用（未知控件降级）</button>
+        </div>
+      </div>
+
+      <!-- Connect Tab -->
+      <div id="m-connect" class="m-panel hidden" style="display:grid;gap:10px;">
+        <div class="card">
+          <strong>远端实例连接校验</strong>
+          <input id="serverInput" class="mono" style="width:100%;padding:7px;margin-top:8px;border:1px solid #cbd5e1;border-radius:5px;" value="https://ops.corp.internal" />
+          <div id="loopbackErr" class="badge err hidden" style="margin-top:8px;display:block;padding:6px;">已拦截手机本机回环地址 (127.0.0.1 / localhost)，请填写局域网或 HTTPS 服务端地址。</div>
+          <button class="btn primary" onclick="validateUrl()">校验并连接</button>
+        </div>
+      </div>
+    </div>
+
+    <nav class="tabbar">
+      <button class="active" data-m="releases">发布与审批</button>
+      <button data-m="schema">模式降级</button>
+      <button data-m="connect">连接设置</button>
+    </nav>
+  </div>
+
+  <script>
+    let offline = false;
+    function switchM(id) {
+      document.querySelectorAll('.m-panel').forEach(p => p.classList.add('hidden'));
+      document.getElementById('m-' + id).classList.remove('hidden');
+      document.querySelectorAll('.tabbar button').forEach(b => b.classList.toggle('active', b.dataset.m === id));
+    }
+    document.querySelectorAll('.tabbar button').forEach(b => b.addEventListener('click', () => switchM(b.dataset.m)));
+    document.getElementById('toggleOfflineBtn').addEventListener('click', (e) => {
+      offline = !offline;
+      e.target.textContent = offline ? '1. 切换网络状态：当前离线（只读锁止）' : '1. 切换网络状态：当前在线';
+      document.getElementById('offlineBar').classList.toggle('show', offline);
+      document.querySelectorAll('.write-btn').forEach(b => b.disabled = offline);
+    });
+    document.getElementById('triggerRevokeBtn').addEventListener('click', () => {
+      document.getElementById('revokedOverlay').classList.remove('hidden');
+    });
+    document.getElementById('testLoopbackBtn').addEventListener('click', () => {
+      switchM('connect');
+      document.getElementById('serverInput').value = 'http://127.0.0.1:8080';
+      validateUrl();
+    });
+    document.getElementById('openDegradeBtn').addEventListener('click', () => switchM('schema'));
+    function validateUrl() {
+      const val = document.getElementById('serverInput').value.trim();
+      const bad = /^https?:\/\/(127\.0\.0\.1|localhost)(:|\/|$)/i.test(val);
+      document.getElementById('loopbackErr').classList.toggle('hidden', !bad);
+    }
+  </script>
+</body>
+</html>

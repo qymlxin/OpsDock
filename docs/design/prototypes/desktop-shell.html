@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OpsDock · Desktop Tauri 2 桌面端原型 (M4)</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif; font-size: 13px; background: #1e293b; color: #0f172a; padding: 20px; }
+    .window { max-width: 1120px; margin: 0 auto; background: #f5f6f8; border-radius: 12px; overflow: hidden; box-shadow: 0 24px 60px rgba(0,0,0,0.45); border: 1px solid #334155; }
+    .titlebar { background: #e2e8f0; padding: 9px 14px; display: flex; align-items: center; gap: 10px; border-bottom: 1px solid #cbd5e1; }
+    .dots { display: flex; gap: 6px; }
+    .dot { width: 11px; height: 11px; border-radius: 50%; }
+    .dot.r { background: #ef4444; } .dot.y { background: #f59e0b; } .dot.g { background: #22c55e; }
+    .layout { display: grid; grid-template-columns: 240px 1fr; min-height: 600px; }
+    .rail { background: #0f172a; color: #e2e8f0; padding: 14px 10px; display: flex; flex-direction: column; gap: 8px; }
+    .inst-card { padding: 9px 10px; border-radius: 7px; border: 1px solid #334155; background: #1e293b; cursor: pointer; text-align: left; color: inherit; }
+    .inst-card.active { border-color: #3b82f6; background: #1d4ed8; }
+    .main { padding: 16px; display: grid; gap: 12px; align-content: start; }
+    .card { background: #fff; border: 1px solid #e1e4e8; border-radius: 6px; padding: 14px; }
+    .badge { display: inline-block; padding: 2px 7px; border-radius: 4px; font-size: 11px; border: 1px solid #cbd5e1; background: #f1f5f9; }
+    .badge.ok { color: #166534; border-color: #22c55e; background: #dcfce7; }
+    .badge.warn { color: #9a3412; border-color: #f97316; background: #ffedd5; }
+    .btn { padding: 6px 12px; border-radius: 5px; border: 1px solid #cbd5e1; background: #fff; cursor: pointer; font-size: 12px; }
+    .btn.danger { color: #b91c1c; border-color: #ef4444; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11.5px; }
+    .muted { color: #64748b; font-size: 12px; }
+  </style>
+</head>
+<body>
+  <div class="window">
+    <div class="titlebar">
+      <div class="dots"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span></div>
+      <strong style="font-size:12.5px;">OpsDock.app (Tauri 2 · macOS arm64)</strong>
+      <span class="badge ok">单实例锁：已持有</span>
+      <span class="badge" id="sidecarPill">Sidecar: 运行中 (PID 42810)</span>
+      <span style="margin-left:auto;" class="mono muted" id="epochLabel">epoch = 1 · 丢弃过期响应 = 0</span>
+    </div>
+
+    <div class="layout">
+      <aside class="rail">
+        <div style="font-size:11px;color:#94a3b8;padding:0 4px;">已连接实例（凭据与缓存强隔离）</div>
+        <button class="inst-card active" onclick="selectInstance('local')">
+          <div><strong>本机工作站 (Local)</strong></div>
+          <div class="mono" style="font-size:11px;opacity:0.85;">127.0.0.1:49152 · Sidecar</div>
+        </button>
+        <button class="inst-card" onclick="selectInstance('remote-a')">
+          <div><strong>远端集群 A (Server)</strong></div>
+          <div class="mono" style="font-size:11px;opacity:0.85;">https://ops-a.corp.internal</div>
+        </button>
+        <button class="inst-card" onclick="selectInstance('remote-b')">
+          <div><strong>远端集群 B (Server)</strong></div>
+          <div class="mono" style="font-size:11px;opacity:0.85;">https://ops-b.corp.internal</div>
+        </button>
+        <div style="margin-top:auto;border-top:1px solid #334155;padding-top:10px;display:grid;gap:6px;">
+          <button class="btn" style="background:#1e293b;color:#e2e8f0;border-color:#475569;" onclick="simulateStale()">模拟旧实例迟到响应 (ARC-15)</button>
+          <button class="btn danger" style="background:#450a0a;color:#fecaca;border-color:#dc2626;" onclick="showExitGuard()">安全退出桌面端 (ARC-14)</button>
+        </div>
+      </aside>
+
+      <main class="main">
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <div>
+              <strong id="instTitle">本机工作站 (Local Sidecar 模式)</strong>
+              <div class="muted" id="instDesc">桌面端自动拉起内置 Go opsdock 二进制并通过一次性 pairing.token 握手，未暴露公网端口。</div>
+            </div>
+            <span class="badge ok" id="modeBadge">local-pairing</span>
+          </div>
+        </div>
+
+        <div class="card">
+          <strong>同名目标跨实例隔离区（ARC-15 / ARC-35）</strong>
+          <div class="muted" style="margin-top:4px;">即便两个实例均存在 <span class="mono">T-DEMO-A</span>，切换实例即递增 epoch 并清理旧上下文缓存与事件流。</div>
+          <div style="margin-top:10px;display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+            <div style="padding:10px;border:1px solid #e2e8f0;border-radius:6px;">
+              <div class="muted">当前嵌入 Web 工作台上下文</div>
+              <div class="mono" style="margin-top:4px;" id="ctxDetail">instance=local-01 / target=T-DEMO-A / tokenKey=cred:local-01</div>
+            </div>
+            <div style="padding:10px;border:1px solid #e2e8f0;border-radius:6px;">
+              <div class="muted">最新守卫日志</div>
+              <div class="mono" style="margin-top:4px;" id="guardLog">等待事件...</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card" id="exitBanner" style="display:none;border-color:#f97316;background:#fff7ed;">
+          <strong>退出生命周期守卫（ARC-14）</strong>
+          <p style="margin:6px 0 0;font-size:12px;">
+            退出 OpsDock.app 时，仅发送 SIGTERM 停止由本桌面进程拉起的 Sidecar (PID 42810)；用户通过命令行独立运行的 <span class="mono">opsdock start</span> 守护进程将保持不受影响。
+          </p>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    let epoch = 1, dropped = 0;
+    const instances = {
+      local: { title: '本机工作站 (Local Sidecar 模式)', desc: '桌面端自动拉起内置 Go opsdock 二进制并通过一次性 pairing.token 握手，不暴露公网端口。', mode: 'local-pairing', sidecar: 'Sidecar: 运行中 (PID 42810)', ctx: 'instance=local-01 / target=T-DEMO-A / tokenKey=cred:local-01' },
+      'remote-a': { title: '远端集群 A (纯远端模式)', desc: '纯远端模式不启动任何本地 Go Sidecar，不加载本地插件，直接共享 @opsdock/sdk 契约连接 HTTPS 控制面。', mode: 'oidc-bearer', sidecar: 'Sidecar: 未启动 (0 本机进程)', ctx: 'instance=prod-a / target=T-DEMO-A / tokenKey=cred:prod-a' },
+      'remote-b': { title: '远端集群 B (纯远端模式)', desc: '与集群 A 完全独立的凭据命名空间与 Query Epoch，杜绝跨实例误操作。', mode: 'oidc-bearer', sidecar: 'Sidecar: 未启动 (0 本机进程)', ctx: 'instance=prod-b / target=T-DEMO-A / tokenKey=cred:prod-b' }
+    };
+    function selectInstance(key) {
+      epoch++;
+      const d = instances[key];
+      document.querySelectorAll('.inst-card').forEach((el, idx) => {
+        el.classList.toggle('active', (key==='local'&&idx===0)||(key==='remote-a'&&idx===1)||(key==='remote-b'&&idx===2));
+      });
+      document.getElementById('instTitle').textContent = d.title;
+      document.getElementById('instDesc').textContent = d.desc;
+      document.getElementById('modeBadge').textContent = d.mode;
+      document.getElementById('sidecarPill').textContent = d.sidecar;
+      document.getElementById('ctxDetail').textContent = d.ctx;
+      document.getElementById('epochLabel').textContent = `epoch = ${epoch} · 丢弃过期响应 = ${dropped}`;
+      document.getElementById('guardLog').textContent = `已切换至 ${key}，epoch 递增为 ${epoch}，已清空旧实例缓存。`;
+    }
+    function simulateStale() {
+      dropped++;
+      document.getElementById('epochLabel').textContent = `epoch = ${epoch} · 丢弃过期响应 = ${dropped}`;
+      document.getElementById('guardLog').textContent = `[ARC-15] 捕获来自旧 epoch(${epoch - 1}) 的 T-DEMO-A 迟到响应 → 已丢弃 (499 Stale Response)。`;
+    }
+    function showExitGuard() {
+      document.getElementById('exitBanner').style.display = 'block';
+    }
+  </script>
+</body>
+</html>

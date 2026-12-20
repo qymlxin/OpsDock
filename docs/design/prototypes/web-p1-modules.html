@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OpsDock · Web P1 扩展业务模块原型</title>
+  <style>
+    :root {
+      --od-bg: #f5f6f8; --od-surface: #ffffff; --od-surface-muted: #f0f2f5;
+      --od-border: #e1e4e8; --od-text: #1f2328; --od-text-muted: #59636e;
+      --od-accent: #2f54eb; --od-danger: #cf1322; --od-warning: #d46b08; --od-success: #237804;
+      --od-prod-bg: #fff1f0; --od-prod-border: #ffa39e; --od-prod-text: #a8071a;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", sans-serif; font-size: 13px; color: var(--od-text); background: var(--od-bg); }
+    .proto-bar { background: #111827; color: #f9fafb; padding: 8px 14px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 12px; border-bottom: 2px solid #2f54eb; }
+    .proto-tag { background: #2f54eb; color: #fff; padding: 2px 7px; border-radius: 4px; font-weight: 600; }
+    .shell { display: grid; grid-template-columns: 210px 1fr; min-height: calc(100vh - 38px); }
+    .sidebar { background: var(--od-surface); border-right: 1px solid var(--od-border); padding: 12px 10px; display: flex; flex-direction: column; gap: 5px; }
+    .nav-btn { width: 100%; text-align: left; padding: 7px 10px; border-radius: 5px; border: 1px solid transparent; background: transparent; cursor: pointer; font-size: 12.5px; color: var(--od-text); }
+    .nav-btn:hover { background: var(--od-surface-muted); }
+    .nav-btn.active { background: var(--od-accent); color: #fff; }
+    .content { padding: 16px; display: grid; gap: 12px; align-content: start; }
+    .card { background: var(--od-surface); border: 1px solid var(--od-border); border-radius: 6px; padding: 14px; }
+    .badge { display: inline-flex; align-items: center; padding: 1px 7px; border-radius: 4px; font-size: 11px; border: 1px solid var(--od-border); background: var(--od-surface-muted); }
+    .badge.ok { color: var(--od-success); border-color: var(--od-success); }
+    .badge.warn { color: var(--od-warning); border-color: var(--od-warning); }
+    .badge.err { color: var(--od-danger); border-color: var(--od-danger); background: var(--od-prod-bg); }
+    .btn { padding: 5px 10px; border-radius: 4px; border: 1px solid var(--od-border); background: var(--od-surface); color: var(--od-text); font-size: 12px; cursor: pointer; }
+    .btn.primary { background: var(--od-accent); border-color: var(--od-accent); color: #fff; }
+    .btn.danger { color: var(--od-danger); border-color: var(--od-danger); }
+    .input, textarea { width: 100%; padding: 6px 8px; border: 1px solid var(--od-border); border-radius: 4px; font-size: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 8px; }
+    th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--od-border); }
+    th { background: var(--od-surface-muted); color: var(--od-text-muted); }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11.5px; }
+    .muted { color: var(--od-text-muted); font-size: 12px; }
+    .hidden { display: none !important; }
+    pre { margin: 8px 0 0; padding: 10px; border-radius: 5px; background: var(--od-surface-muted); border: 1px solid var(--od-border); font-size: 11.5px; overflow: auto; }
+  </style>
+</head>
+<body>
+  <div class="proto-bar">
+    <span class="proto-tag">原型归档 · Web P1 扩展</span>
+    <span>插件能力开关（取消勾选即隐藏菜单并零初始化）：</span>
+    <label><input type="checkbox" class="cap-toggle" data-target="ops" checked /> ops.hosts</label>
+    <label><input type="checkbox" class="cap-toggle" data-target="db" checked /> db.workbench</label>
+    <label><input type="checkbox" class="cap-toggle" data-target="access" checked /> access.grants</label>
+    <label><input type="checkbox" class="cap-toggle" data-target="gateway" checked /> gateway.routes</label>
+    <label><input type="checkbox" class="cap-toggle" data-target="ci" checked /> ci.builtin</label>
+    <span style="margin-left:auto;color:#9ca3af;">独立懒加载分包：LazyP1Panels (6.73 kB)</span>
+  </div>
+
+  <div class="shell">
+    <aside class="sidebar">
+      <div style="padding:4px 6px 10px;border-bottom:1px solid var(--od-border);margin-bottom:4px;">
+        <strong>P1 扩展工作区</strong>
+        <div class="muted">configs/p1-full.yaml</div>
+      </div>
+      <button class="nav-btn active" data-tab="ops">主机与受控作业</button>
+      <button class="nav-btn" data-tab="db">SQL 脱敏工作台</button>
+      <button class="nav-btn" data-tab="access">临时授权与破窗</button>
+      <button class="nav-btn" data-tab="gateway">网关与金丝雀路由</button>
+      <button class="nav-btn" data-tab="ci">轻量 CI / 冻结 / 检索</button>
+    </aside>
+
+    <main class="content">
+      <!-- OPS -->
+      <section id="p1-ops" class="panel" style="display:grid;gap:12px;">
+        <div class="card">
+          <strong>主机资产清单与受控批量作业（OPS-01..06）</strong>
+          <div class="muted" style="margin-top:4px;">仅支持版本化作业模板与受控参数，阻断危险命令；状态未知（RESULT_UNKNOWN）严禁自动重放。</div>
+          <table>
+            <thead><tr><th>主机 ID</th><th>地址</th><th>网络域</th><th>部署器支持</th><th>状态</th></tr></thead>
+            <tbody>
+              <tr><td class="mono">host-a</td><td class="mono">10.0.1.11:22</td><td>prod-a</td><td class="mono">docker / systemd / pm2</td><td><span class="badge ok">online</span></td></tr>
+              <tr><td class="mono">host-b</td><td class="mono">10.0.1.12:22</td><td>prod-a</td><td class="mono">docker / systemd</td><td><span class="badge ok">online</span></td></tr>
+            </tbody>
+          </table>
+          <div style="margin-top:10px;padding:8px 10px;border-radius:5px;border:1px solid var(--od-prod-border);background:var(--od-prod-bg);color:var(--od-prod-text);font-size:12px;">
+            最近异常作业 <span class="mono">jrun-9f11a</span>：<span class="badge err">RESULT_UNKNOWN</span> — 主机连接中断，已停止自动重放，请先点击「对账核查」确认现场。
+          </div>
+        </div>
+      </section>
+
+      <!-- DB -->
+      <section id="p1-db" class="panel hidden" style="display:grid;gap:12px;">
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <strong>数据库只读脱敏工作台（DB-01..08 · SQLite / PostgreSQL 16）</strong>
+            <div><span class="badge ok">表白名单：users</span> <span class="badge warn">脱敏列：phone</span></div>
+          </div>
+          <textarea class="mono" rows="2" style="margin-top:8px;">SELECT id, name, phone FROM users ORDER BY id LIMIT 10;</textarea>
+          <div style="display:flex;gap:8px;margin-top:8px;">
+            <button class="btn primary">执行只读查询</button>
+            <button class="btn">提交 SQL 变更工单（需双人审批）</button>
+          </div>
+          <table>
+            <thead><tr><th>id</th><th>name</th><th>phone（已脱敏）</th></tr></thead>
+            <tbody>
+              <tr><td class="mono">1</td><td>Alice</td><td class="mono"><span class="badge warn">***MASKED***</span></td></tr>
+              <tr><td class="mono">2</td><td>Bob</td><td class="mono"><span class="badge warn">***MASKED***</span></td></tr>
+            </tbody>
+          </table>
+          <div class="muted" style="margin-top:8px;">安全守卫：明文 DSN 拒收（仅允许 env:/file:）、非白名单表返回 403、DROP/无 WHERE 的 DELETE 自动拦截。</div>
+        </div>
+      </section>
+
+      <!-- ACCESS -->
+      <section id="p1-access" class="panel hidden">
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <strong>临时授权与应急破窗（IAM-07 / IAM-10）</strong>
+            <button class="btn primary">回收已过期授权</button>
+          </div>
+          <table>
+            <thead><tr><th>授权 ID</th><th>主体</th><th>目标</th><th>动作</th><th>类型</th><th>状态</th><th>过期时间</th></tr></thead>
+            <tbody>
+              <tr><td class="mono">grt-81a0f</td><td class="mono">op-user-1</td><td class="mono">tgt-prod-secret</td><td class="mono">target.read</td><td><span class="badge err">应急破窗 · 需复盘</span></td><td><span class="badge ok">active (TTL 18m)</span></td><td class="mono">2026-12-20 21:30Z</td></tr>
+              <tr><td class="mono">grt-72b1c</td><td class="mono">op-user-2</td><td class="mono">tgt-staging</td><td class="mono">release.execute</td><td><span class="badge">常规临时授权</span></td><td><span class="badge">expired (已回收)</span></td><td class="mono">2026-12-20 19:00Z</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- GATEWAY -->
+      <section id="p1-gateway" class="panel hidden">
+        <div class="card">
+          <strong>网关域名、金丝雀流量权重与 NGINX 渲染预览（GW-01..03 / REL-08）</strong>
+          <div style="display:flex;align-items:center;gap:12px;margin-top:10px;">
+            <span>金丝雀权重：<strong id="canaryVal">20%</strong> → <span class="mono">order-api-canary:8080</span></span>
+            <input id="canaryRange" type="range" min="0" max="100" value="20" style="width:200px;" />
+          </div>
+          <pre id="nginxPreview" class="mono"></pre>
+        </div>
+      </section>
+
+      <!-- CI & SEARCH -->
+      <section id="p1-ci" class="panel hidden" style="display:grid;gap:12px;">
+        <div class="card" style="border-color:var(--od-prod-border);background:var(--od-prod-bg);color:var(--od-prod-text);">
+          <strong>变更冻结窗生效中（REL-09）</strong>：环境 <span class="mono">prod</span> 处于「大促高峰冻结窗」，普通发布将被阻断。
+        </div>
+        <div class="card">
+          <strong>内置轻量 CI、漂移检测与全局权限过滤检索（CI-04..07 / REL-10 / CAT-06）</strong>
+          <div style="display:flex;gap:8px;margin-top:8px;">
+            <input class="input" placeholder="输入关键词全局检索（服务端按 Casbin 权限过滤，未授权项目零泄露）..." value="prod" />
+            <button class="btn primary">触发构建（含 SBOM）</button>
+          </div>
+          <table>
+            <thead><tr><th>类型</th><th>ID</th><th>名称</th><th>附加状态</th></tr></thead>
+            <tbody>
+              <tr><td>target</td><td class="mono">tgt-prod-secret</td><td>prod-secret</td><td><span class="badge err">检测到版本漂移 (v9.9.9 ≠ v9.9.8)</span></td></tr>
+              <tr><td>pipeline</td><td class="mono">pipe-order</td><td>Order Build</td><td><span class="badge ok">SBOM Verified · sha256:a4c1...</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    function showPanel(id) {
+      document.querySelectorAll('.panel').forEach(p => p.classList.add('hidden'));
+      document.getElementById('p1-' + id).classList.remove('hidden');
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === id));
+    }
+    document.querySelectorAll('.nav-btn').forEach(b => b.addEventListener('click', () => showPanel(b.dataset.tab)));
+    document.querySelectorAll('.cap-toggle').forEach(cb => {
+      cb.addEventListener('change', () => {
+        const btn = document.querySelector(`.nav-btn[data-tab="${cb.dataset.target}"]`);
+        btn.classList.toggle('hidden', !cb.checked);
+        if (!cb.checked && btn.classList.contains('active')) {
+          const first = document.querySelector('.nav-btn:not(.hidden)');
+          if (first) showPanel(first.dataset.tab);
+        }
+      });
+    });
+    function renderNginx(w) {
+      document.getElementById('canaryVal').textContent = w + '%';
+      document.getElementById('nginxPreview').textContent =
+`# Generated by OpsDock Gateway (GW-02)
+server {
+  listen 443 ssl;
+  server_name api.opsdock.local;
+  # canary ${w}% -> order-api-canary:8080, ${100 - w}% -> order-api-stable:8080
+  location /v1/orders {
+    proxy_pass http://order-api-stable:8080;
+  }
+}`;
+    }
+    document.getElementById('canaryRange').addEventListener('input', e => renderNginx(Number(e.target.value)));
+    renderNginx(20);
+  </script>
+</body>
+</html>

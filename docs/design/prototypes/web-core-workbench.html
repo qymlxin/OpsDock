@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OpsDock · Web 核心工作台原型 (M3 P0)</title>
+  <style>
+    :root {
+      --od-bg: #f5f6f8;
+      --od-surface: #ffffff;
+      --od-surface-muted: #f0f2f5;
+      --od-border: #e1e4e8;
+      --od-text: #1f2328;
+      --od-text-muted: #59636e;
+      --od-accent: #2f54eb;
+      --od-danger: #cf1322;
+      --od-warning: #d46b08;
+      --od-success: #237804;
+      --od-prod-bg: #fff1f0;
+      --od-prod-border: #ffa39e;
+      --od-prod-text: #a8071a;
+    }
+    :root[data-theme="dark"] {
+      --od-bg: #0d1117;
+      --od-surface: #161b22;
+      --od-surface-muted: #1c2128;
+      --od-border: #30363d;
+      --od-text: #e6edf3;
+      --od-text-muted: #8b949e;
+      --od-accent: #58a6ff;
+      --od-danger: #f85149;
+      --od-warning: #d29922;
+      --od-success: #3fb950;
+      --od-prod-bg: #3b1214;
+      --od-prod-border: #f85149;
+      --od-prod-text: #ffa198;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", sans-serif; font-size: 13px; color: var(--od-text); background: var(--od-bg); }
+    .proto-bar { background: #111827; color: #f9fafb; padding: 8px 14px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 12px; border-bottom: 2px solid #2f54eb; }
+    .proto-bar select, .proto-bar button { background: #1f2937; color: #fff; border: 1px solid #374151; border-radius: 4px; padding: 3px 8px; font-size: 12px; cursor: pointer; }
+    .proto-tag { background: #2f54eb; color: #fff; padding: 2px 7px; border-radius: 4px; font-weight: 600; }
+    .shell { display: grid; grid-template-columns: 204px 1fr; min-height: calc(100vh - 38px); }
+    .sidebar { background: var(--od-surface); border-right: 1px solid var(--od-border); padding: 12px 10px; display: flex; flex-direction: column; gap: 4px; }
+    .nav-btn { display: flex; align-items: center; justify-content: space-between; width: 100%; padding: 7px 10px; border: 1px solid transparent; border-radius: 5px; background: transparent; color: var(--od-text); cursor: pointer; font-size: 12.5px; text-align: left; }
+    .nav-btn:hover { background: var(--od-surface-muted); }
+    .nav-btn.active { background: var(--od-accent); color: #fff; }
+    .topbar { background: var(--od-surface); border-bottom: 1px solid var(--od-border); padding: 8px 16px; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+    .prod-banner { background: var(--od-prod-bg); border-bottom: 1px solid var(--od-prod-border); color: var(--od-prod-text); padding: 6px 16px; font-size: 12px; font-weight: 600; display: none; }
+    .prod-banner.show { display: block; }
+    .content { padding: 14px 16px; display: grid; gap: 12px; align-content: start; }
+    .card { background: var(--od-surface); border: 1px solid var(--od-border); border-radius: 6px; padding: 12px 14px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .badge { display: inline-flex; align-items: center; padding: 1px 7px; border-radius: 4px; font-size: 11px; border: 1px solid var(--od-border); background: var(--od-surface-muted); }
+    .badge.prod { background: var(--od-prod-bg); border-color: var(--od-prod-border); color: var(--od-prod-text); font-weight: 600; }
+    .badge.ok { color: var(--od-success); border-color: var(--od-success); }
+    .badge.warn { color: var(--od-warning); border-color: var(--od-warning); }
+    .badge.err { color: var(--od-danger); border-color: var(--od-danger); }
+    .btn { padding: 5px 10px; border-radius: 4px; border: 1px solid var(--od-border); background: var(--od-surface); color: var(--od-text); font-size: 12px; cursor: pointer; }
+    .btn.primary { background: var(--od-accent); border-color: var(--od-accent); color: #fff; }
+    .btn.danger { color: var(--od-danger); border-color: var(--od-danger); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .input { padding: 5px 8px; border: 1px solid var(--od-border); border-radius: 4px; background: var(--od-surface); color: var(--od-text); font-size: 12px; width: 100%; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 8px; }
+    th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--od-border); }
+    th { background: var(--od-surface-muted); color: var(--od-text-muted); font-weight: 600; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11.5px; }
+    .muted { color: var(--od-text-muted); font-size: 12px; }
+    .hidden { display: none !important; }
+    pre { margin: 8px 0 0; padding: 10px; border-radius: 5px; background: var(--od-surface-muted); border: 1px solid var(--od-border); overflow: auto; font-size: 11.5px; }
+  </style>
+</head>
+<body>
+  <div class="proto-bar">
+    <span class="proto-tag">原型归档 · Web P0</span>
+    <span>能力配置模拟：
+      <select id="profileSim">
+        <option value="local-full">local.yaml（全量 P0 演练）</option>
+        <option value="m0-minimal">m0-local.yaml（最小核心：无发布/审批）</option>
+        <option value="operator-ro">server 只读操作员（无写权限）</option>
+      </select>
+    </span>
+    <button id="themeBtn">切换深色/浅色主题</button>
+    <button id="loginModalBtn">预览登录页</button>
+    <span style="margin-left:auto;color:#9ca3af;">校验点：ARC-13 / ARC-34 / 能力门控 / 生产防误操作 / Schema 只读降级</span>
+  </div>
+
+  <!-- Login View Overlay -->
+  <div id="loginView" class="hidden" style="min-height:calc(100vh - 38px);display:grid;place-items:center;padding:24px;">
+    <div class="card" style="width:420px;display:grid;gap:12px;">
+      <div>
+        <h2 style="margin:0;font-size:17px;">OpsDock · 运维坞</h2>
+        <div class="muted" style="margin-top:4px;">One Core. Endless Possibilities. · 同构连接本机或远端实例</div>
+      </div>
+      <label><div class="muted">实例地址</div><input class="input mono" value="http://127.0.0.1:8080" /></label>
+      <label><div class="muted">本机一次性配对码（local-pairing）</div><input class="input mono" placeholder="读取 dataDir/pairing.token" /></label>
+      <label><div class="muted">企业 OIDC / 访问令牌（server 模式）</div><input class="input mono" type="password" placeholder="opd_... 或 OIDC ID Token" /></label>
+      <button class="btn primary" onclick="toggleLogin(false)">认证并进入工作台</button>
+    </div>
+  </div>
+
+  <div id="appShell" class="shell">
+    <aside class="sidebar">
+      <div style="padding:4px 6px 10px;border-bottom:1px solid var(--od-border);margin-bottom:4px;">
+        <strong>OpsDock 运维坞</strong>
+        <div class="muted" id="instLabel">local-01 · sqlite</div>
+      </div>
+      <button class="nav-btn active" data-tab="workbench">工作台</button>
+      <button class="nav-btn" data-tab="services" data-feat="service.list">服务与目标</button>
+      <button class="nav-btn" data-tab="materials" data-feat="material.edit">物料中心</button>
+      <button class="nav-btn" data-tab="releases" data-feat="release.timeline">发布与回退 <span class="badge warn">1</span></button>
+      <button class="nav-btn" data-tab="approvals" data-feat="approval.inbox">审批中心 <span class="badge">2</span></button>
+      <button class="nav-btn" data-tab="audit">审计时间线</button>
+      <button class="nav-btn" data-tab="plugins" data-feat="admin.plugins">插件诊断</button>
+      <div style="margin-top:auto;padding-top:10px;border-top:1px solid var(--od-border);" class="muted">
+        能力修订：<span class="mono" id="capRev">cfg-1.profile-local</span>
+      </div>
+    </aside>
+
+    <div>
+      <header class="topbar">
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="muted">当前目标上下文：</span>
+          <select id="targetSelect" class="input" style="width:220px;">
+            <option value="T-DEMO-A|demo">T-DEMO-A (demo · deploy.sandbox)</option>
+            <option value="T-DEMO-B|demo">T-DEMO-B (demo · deploy.sandbox)</option>
+            <option value="T-PROD-SH|prod">T-PROD-SH (prod · deploy.kubernetes)</option>
+          </select>
+          <span id="envBadge" class="badge">demo</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="muted">主体：<span class="mono" id="actorName">local-admin</span></span>
+          <span class="badge ok">SSE 已连接</span>
+        </div>
+      </header>
+      <div id="prodBanner" class="prod-banner">
+        生产目标上下文警告：当前选中 T-PROD-SH (prod)，所有变更需冻结 planDigest 并完成独立审批（禁止自批）。
+      </div>
+
+      <main class="content">
+        <!-- Workbench -->
+        <section id="tab-workbench" class="tab-panel" style="display:grid;gap:12px;">
+          <div class="grid-3">
+            <div class="card"><div class="muted">受管服务 / 目标</div><div style="font-size:22px;font-weight:700;margin-top:4px;">3 / 4</div></div>
+            <div class="card"><div class="muted">活跃物料类型</div><div style="font-size:22px;font-weight:700;margin-top:4px;">6</div></div>
+            <div class="card"><div class="muted">待审变更 / 近期发布</div><div style="font-size:22px;font-weight:700;margin-top:4px;">2 / 5</div></div>
+          </div>
+          <div class="card">
+            <strong>最近发布动态</strong>
+            <table>
+              <thead><tr><th>发布单</th><th>服务</th><th>冻结摘要 (planDigest)</th><th>状态</th><th>操作</th></tr></thead>
+              <tbody>
+                <tr><td class="mono">rel-09f3a1</td><td>order-api</td><td class="mono">sha256:884c12e9...91b2</td><td><span class="badge err">partial_failed</span></td><td><button class="btn" onclick="switchTab('releases')">查看详情与回退</button></td></tr>
+                <tr><td class="mono">rel-08b2d0</td><td>billing-api</td><td class="mono">sha256:41aa7703...00fe</td><td><span class="badge ok">succeeded</span></td><td><button class="btn" onclick="switchTab('releases')">查看时间线</button></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- Services -->
+        <section id="tab-services" class="tab-panel hidden" style="display:grid;gap:12px;">
+          <div class="card">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <strong>服务目录与目标绑定（CAT-01 / CAT-03）</strong>
+              <button class="btn primary write-action">+ 新建服务 / 目标</button>
+            </div>
+            <table>
+              <thead><tr><th>服务 ID</th><th>负责人</th><th>绑定目标</th><th>环境</th><th>部署器</th><th>bindingRevision</th></tr></thead>
+              <tbody>
+                <tr><td class="mono">order-api</td><td>platform-team</td><td class="mono">T-DEMO-A</td><td><span class="badge">demo</span></td><td class="mono">deploy.sandbox</td><td class="mono">rev-3</td></tr>
+                <tr><td class="mono">order-api</td><td>platform-team</td><td class="mono">T-PROD-SH</td><td><span class="badge prod">prod</span></td><td class="mono">deploy.kubernetes</td><td class="mono">rev-12</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- Materials -->
+        <section id="tab-materials" class="tab-panel hidden" style="display:grid;gap:12px;">
+          <div class="grid-2">
+            <div class="card">
+              <strong>Schema 驱动物料版本登记（ARC-34）</strong>
+              <div style="margin-top:8px;display:flex;gap:8px;">
+                <select id="matSchemaSim" class="input">
+                  <option value="oci">artifact.oci (v1 · 标准控件)</option>
+                  <option value="unknown">ai.custom.npu (v3 · 含未知必填控件)</option>
+                </select>
+              </div>
+              <div id="matStandardForm" style="display:grid;gap:8px;margin-top:10px;">
+                <label><div class="muted">镜像仓库 (repository)</div><input class="input mono" value="registry.local/order-api" /></label>
+                <label><div class="muted">不可变摘要 (digest)</div><input class="input mono" value="sha256:9f86d081884c7d659a2feaa0c55ad015" /></label>
+                <button class="btn primary write-action">登记不可变版本</button>
+              </div>
+              <div id="matDegradedForm" class="hidden" style="margin-top:10px;display:grid;gap:8px;">
+                <div class="badge warn" style="padding:6px 8px;">只读降级（ARC-34）：检测到未知必填控件 custom-npu-quantizer，已禁用保存以防止丢失字段。</div>
+                <pre class="mono">{"type":"ai.custom.npu","required":["quantProfile"],"x-ui-widget":"custom-npu-quantizer"}</pre>
+                <button class="btn primary" disabled>保存已禁用（只读降级）</button>
+              </div>
+            </div>
+            <div class="card">
+              <strong>已登记不可变版本与引用保护（ARC-31）</strong>
+              <table>
+                <thead><tr><th>版本 ID</th><th>类型</th><th>状态</th><th>保护</th></tr></thead>
+                <tbody>
+                  <tr><td class="mono">oci-01</td><td class="mono">artifact.oci</td><td><span class="badge ok">active</span></td><td><span class="badge">被 T-DEMO-A 引用</span></td></tr>
+                  <tr><td class="mono">prod-a-v9</td><td class="mono">config.yaml</td><td><span class="badge ok">active</span></td><td><span class="badge warn">禁止删除</span></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- Releases -->
+        <section id="tab-releases" class="tab-panel hidden" style="display:grid;gap:12px;">
+          <div class="card">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+              <div>
+                <strong>双目标发布计划与逐目标 Diff（REL-01..06）</strong>
+                <div class="muted">冻结摘要：<span class="mono">sha256:884c12e9f0021c...91b2</span> · 批次顺序：Batch 1 [T-DEMO-A] → Batch 2 [T-DEMO-B]</div>
+              </div>
+              <div style="display:flex;gap:8px;">
+                <label class="muted" style="display:flex;align-items:center;gap:4px;"><input type="checkbox" id="showUnchanged" /> 显示未变更项</label>
+                <button class="btn" onclick="document.getElementById('rawDiff').classList.toggle('hidden')">按需展开原始 Diff</button>
+                <button class="btn primary write-action">提交发布单</button>
+              </div>
+            </div>
+            <table>
+              <thead><tr><th>目标</th><th>物料角色</th><th>当前版本</th><th>目标版本</th><th>变更状态</th><th>单目标操作</th></tr></thead>
+              <tbody>
+                <tr><td class="mono">T-DEMO-A</td><td class="mono">appImage</td><td class="mono">oci-00</td><td class="mono">oci-01</td><td><span class="badge warn">已变更</span></td><td><button class="btn danger write-action" onclick="alert('仅对受影响目标 T-DEMO-A 发起精准回退，T-DEMO-B 保持不变')">回退 T-DEMO-A</button></td></tr>
+                <tr><td class="mono">T-DEMO-A</td><td class="mono">appConfig</td><td class="mono">prod-a-v8</td><td class="mono">prod-a-v9</td><td><span class="badge warn">已变更</span></td><td><span class="badge err">健康检查失败</span></td></tr>
+                <tr class="unchanged-row hidden"><td class="mono">T-DEMO-B</td><td class="mono">appConfig</td><td class="mono">prod-b-v6</td><td class="mono">prod-b-v6</td><td><span class="badge">未变更</span></td><td><span class="badge">pending（已阻断）</span></td></tr>
+              </tbody>
+            </table>
+            <pre id="rawDiff" class="mono hidden">--- current/T-DEMO-A
++++ planned/T-DEMO-A
+- appImage: oci-00
++ appImage: oci-01@sha256:9f86d081...
+- appConfig: prod-a-v8
++ appConfig: prod-a-v9</pre>
+          </div>
+        </section>
+
+        <!-- Approvals -->
+        <section id="tab-approvals" class="tab-panel hidden">
+          <div class="card">
+            <strong>审批中心（IAM-04 · 绑定 planDigest 与禁止自批）</strong>
+            <table>
+              <thead><tr><th>审批单</th><th>申请人</th><th>绑定摘要</th><th>渠道</th><th>状态</th><th>操作</th></tr></thead>
+              <tbody>
+                <tr><td class="mono">apr-1001</td><td class="mono">dev-alice</td><td class="mono">sha256:884c12e9...</td><td>approval.sandbox</td><td><span class="badge warn">pending</span></td><td><button class="btn primary write-action">同意</button> <button class="btn danger write-action">驳回</button></td></tr>
+                <tr><td class="mono">apr-1002</td><td class="mono">local-admin</td><td class="mono">sha256:aa12009b...</td><td>approval.dingtalk</td><td><span class="badge warn">pending</span></td><td><button class="btn" disabled title="申请人不可自批">禁止自批</button></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- Audit -->
+        <section id="tab-audit" class="tab-panel hidden">
+          <div class="card">
+            <strong>脱敏审计时间线（IAM-05 / IAM-06）</strong>
+            <table>
+              <thead><tr><th>时间</th><th>主体</th><th>动作</th><th>资源</th><th>结果</th><th>脱敏详情</th></tr></thead>
+              <tbody>
+                <tr><td class="mono">2026-12-20 20:40:12</td><td class="mono">local-admin</td><td class="mono">release.rollback</td><td class="mono">target/T-DEMO-A</td><td><span class="badge ok">ok</span></td><td class="mono">{"token":"***REDACTED***"}</td></tr>
+                <tr><td class="mono">2026-12-20 20:39:05</td><td class="mono">op-user-b</td><td class="mono">target.read</td><td class="mono">target/T-PROD-SH</td><td><span class="badge err">deny</span></td><td class="mono">cross-project access denied</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- Plugins -->
+        <section id="tab-plugins" class="tab-panel hidden">
+          <div class="card">
+            <strong>插件诊断与受控排空（ARC-04 / ARC-05）</strong>
+            <table>
+              <thead><tr><th>插件 ID</th><th>类型</th><th>状态</th><th>factoryCalls</th><th>activeTasks</th><th>操作</th></tr></thead>
+              <tbody>
+                <tr><td class="mono">deploy.sandbox</td><td>deployer</td><td><span class="badge ok">started</span></td><td>1</td><td>0</td><td><button class="btn danger write-action">排空停用</button></td></tr>
+                <tr><td class="mono">deploy.kubernetes</td><td>deployer</td><td><span class="badge">disabled</span></td><td>0</td><td>0</td><td class="muted">零副作用未初始化</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    function switchTab(id) {
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+      document.getElementById('tab-' + id).classList.remove('hidden');
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === id));
+    }
+    document.querySelectorAll('.nav-btn').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
+    document.getElementById('themeBtn').addEventListener('click', () => {
+      const root = document.documentElement;
+      root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
+    });
+    function toggleLogin(show) {
+      document.getElementById('loginView').classList.toggle('hidden', !show);
+      document.getElementById('appShell').classList.toggle('hidden', show);
+    }
+    document.getElementById('loginModalBtn').addEventListener('click', () => {
+      toggleLogin(document.getElementById('loginView').classList.contains('hidden'));
+    });
+    document.getElementById('targetSelect').addEventListener('change', (e) => {
+      const [, env] = e.target.value.split('|');
+      const badge = document.getElementById('envBadge');
+      badge.textContent = env;
+      badge.className = env === 'prod' ? 'badge prod' : 'badge';
+      document.getElementById('prodBanner').classList.toggle('show', env === 'prod');
+    });
+    document.getElementById('matSchemaSim').addEventListener('change', (e) => {
+      const unk = e.target.value === 'unknown';
+      document.getElementById('matStandardForm').classList.toggle('hidden', unk);
+      document.getElementById('matDegradedForm').classList.toggle('hidden', !unk);
+    });
+    document.getElementById('showUnchanged').addEventListener('change', (e) => {
+      document.querySelectorAll('.unchanged-row').forEach(r => r.classList.toggle('hidden', !e.target.checked));
+    });
+    document.getElementById('profileSim').addEventListener('change', (e) => {
+      const mode = e.target.value;
+      const feats = mode === 'm0-minimal' ? ['service.list', 'material.edit', 'admin.plugins'] :
+                    mode === 'operator-ro' ? ['service.list', 'material.edit', 'release.timeline'] :
+                    ['service.list', 'material.edit', 'release.timeline', 'approval.inbox', 'admin.plugins'];
+      document.querySelectorAll('.nav-btn[data-feat]').forEach(b => b.classList.toggle('hidden', !feats.includes(b.dataset.feat)));
+      document.querySelectorAll('.write-action').forEach(b => b.disabled = (mode === 'operator-ro'));
+      document.getElementById('actorName').textContent = mode === 'operator-ro' ? 'operator-ro' : 'local-admin';
+      document.getElementById('capRev').textContent = mode === 'operator-ro' ? 'cfg-2.profile-server' : 'cfg-1.profile-local';
+      switchTab('workbench');
+    });
+  </script>
+</body>
+</html>
