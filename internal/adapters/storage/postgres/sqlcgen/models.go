@@ -36,6 +36,18 @@ type AlertSilence struct {
 	EndsAt      time.Time `json:"ends_at"`
 }
 
+type ApiConsumer struct {
+	ID          string    `json:"id"`
+	WorkspaceID string    `json:"workspace_id"`
+	ProjectID   string    `json:"project_id"`
+	Name        string    `json:"name"`
+	KeyHash     string    `json:"key_hash"`
+	ScopesJson  string    `json:"scopes_json"`
+	QuotaPerMin int32     `json:"quota_per_min"`
+	Status      string    `json:"status"`
+	CreatedAt   time.Time `json:"created_at"`
+}
+
 type Approval struct {
 	WorkspaceID   string    `json:"workspace_id"`
 	ID            string    `json:"id"`
@@ -134,6 +146,33 @@ type CiRun struct {
 	CreatedAt      time.Time `json:"created_at"`
 }
 
+type CloudAccount struct {
+	ID          string    `json:"id"`
+	WorkspaceID string    `json:"workspace_id"`
+	Provider    string    `json:"provider"`
+	Name        string    `json:"name"`
+	Region      string    `json:"region"`
+	CredRef     string    `json:"cred_ref"`
+	ReadOnly    bool      `json:"read_only"`
+	Status      string    `json:"status"`
+	CreatedAt   time.Time `json:"created_at"`
+}
+
+type CloudAsset struct {
+	ID             string    `json:"id"`
+	WorkspaceID    string    `json:"workspace_id"`
+	ProjectID      string    `json:"project_id"`
+	AccountID      string    `json:"account_id"`
+	Kind           string    `json:"kind"`
+	Name           string    `json:"name"`
+	Region         string    `json:"region"`
+	MonthlyCostUsd float64   `json:"monthly_cost_usd"`
+	IdleDays       int32     `json:"idle_days"`
+	PublicExposed  bool      `json:"public_exposed"`
+	Owner          string    `json:"owner"`
+	UpdatedAt      time.Time `json:"updated_at"`
+}
+
 type Datasource struct {
 	ID                string    `json:"id"`
 	WorkspaceID       string    `json:"workspace_id"`
@@ -164,6 +203,19 @@ type ExternalEvent struct {
 	EventID     string    `json:"event_id"`
 	PayloadHash string    `json:"payload_hash"`
 	ProcessedAt time.Time `json:"processed_at"`
+}
+
+type FeatureFlag struct {
+	ID                string    `json:"id"`
+	WorkspaceID       string    `json:"workspace_id"`
+	ProjectID         string    `json:"project_id"`
+	FlagKey           string    `json:"flag_key"`
+	Enabled           bool      `json:"enabled"`
+	RolloutPct        int32     `json:"rollout_pct"`
+	TargetTenantsJson string    `json:"target_tenants_json"`
+	Owner             string    `json:"owner"`
+	ExpiresAt         time.Time `json:"expires_at"`
+	UpdatedAt         time.Time `json:"updated_at"`
 }
 
 type GatewayDomain struct {
@@ -376,6 +428,18 @@ type Project struct {
 	CreatedAt   time.Time `json:"created_at"`
 }
 
+type RedisSource struct {
+	ID                  string    `json:"id"`
+	WorkspaceID         string    `json:"workspace_id"`
+	ProjectID           string    `json:"project_id"`
+	Name                string    `json:"name"`
+	AddrRef             string    `json:"addr_ref"`
+	AllowedCommandsJson string    `json:"allowed_commands_json"`
+	AllowedPrefixesJson string    `json:"allowed_prefixes_json"`
+	Environment         string    `json:"environment"`
+	CreatedAt           time.Time `json:"created_at"`
+}
+
 type Release struct {
 	WorkspaceID     string    `json:"workspace_id"`
 	ID              string    `json:"id"`
@@ -441,6 +505,17 @@ type ReleaseTarget struct {
 	UpdatedAt            time.Time `json:"updated_at"`
 }
 
+type ReleaseTrain struct {
+	ID           string    `json:"id"`
+	WorkspaceID  string    `json:"workspace_id"`
+	Name         string    `json:"name"`
+	Version      string    `json:"version"`
+	ServicesJson string    `json:"services_json"`
+	Status       string    `json:"status"`
+	CreatedBy    string    `json:"created_by"`
+	CreatedAt    time.Time `json:"created_at"`
+}
+
 type ResourceLock struct {
 	ResourceKey string    `json:"resource_key"`
 	OwnerID     string    `json:"owner_id"`
@@ -458,6 +533,18 @@ type ResourceRelation struct {
 	RelationType string    `json:"relation_type"`
 	Source       string    `json:"source"`
 	CreatedAt    time.Time `json:"created_at"`
+}
+
+type Runbook struct {
+	ID          string    `json:"id"`
+	WorkspaceID string    `json:"workspace_id"`
+	ServiceID   string    `json:"service_id"`
+	Title       string    `json:"title"`
+	Version     int32     `json:"version"`
+	StepsMd     string    `json:"steps_md"`
+	Owner       string    `json:"owner"`
+	ReviewDueAt time.Time `json:"review_due_at"`
+	UpdatedAt   time.Time `json:"updated_at"`
 }
 
 type Schedule struct {
