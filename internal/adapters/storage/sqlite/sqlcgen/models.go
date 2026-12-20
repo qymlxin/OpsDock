@@ -4,6 +4,10 @@
 
 package sqlcgen
 
+import (
+	"database/sql"
+)
+
 type AlertIncident struct {
 	ID          string `json:"id"`
 	WorkspaceID string `json:"workspace_id"`
@@ -177,6 +181,28 @@ type CloudAsset struct {
 	PublicExposed  int64   `json:"public_exposed"`
 	Owner          string  `json:"owner"`
 	UpdatedAt      string  `json:"updated_at"`
+}
+
+type ConsoleSession struct {
+	ID          string         `json:"id"`
+	WorkspaceID string         `json:"workspace_id"`
+	TargetID    string         `json:"target_id"`
+	ActorID     string         `json:"actor_id"`
+	Reason      string         `json:"reason"`
+	Status      string         `json:"status"`
+	CreatedAt   string         `json:"created_at"`
+	ClosedAt    sql.NullString `json:"closed_at"`
+}
+
+type ConsoleTranscript struct {
+	ID        string `json:"id"`
+	SessionID string `json:"session_id"`
+	Seq       int64  `json:"seq"`
+	ActorID   string `json:"actor_id"`
+	Command   string `json:"command"`
+	Outcome   string `json:"outcome"`
+	Output    string `json:"output"`
+	CreatedAt string `json:"created_at"`
 }
 
 type CredentialRotation struct {
@@ -620,6 +646,28 @@ type Project struct {
 	WorkspaceID string `json:"workspace_id"`
 	Name        string `json:"name"`
 	Owner       string `json:"owner"`
+	CreatedAt   string `json:"created_at"`
+}
+
+type RbacBinding struct {
+	ID          string `json:"id"`
+	WorkspaceID string `json:"workspace_id"`
+	Subject     string `json:"subject"`
+	RoleID      string `json:"role_id"`
+	ProjectID   string `json:"project_id"`
+	TargetID    string `json:"target_id"`
+	Effect      string `json:"effect"`
+	CreatedBy   string `json:"created_by"`
+	CreatedAt   string `json:"created_at"`
+}
+
+type RbacRole struct {
+	ID          string `json:"id"`
+	WorkspaceID string `json:"workspace_id"`
+	Name        string `json:"name"`
+	Description string `json:"description"`
+	ActionsJson string `json:"actions_json"`
+	Builtin     int64  `json:"builtin"`
 	CreatedAt   string `json:"created_at"`
 }
 

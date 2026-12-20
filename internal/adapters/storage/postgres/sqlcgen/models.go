@@ -184,6 +184,28 @@ type CloudAsset struct {
 	UpdatedAt      time.Time `json:"updated_at"`
 }
 
+type ConsoleSession struct {
+	ID          string       `json:"id"`
+	WorkspaceID string       `json:"workspace_id"`
+	TargetID    string       `json:"target_id"`
+	ActorID     string       `json:"actor_id"`
+	Reason      string       `json:"reason"`
+	Status      string       `json:"status"`
+	CreatedAt   time.Time    `json:"created_at"`
+	ClosedAt    sql.NullTime `json:"closed_at"`
+}
+
+type ConsoleTranscript struct {
+	ID        string    `json:"id"`
+	SessionID string    `json:"session_id"`
+	Seq       int32     `json:"seq"`
+	ActorID   string    `json:"actor_id"`
+	Command   string    `json:"command"`
+	Outcome   string    `json:"outcome"`
+	Output    string    `json:"output"`
+	CreatedAt time.Time `json:"created_at"`
+}
+
 type CredentialRotation struct {
 	ID                   string    `json:"id"`
 	WorkspaceID          string    `json:"workspace_id"`
@@ -625,6 +647,28 @@ type Project struct {
 	WorkspaceID string    `json:"workspace_id"`
 	Name        string    `json:"name"`
 	Owner       string    `json:"owner"`
+	CreatedAt   time.Time `json:"created_at"`
+}
+
+type RbacBinding struct {
+	ID          string    `json:"id"`
+	WorkspaceID string    `json:"workspace_id"`
+	Subject     string    `json:"subject"`
+	RoleID      string    `json:"role_id"`
+	ProjectID   string    `json:"project_id"`
+	TargetID    string    `json:"target_id"`
+	Effect      string    `json:"effect"`
+	CreatedBy   string    `json:"created_by"`
+	CreatedAt   time.Time `json:"created_at"`
+}
+
+type RbacRole struct {
+	ID          string    `json:"id"`
+	WorkspaceID string    `json:"workspace_id"`
+	Name        string    `json:"name"`
+	Description string    `json:"description"`
+	ActionsJson string    `json:"actions_json"`
+	Builtin     bool      `json:"builtin"`
 	CreatedAt   time.Time `json:"created_at"`
 }
 
