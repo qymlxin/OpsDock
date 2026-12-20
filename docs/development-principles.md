@@ -1,37 +1,43 @@
-# OpsDock · 开发原则与工程规范
+> **Language**: **English** | [简体中文](development-principles.zh-CN.md)
 
-> 本文件定义 OpsDock 长期演进必须遵守的研发红线与交付准则，适用于所有人类协作者与 AI 编程助手。
+# OpsDock · Development Principles & Engineering Standards
 
-## 一、UI 原型先行原则（强制红线）
+> This document defines the non-negotiable engineering redlines and delivery standards for OpsDock, applying equally to human contributors and AI coding assistants.
 
-> **凡涉及新增 UI 页面、重大交互改版或新增前端/桌面/移动端工作流，必须先完成原型设计并验证交互与信息架构合理性，评审通过后再进入正式代码开发。**
+## 1. UI Prototype-First Principle (Mandatory Gate)
 
-具体执行流程（详见 [`ADR-0002`](decisions/0002-ui-prototype-first.md)）：
+> **Any task introducing a new UI page, major layout redesign, or new Web/Desktop/Mobile user workflow MUST first produce a clickable prototype and pass a documented rationality review BEFORE writing production UI code.**
 
-1. **原型设计与归档**：
-   - 在编写任何 `apps/web`、`apps/desktop`、`apps/mobile`、`packages/ui` 业务代码前，先在 [`docs/design/prototypes/`](design/prototypes/README.md) 下产出零外部依赖的可交互 HTML 原型（或增量更新对应客户端原型）。
-   - 原型必须真实体现：信息层级与工程密度、浅色/深色主题令牌、能力门控显隐（`/api/v1/capabilities`）、高风险防误操作摩擦（如生产红标、禁自批、脱敏标识、只读降级、离线锁止）。
-2. **合理性评审记录**：
-   - 在 [`docs/design/prototypes/rationality-review.md`](design/prototypes/rationality-review.md) 中逐项记录该页面的评审核对结果（布局效率、防误操作边界、能力门控、异常/降级/离线态）。
-3. **开发与一致性验收**：
-   - 正式实现完成后，前端界面必须与归档原型保持结构与安全边界一致，并补充对应的单测或 Playwright 浏览器截图证据。
+Required workflow (see [`ADR-0002`](decisions/0002-ui-prototype-first.md)):
 
-## 二、架构边界与轻内核原则
+1. **Prototype Design & Archiving**:
+   - Before touching `apps/web`, `apps/desktop`, `apps/mobile`, or `packages/ui`, create or update a self-contained, zero-dependency interactive HTML prototype under [`docs/design/prototypes/`](design/prototypes/README.md).
+   - Every prototype must explicitly demonstrate: engineering information density, light/dark tokens, capability-driven visibility (`/api/v1/capabilities`), bilingual i18n behavior (`zh-CN` default / `en-US`), and high-risk safety friction (PROD banners, self-approval blocks, masked columns, read-only schema degradation, offline lockouts).
+2. **Rationality Verification Record**:
+   - Document the review outcome in [`docs/design/prototypes/rationality-review.md`](design/prototypes/rationality-review.md) covering layout clarity, anti-misoperation safeguards, capability gating, and degraded/offline states.
+3. **Implementation & Parity Check**:
+   - Production UI code must remain faithful to the approved prototype's structure and safety boundaries, backed by unit tests or Playwright browser E2E screenshots.
 
-- **单向依赖红线**：`internal/kernel` 严禁依赖业务模块、存储驱动、HTTP 框架或外部 SDK；`internal/modules` 严禁引入 `database/sql`、`chi`、`sqlite`、`pgx`、`k8s.io/` 或按 `Config.Profile == "local"/"server"` 写业务分支（由 `tests/arch/boundary_test.go` 自动化阻断）。
-- **插件零副作用禁用**：`plugins/` 下严禁使用 `func init()`；未启用的插件 `FactoryCalls` 必须恒为 `0`，不得建立连接或启动 goroutine。
-- **K8s 隔离**：`k8s.io/` 仅允许存在于 `plugins/deploy/kubernetes/` 内。
-- **精简版可裁剪**：可选集成与 P1 扩展装配文件使用 `//go:build !opsdock_minimal`，确保精简版体积与依赖最小化。
+## 2. Bilingual Internationalization Standards
 
-## 三、数据一致性、安全与契约先行原则
+- **System / Product UI**: Supports Simplified Chinese (`zh-CN`) and English (`en-US`). **Default runtime locale is `zh-CN`**, with instant switching to `en-US` and 100% dictionary key parity enforced by automated tests.
+- **Public Documentation & README**: Default Markdown files (`README.md`, `docs/**/*.md`) are written in **English** for international open-source accessibility, paired with synchronized Simplified Chinese companions (`*.zh-CN.md`).
 
-- **双存储同构**：所有核心与 P1 持久化能力必须同时支持 SQLite（local）与 PostgreSQL 16（server），并通过双库契约测试。
-- **契约先行与零漂移**：API 变更先更新 `api/openapi.yaml` 并重新生成 `@opsdock/sdk`，提交前必须通过 `./scripts/check-codegen.sh`（sqlc 零差异 + SDK 零漂移）。
-- **零明文凭据与零自动重放**：数据源 DSN 与外部密钥仅接受 `env:` / `file:` 引用，日志与审计自动脱敏；非幂等操作出现 `RESULT_UNKNOWN` 严禁自动重放。
-- **最终权限在服务端**：前端能力门控用于隐藏不可用入口，最终授权与审批摘要校验始终由 Go 服务端实时复核。
+## 3. Architectural Boundaries & Lightweight Kernel
 
-## 四、按功能粒度提交的 Git 规范
+- **Strict Unidirectional Dependencies**: `internal/kernel` must never import business modules, storage drivers, HTTP routers, or external SDKs; `internal/modules` must never import `database/sql`, `chi`, `sqlite`, `pgx`, `k8s.io/`, or branch on `Config.Profile == "local"/"server"` (enforced by `tests/arch/boundary_test.go`).
+- **Zero-Side-Effect Disabled Plugins**: No `func init()` in `plugins/`. Disabled plugins must keep `FactoryCalls == 0`, zero connections, and zero goroutines.
+- **Kubernetes Isolation**: `k8s.io/` imports are strictly confined to `plugins/deploy/kubernetes/`.
+- **Minimal Build Trimming**: Optional integrations and P1 extensions use `//go:build !opsdock_minimal` so `opsdock-minimal` remains compact.
 
-- 必须按清晰的功能模块或里程碑拆分提交（Conventional Commits：`feat(<scope>): ...`、`fix(<scope>): ...`、`docs(<scope>): ...`、`test(<scope>): ...`），禁止将多个不相关的大模块混入单个模糊提交。
-- 每次提交前须运行对应测试与边界检查，确保仓库历史可追溯、可独立回退。
-- `docs/opsdock-handoff/` 原始交接规范为只读基线，任何时候不得篡改或删除。
+## 4. Consistency, Security & Contract-First Rules
+
+- **Dual-Storage Parity**: Core and P1 persistence must work identically on SQLite (`local`) and PostgreSQL 16 (`server`), verified by dual-storage contract tests.
+- **Contract-First Zero Drift**: Update `api/openapi.yaml` first, regenerate `@opsdock/sdk`, and pass `./scripts/check-codegen.sh` (sqlc zero-diff + SDK zero-drift) before committing.
+- **Zero Plaintext Secrets & Zero Auto-Replay**: DSNs and external tokens only accept `env:` or `file:` references; logs and audit entries are scrubbed; non-idempotent `RESULT_UNKNOWN` operations never auto-replay.
+- **Server-Side Authority**: Frontend capability gating hides unavailable controls, while the Go server enforces Casbin policies, workspace/target scope, and approval digest binding on every request.
+
+## 5. Feature-Scoped Git Commit Convention
+
+- Split commits cleanly by feature or milestone (`feat(<scope>): ...`, `fix(<scope>): ...`, `docs(<scope>): ...`, `ci(<scope>): ...`).
+- Never modify or delete the read-only handoff baseline under `docs/opsdock-handoff/`.

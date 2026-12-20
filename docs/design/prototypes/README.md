@@ -1,29 +1,23 @@
-# OpsDock · UI 原型设计归档库
+> **Language**: **English** | [简体中文](README.zh-CN.md)
 
-> 本目录归档 OpsDock 全部客户端（Web 工作台 P0/P1、Desktop Tauri 2 桌面壳、Mobile React Native 移动端）的高保真可交互 HTML 原型与界面合理性评审结论。  
-> 自 [`docs/development-principles.md`](../development-principles.md) 与 [`ADR-0002`](../decisions/0002-ui-prototype-first.md) 生效起，**所有新增或重大改版的 UI 页面均须先在本目录产出原型并通过合理性评审后，方可进入正式编码。**
+# OpsDock · UI Prototype Archive
 
-## 目录清单
+> This directory archives interactive, zero-dependency HTML prototypes, headless Chrome visual previews, and rationality review records across all OpsDock clients (Web P0/P1, Desktop Tauri 2, and Mobile React Native).  
+> Under [`docs/development-principles.md`](../development-principles.md) and [`ADR-0002`](../decisions/0002-ui-prototype-first.md), **every new or redesigned UI screen must be prototyped and reviewed here before production coding begins.**
 
-| 原型文件 | 覆盖范围 | 核心交互与验证点 | 对应工程实现 |
+## Prototype Catalog
+
+| File | Scope | Key Verifications | Production Code |
 | --- | --- | --- | --- |
-| [`web-core-workbench.html`](web-core-workbench.html) | Web 工作台首期 P0（M3） | 本机配对 / 远端 OIDC 登录、全局目标上下文与 `PROD` 强警示、服务/目标/物料、Schema 驱动表单与未知必填项只读降级、双目标发布计划与 Diff 对比、单目标回退与时间线、审批禁自批、脱敏审计、插件排空、浅色/深色主题与角色能力切换 | `apps/web/src/App.tsx`、`packages/ui/` |
-| [`web-p1-modules.html`](web-p1-modules.html) | Web P1 扩展模块 | 按插件能力动态显隐菜单模拟、主机清单与受控批量作业（`RESULT_UNKNOWN` 零自动重放）、只读脱敏 SQL 工作台（`***MASKED***`）与审批工单、临时授权与应急破窗、网关金丝雀权重滑块与 NGINX 预览、内置轻量 CI / 冻结窗 / 漂移检测 / 权限过滤检索 | `apps/web/src/LazyP1Panels.tsx` |
-| [`desktop-shell.html`](desktop-shell.html) | Desktop Tauri 2 桌面壳（M4） | 本机 Sidecar 模式 vs 远端多实例连接切换、同名目标 `T-DEMO-A` 跨实例 Epoch 隔离提示、单实例锁状态、退出仅回收自有进程确认提示 | `apps/desktop/src-tauri/` |
-| [`mobile-app.html`](mobile-app.html) | Mobile React Native 移动端（M5） | 手机视口交互原型：禁止手机回环地址校验、同 `releaseId`/`planDigest` 查看、审批操作、断网只读锁止（零离线自动提交）、后台恢复撤权即时锁屏、未知专用控件只读降级 | `apps/mobile/src/App.tsx` |
-| [`rationality-review.md`](rationality-review.md) | 全端界面合理性评审报告 | 信息层级、防误操作摩擦设计、能力门控一致性、降级与离线安全、三端一致性逐项核验 | 全部前端与移动端 |
+| [`web-core-workbench.html`](web-core-workbench.html) | Web Core Workbench (P0 / M3) | Local pairing & OIDC login, global target context + `PROD` alert banner, bilingual `zh-CN`/`en-US` toggle, light/dark themes, capability-gated nav simulation, JSON Schema unknown-widget read-only degradation, dual-target diff & single-target rollback, self-approval block, masked audit, plugin drain | `apps/web/src/App.tsx`, `packages/ui/` |
+| [`web-p1-modules.html`](web-p1-modules.html) | Web P1 Extension Modules | Live plugin capability checkboxes hiding disabled tabs, hosts & batch jobs (`RESULT_UNKNOWN` zero auto-replay banner), read-only masked SQL workbench (`***MASKED***`), temp grants & break-glass, canary weight slider + live NGINX preview, freeze windows / drift / authz-filtered search | `apps/web/src/LazyP1Panels.tsx` |
+| [`desktop-shell.html`](desktop-shell.html) | Desktop Tauri 2 Shell (M4) | Local Sidecar vs Remote multi-instance switcher, same-ID target (`T-DEMO-A`) epoch isolation simulator, single-instance lock badge, owned-sidecar-only exit confirmation | `apps/desktop/src-tauri/` |
+| [`mobile-app.html`](mobile-app.html) | Mobile React Native App (M5) | Phone viewport prototype: bilingual toggle, phone loopback URL guard, offline read-only lock (zero auto-submit), background-resume auth revocation lock screen, unknown schema widget degradation | `apps/mobile/src/App.tsx` |
+| [`rationality-review.md`](rationality-review.md) | Full-Client Rationality Review | Information hierarchy, high-risk friction, capability gating, bilingual i18n, degradation & offline safety sign-off | All clients |
 
-## 视觉与设计令牌规范
+## Local Preview
 
-所有原型与正式 UI 共享 [`packages/ui/src/styles.css`](../../../packages/ui/src/styles.css) 的高密度工程风令牌：
-
-- **色彩体系**：浅色（`#f5f6f8` 画布 / `#ffffff` 卡片 / `#2f54eb` 主色）与深色（`#0d1117` 画布 / `#161b22` 卡片 / `#58a6ff` 主色）；生产环境强制使用高对比警示色（`#fff1f0` / `#a8071a`，深色 `#3b1214` / `#ffa198`）。
-- **排版与密度**：`13px` 工程正文、`12px` 表格与表单控件、`ui-monospace` 展示 ID / `planDigest` / SHA-256 / SQL / Diff，确保一屏承载关键发布决策信息而不拥挤。
-- **能力驱动（Capability-Driven）**：导航与按钮不硬编码环境判断，完全由 `/api/v1/capabilities` 返回的 `features` 与 `actions` 驱动。
-
-## 本地预览方式
-
-所有 `.html` 原型均为**零外部运行时依赖的单文件高保真原型**，可直接在浏览器双击打开或在仓库根目录执行：
+Open any prototype directly in a browser (zero build step, zero external CDN dependencies):
 
 ```bash
 open docs/design/prototypes/web-core-workbench.html
@@ -32,16 +26,16 @@ open docs/design/prototypes/desktop-shell.html
 open docs/design/prototypes/mobile-app.html
 ```
 
-## 原型静态预览图（Chrome 无头校验生成）
+## Headless Chrome Visual Previews
 
-### Web 核心工作台（P0）
+### Web Core Workbench (P0)
 ![Web Core Workbench Prototype](previews/web-core-workbench.png)
 
-### Web P1 扩展业务模块
+### Web P1 Extension Modules
 ![Web P1 Modules Prototype](previews/web-p1-modules.png)
 
-### Desktop Tauri 2 桌面端
+### Desktop Tauri 2 Shell
 ![Desktop Shell Prototype](previews/desktop-shell.png)
 
-### Mobile React Native 移动端
+### Mobile React Native App
 ![Mobile App Prototype](previews/mobile-app.png)

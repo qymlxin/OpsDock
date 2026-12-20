@@ -1,13 +1,18 @@
-# OpsDock · AI & 协作者工程指南 (AGENTS.md)
+> **Language**: **English** | [简体中文](AGENTS.zh-CN.md)
 
-在修改本仓库代码前，请务必阅读并遵守以下规范：
+# OpsDock · AI & Contributor Engineering Guidelines (AGENTS.md)
 
-1. **开发原则总纲**：[`docs/development-principles.md`](docs/development-principles.md)
-2. **UI 原型先行原则（强制）**：[`docs/decisions/0002-ui-prototype-first.md`](docs/decisions/0002-ui-prototype-first.md)
-   - **任何涉及新增或重大修改 UI 页面（Web / Desktop / Mobile）的任务，必须先在 `docs/design/prototypes/` 产出/更新可交互原型并在 `docs/design/prototypes/rationality-review.md` 完成合理性验证，再进入正式编码。**
-3. **架构红线**：
-   - 严禁破坏 `tests/arch/boundary_test.go`（`internal/kernel` 零业务/驱动依赖、`internal/modules` 零 `database/sql`/`chi`/`k8s.io/`、`plugins/` 零 `func init()`）。
-   - 严禁修改或删除 `docs/opsdock-handoff/`。
-4. **提交流程**：
-   - 按功能模块清晰拆分为独立 Git 提交。
-   - 提交前执行 `./scripts/check-codegen.sh` 验证 sqlc、OpenAPI SDK、Go、前端与桌面壳全量通过。
+Before modifying any code in this repository, read and follow these mandatory rules:
+
+1. **Development Principles**: [`docs/development-principles.md`](docs/development-principles.md)
+2. **UI Prototype-First Gate (Mandatory)**: [`docs/decisions/0002-ui-prototype-first.md`](docs/decisions/0002-ui-prototype-first.md)
+   - **Any task adding or significantly modifying UI screens (Web / Desktop / Mobile) MUST first produce/update an interactive prototype in `docs/design/prototypes/` and document its rationality verification in `docs/design/prototypes/rationality-review.md` BEFORE writing production UI code.**
+3. **Bilingual Policy**:
+   - **System UI (Web / Desktop / Mobile)** supports both `zh-CN` and `en-US`, defaulting to `zh-CN`.
+   - **Project Documentation & README** default to English (`*.md`) with Simplified Chinese companion files (`*.zh-CN.md`).
+4. **Architectural Boundaries**:
+   - Never violate `tests/arch/boundary_test.go` (`internal/kernel` zero business/driver imports, `internal/modules` zero `database/sql`/`chi`/`k8s.io/`, `plugins/` zero `func init()`).
+   - Never modify or delete `docs/opsdock-handoff/`.
+5. **Commit & Verification Workflow**:
+   - Split changes cleanly into feature-scoped Git commits.
+   - Run `./scripts/check-codegen.sh` before pushing to verify sqlc, OpenAPI SDK, Go, Frontend, and Desktop Rust tests all pass.

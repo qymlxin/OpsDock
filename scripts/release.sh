@@ -81,7 +81,7 @@ for target in ${TARGETS}; do
 
   cp -R "${ROOT}/apps/web/dist/." "${STAGE}/web/"
   cp "${ROOT}/configs/"*.yaml "${STAGE}/configs/"
-  cp "${ROOT}/README.md" "${STAGE}/"
+  cp "${ROOT}/README.md" "${ROOT}/README.zh-CN.md" "${STAGE}/"
 
   ARCHIVE_BASE="opsdock-${VERSION}-${GOOS}-${GOARCH}"
   if [[ "${GOOS}" == "windows" ]]; then

@@ -1,19 +1,21 @@
-# 服务端部署、多副本与备份恢复指南
+> **Language**: **English** | [简体中文](server-deployment.zh-CN.md)
 
-## 1. 环境变量与安全边界
+# Server Deployment, Multi-Replica Scaling & Backup/Restore Guide
 
-- 必须使用 `configs/server.yaml`（`profile: server`）。禁止 `test-identity` 与 `approval.sandbox`。
-- 数据库连接与 OIDC 凭据仅允许引用（`env:OPSDOCK_DATABASE_URL`、`file:/path`），禁止明文写入 YAML。
+## 1. Environment Variables & Security Guardrails
 
-## 2. 数据库迁移
+- Always run `configs/server.yaml` (`profile: server`). `test-identity` and `approval.sandbox` are rejected at startup in server profile.
+- Database DSNs and OIDC/provider credentials must use `env:` or `file:` references (`env:OPSDOCK_DATABASE_URL`, `file:/run/secrets/...`). Plaintext secrets in YAML are rejected.
+
+## 2. Database Migrations
 
 ```bash
 export OPSDOCK_DATABASE_URL="postgres://opsdock:<secret>@pg:5432/opsdock?sslmode=require"
 opsdock migrate --config configs/server.yaml
 ```
-迁移使用 PostgreSQL advisory lock 互斥执行。
+Migrations use PostgreSQL advisory locks for mutual exclusion across replicas.
 
-## 3. 多副本扩容
+## 3. Role-Based Horizontal Scaling
 
 ```bash
 opsdock start --config configs/server.yaml --roles api --node-id api-1
@@ -21,12 +23,12 @@ opsdock start --config configs/server.yaml --roles api --node-id api-2
 opsdock start --config configs/server.yaml --roles scheduler --node-id sch-1
 opsdock start --config configs/server.yaml --roles worker --node-id wrk-1
 ```
-参考 `deploy/multi-replica/docker-compose.yml`。
+See `deploy/multi-replica/docker-compose.yml` for a reference topology.
 
-## 4. 备份与恢复（ARC-19）
+## 4. Backup & Recovery Mode (ARC-19)
 
 ```bash
 opsdock backup --config configs/server.yaml --out /backup/opsdock.sql
 opsdock restore --config configs/server.yaml --in /backup/opsdock.sql
 ```
-恢复后系统自动进入 `recovery_mode=true`，暂停新任务派发；请核查 `leased`/`unknown` 在途任务后再恢复派发。
+After restore, OpsDock automatically enables `recovery_mode=true` to halt new job dispatches until in-flight `leased`/`unknown` jobs are audited and reconciled.

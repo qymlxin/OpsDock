@@ -1,57 +1,27 @@
-# OpsDock · 全端 UI 原型合理性评审报告
+> **Language**: **English** | [简体中文](rationality-review.zh-CN.md)
 
-> 评审范围：Web 核心工作台（P0）、Web P1 扩展面板、Desktop Tauri 2 桌面壳、Mobile React Native 移动端。  
-> 评审依据：OpsDock 高安全运维场景原则（防误操作、能力驱动显隐、同构跨端一致、未知/离线安全降级）。
+# OpsDock · UI Prototype Rationality Review
 
-## 一、核心设计目标与评审维度
+> Scope: Web Core Workbench (P0), Web P1 Extension Panels, Desktop Tauri 2 Shell, Mobile React Native App, and Bilingual i18n (`zh-CN` default / `en-US`).
 
-1. **信息架构与密度合理性**：运维控制台非营销页，首屏必须直达当前上下文（实例、工作区、环境/目标、待办审批、最近发布）与关键异常，拒绝冗余装饰卡片。
-2. **高风险操作防误操作（Safety Friction）**：生产目标标识（`PROD` 红标）、发布前必看 Diff 与冻结 `planDigest`、按目标回退而非盲目全局回退、SQL 只读/写分离与禁自批、应急破窗强制标注“事后必复盘”。
-3. **能力门控与插件解耦（Capability-Driven UI）**：后端关闭某插件时，前端导航栏与动作按钮必须自动隐藏（不出现点击后报错的死入口）；P1 扩展模块必须独立懒加载分包，不拖慢首屏加载。
-4. **跨实例与离线/降级安全**：切换实例/目标必须带 Epoch 隔离防止迟到响应污染；未知 Schema 控件必须降级为只读并锁止保存；移动端断网严禁缓存后自动提交审批。
+## 1. Evaluation Criteria
 
-## 二、分端原型逐项合理性核验
+1. **Operational Information Density**: High-signal engineering layout surfacing instance, workspace, target/environment context, pending approvals, and recent release states immediately without marketing fluff.
+2. **High-Risk Safety Friction**: Clear `PROD` banners, mandatory frozen `planDigest` and diff review before release, target-scoped rollback, read-only/write SQL separation, self-approval blocks, and mandatory post-incident review badges on emergency break-glass grants.
+3. **Capability-Driven Visibility**: Disabled plugins never leave broken menu entries; P1 modules load in a separate lazy chunk (`LazyP1Panels`).
+4. **Bilingual i18n Usability**: Default runtime UI locale is Simplified Chinese (`zh-CN`) with instant one-click switching to English (`en-US`) in both login and workspace views (Web, Desktop, Mobile) without losing unsaved state.
+5. **Cross-Instance, Degradation & Offline Safety**: Epoch guard drops stale responses across same-ID targets; unknown required schema widgets degrade to read-only and block save; mobile offline mode disables all writes with zero auto-replay queue.
 
-### 1. Web 核心工作台（`web-core-workbench.html`）
+## 2. Client-by-Client Sign-Off
 
-| 评审项 | 原型验证结论 | 合理性说明与落地要求 |
-| --- | --- | --- |
-| 顶部全局上下文栏 | **通过** | 固定展示 `实例名 + 模式(local/server) + 当前目标下拉选择器 + 环境徽章`，选到 `prod` 目标时顶部立即亮起红色 `PROD 生产目标警示条`，避免跨环境误操作。 |
-| 左侧能力门控导航 | **通过** | 仅渲染 `/api/v1/capabilities` 允许的模块（如 `m0-local` 仅展示工作台/服务/物料/审计/插件，不显示未启用的发布/审批/P1 菜单）；支持侧边栏折叠释放宽屏 Diff 空间。 |
-| 物料中心 Schema 表单 | **通过** | 依据 JSON Schema 动态渲染标准字段；遇到未知必填字段或未支持专用控件时，清晰提示只读降级原因并禁用「保存版本」按钮（对应 `ARC-34`）。 |
-| 双目标发布与 Diff 预览 | **通过** | 默认仅展示变更项（提供「显示未变更项」开关），明确呈现每个目标的 `changedRoles`、`effectiveBinding`、冻结 `planDigest` 与懒加载原始 Diff，不可逆步骤（如 `db.migration`）高亮人工恢复提示。 |
-| 按目标回退与时间线 | **通过** | 失败目标与未受影响目标分列展示，回退按钮精确绑定单个目标（`T-DEMO-A`），回退后时间线立即可见目标实际版本与健康证据。 |
-| 审批中心与插件诊断 | **通过** | 申请人与当前登录用户一致时，审批按钮禁用并提示「禁止自批」；插件诊断页直观显示 `factoryCalls`、`connections`、`activeTasks`，停用操作走「排空停用（Drain）」。 |
+| Surface | Prototype | Decision | Key Verified Controls |
+| --- | --- | --- | --- |
+| Web Core (P0) | `web-core-workbench.html` | **Approved** | Global target context + `PROD` alert bar, capability-gated nav, `zh-CN`/`en-US` switcher, schema read-only degradation, dual-target diff + single-target rollback, self-approval block, plugin drain |
+| Web P1 Extensions | `web-p1-modules.html` | **Approved** | Dynamic plugin visibility, `RESULT_UNKNOWN` zero-replay warning, `***MASKED***` SQL result cells, break-glass `reviewNeeded` badge, live canary NGINX preview, freeze window & drift alerts |
+| Desktop Tauri 2 | `desktop-shell.html` | **Approved** | Local Sidecar vs Remote 0-sidecar clarity, `T-DEMO-A` cross-instance epoch isolation log, owned-process-only exit guard |
+| Mobile React Native | `mobile-app.html` | **Approved** | Focused on-call layout (Releases / Schema Guard / Connect), `zh-CN`/`en-US` toggle, loopback URL block, offline read-only banner, background-resume revocation lock |
 
-### 2. Web P1 扩展模块（`web-p1-modules.html`）
+## 3. Conclusion
 
-| 评审项 | 原型验证结论 | 合理性说明与落地要求 |
-| --- | --- | --- |
-| 按需加载与菜单显隐 | **通过** | P1 五大模块（主机作业、SQL 工作台、临时授权、网关路由、轻量流水线）全部按 `ops.hosts`/`db.workbench`/`access.grants`/`gateway.routes`/`ci.builtin` 显隐，并拆分独立异步 chunk（实测 `LazyP1Panels` 仅 `6.73 kB`）。 |
-| 主机与受控批量作业 | **通过** | 作业仅允许选择版本化模板 + 参数，禁止任意高危裸命令；遇到 `RESULT_UNKNOWN` 时明确红色警示「状态未知 · 已阻断自动重放，请先核查现场」。 |
-| SQL 只读脱敏工作台与工单 | **通过** | 强区分「只读查询 Tab」与「变更工单 Tab」；敏感列（如 `phone`）结果表格强制显示 `***MASKED***` 徽标与脱敏列清单；写操作与无 `WHERE` 风险语句在提交前即标红提示，执行必须双人审批。 |
-| 临时授权与应急破窗 | **通过** | 列表中显式展示剩余有效期（TTL）、策略状态（`active`/`expired`/`revoked`），应急破窗记录强制带有「应急破窗 · 需事后复盘」警示标签。 |
-| 网关金丝雀与 NGINX 预览 | **通过** | 金丝雀权重以直观比例条/滑块展示稳定版 vs 灰度版流量切分，并实时预览生成的 `nginx.conf` 避免黑盒下发。 |
-| 冻结窗、漂移与全局检索 | **通过** | 存在生效冻结窗时顶部醒目提示受控环境；漂移检测对比「期望版本 vs 实测绑定」并高亮差异行；全局检索结果标注资源类型与项目，服务端权限过滤后渲染。 |
-
-### 3. Desktop Tauri 2 桌面壳（`desktop-shell.html`）
-
-| 评审项 | 原型验证结论 | 合理性说明与落地要求 |
-| --- | --- | --- |
-| 本机 vs 远端模式清晰分离 | **通过** | 左侧实例切换 rail 明确标识「本机 Sidecar（127.0.0.1）」与「远端服务端（HTTPS）」，切换至远端模式时 Sidecar 状态徽标明确显示 `未启动（0 本机进程）`。 |
-| 同名目标跨实例防串扰 | **通过** | 两个实例均包含 `T-DEMO-A` 时，实例切换递增 `epoch`，顶部展示当前实例指纹与已丢弃的旧实例迟到响应计数（对应 `ARC-15`）。 |
-| 安全退出提示 | **通过** | 退出时明确告知仅停止由桌面壳自身拉起的 Sidecar，绝不误杀用户手动独立运行的 `opsdock` 后台服务（对应 `ARC-14`）。 |
-
-### 4. Mobile React Native 移动端（`mobile-app.html`）
-
-| 评审项 | 原型验证结论 | 合理性说明与落地要求 |
-| --- | --- | --- |
-| 移动场景克制聚焦 | **通过** | 移动端定位为「值班查看 + 审批 + 应急核查」，不强塞桌面级复杂 YAML/Diff 全屏编辑，底部导航精简为「发布 / 审批 / 连接与模式」。 |
-| 连接安全守卫 | **通过** | 默认拦截 `localhost` / `127.0.0.1` 手机回环地址并给出局域网/HTTPS 域名修正提示。 |
-| 断网只读与零自动提交 | **通过** | 断网时顶部固定橙色「离线只读模式」横幅，审批/操作按钮立即禁用且不写入离线重发队列（对应 `ARC-16`）。 |
-| 未知控件降级与切回撤权 | **通过** | 遇到未支持的专用 Schema 控件展示降级提示卡并禁用保存；应用从后台切回前台若检测到令牌被撤销，立即清空本地状态并锁定至重新登录页（对应 `ARC-36`）。 |
-
-## 三、评审结论
-
-- **评审状态**：**通过（Approved）**
-- **后续约束**：任何新增业务页面、表单流或导航调整，均须先在 `docs/design/prototypes/` 补充或迭代对应 HTML 原型并更新本评审记录，确认交互合理性与防误操作边界后，再修改 `apps/{web,desktop,mobile}` 与 `packages/ui` 代码。
+- **Status**: **Approved**
+- **Ongoing Rule**: All future UI additions or layout revisions must update the prototypes in `docs/design/prototypes/` and append a review entry here before modifying production UI code.

@@ -1,19 +1,21 @@
-# 插件开发指南（`opsdock.plugin/v1`）
+> **Language**: **English** | [简体中文](plugin-development.zh-CN.md)
 
-新增同类插件不得修改 `internal/kernel/`、`internal/modules/approvals/` 或 `internal/modules/releases/`。
+# Plugin Development Guide (`opsdock.plugin/v1`)
 
-## 最小步骤
+Adding a new material provider, deployer, approval channel, CI connector, observability provider, or datasource driver must **never** modify `internal/kernel/`, `internal/modules/approvals/`, or `internal/modules/releases/`.
 
-1. 在 `plugins/<family>/<name>/plugin.go` 实现 `kernel.PluginFactory` 与 `kernel.Plugin` 接口。
-2. 禁止在插件内编写 `func init()` 副作用、全局连接或后台协程。
-3. 实现对应专业小接口：`ports.MaterialProvider`、`ports.Deployer`、`ports.ApprovalProvider`、`ports.CIProvider`、`ports.ObservabilityProvider` 或 `ports.DataSourceProvider`。
-4. 在装配层（`internal/bootstrap/`）显式登记工厂。
-5. 运行回归验证：
+## Minimal Steps
+
+1. Implement `kernel.PluginFactory` and `kernel.Plugin` under `plugins/<family>/<name>/plugin.go`.
+2. **Zero `func init()` side effects**: do not create global connections, goroutines, or `init()` hooks inside `plugins/`.
+3. Implement the focused port interface: `ports.MaterialProvider`, `ports.Deployer`, `ports.ApprovalProvider`, `ports.CIProvider`, `ports.ObservabilityProvider`, `ports.JobExecutor`, or `ports.SQLDriverExecutor`.
+4. Register the factory explicitly in `internal/bootstrap/`.
+5. Run boundary and extensibility regression tests:
    ```bash
    go test -v -count=1 ./tests/arch/... ./tests/m7/...
    ```
 
-## 参考样例（ARC-39 零内核改动）
+## Reference Examples (ARC-39 Zero Kernel Changes)
 
 - `plugins/examples/db_example/plugin.go`
 - `plugins/examples/deploy_example/plugin.go`

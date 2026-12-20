@@ -1,21 +1,25 @@
-# OpsDock · 运维坞
+> **Language**: **English** | [简体中文](README.zh-CN.md)
+
+# OpsDock
 
 **One Core. Endless Possibilities.**  
-一个内核，无限可能。
+A unified, plugin-driven operations and release control plane built in Go, React, Tauri 2, and React Native.
 
-OpsDock 面向需要在多个环境与集群之间发布、审批和恢复服务的团队，也能在个人电脑上以最小组合（SQLite + 隔离演练）零外部依赖启动。
+OpsDock serves teams deploying, approving, and recovering services across multiple environments and clusters—while running locally on a single laptop with zero external dependencies (SQLite + isolated sandbox deployer).
 
-## 核心架构特性
+## Core Architecture Highlights
 
-- **轻内核与严格依赖边界**：`internal/kernel` 不依赖数据库驱动、HTTP 框架或业务 SDK（由 `tests/arch/boundary_test.go` 自动校验）。
-- **本地与服务端同构**：同一份 Go 业务代码与同一个 `opsdock` 二进制支持本地 SQLite（`local`）和服务端 PostgreSQL 16（`server`），按 `--roles api,scheduler,worker` 独立扩容。
-- **统一插件与零副作用禁用**：显式注册、DAG 依赖校验、环检测、冲突报告；禁用插件工厂调用数为零、无后台任务、无连接。
-- **统一物料与冻结发布计划**：`MaterialType` / `MaterialSchema` (JSON Schema 2020-12) / `Material` / 不可变 `MaterialVersion` / `ReleaseBundle` / 确定性 `planDigest`。已通过交接包全部 12 项契约向量（`D01`–`D12`）。
-- **跨端共享契约**：`api/openapi.yaml` (OpenAPI 3.1.1) 生成 `@opsdock/sdk`，由 Web（React/Vite）、桌面端（Tauri 2 + Go sidecar）、移动端（`@opsdock/mobile`）共享。
+- **Lightweight Kernel & Strict Dependency Boundaries**: `internal/kernel` has zero dependencies on storage drivers, HTTP frameworks, or business SDKs (continuously enforced by `tests/arch/boundary_test.go`).
+- **Local & Server Isomorphism**: One unified Go codebase and one `opsdock` binary power both local single-process SQLite mode (`local`) and multi-replica PostgreSQL 16 deployments (`server`) scaled independently by `--roles api,scheduler,worker`.
+- **Zero-Side-Effect Plugins**: Explicit factory registration, DAG dependency validation, cycle detection, and conflict reporting. Disabled plugins have `FactoryCalls == 0`, zero connections, and zero background tasks.
+- **Unified Materials & Frozen Release Plans**: `MaterialType` / `MaterialSchema` (JSON Schema 2020-12) / `Material` / immutable `MaterialVersion` / `ReleaseBundle` / deterministic `planDigest`. Passes all 12 official contract vectors (`D01`–`D12`).
+- **Bilingual System i18n**: Product UI defaults to Simplified Chinese (`zh-CN`) and switches seamlessly to English (`en-US`); project documentation defaults to English with Simplified Chinese companions.
+- **Shared Cross-Client Contract**: `api/openapi.yaml` (OpenAPI 3.1.1) generates `@opsdock/sdk`, shared across Web (`apps/web`), Desktop (`apps/desktop`, Tauri 2 + Go sidecar), and Mobile (`apps/mobile`, React Native / Expo).
+- **Optional P1 Business Modules**: Host inventory & controlled batch jobs (`OPS-01..06`), host deployers (`deploy.docker`, `deploy.systemd`, `deploy.pm2`), database read-only masked SQL workbench & approval-bound SQL tickets (`DB-01..08`), temporary grants & emergency break-glass (`IAM-07/10`), Feishu OA approval (`IAM-11`), gateway canary routing & NGINX preview (`GW-01..03`), built-in lightweight CI, freeze windows, drift detection, and authz-filtered global search.
 
-## 快速开始
+## Quick Start
 
-### 本地最小模式（M0，零外部依赖）
+### Local Minimal Mode (M0, Zero External Dependencies)
 
 ```bash
 go build -o bin/opsdock ./cmd/opsdock
@@ -23,13 +27,16 @@ go build -o bin/opsdock ./cmd/opsdock
 ./bin/opsdock start --config configs/m0-local.yaml
 ```
 
-### 本地演练模式（M1，含模板、审批、沙箱发布与回退）
+### Local Full Sandbox / P1 Mode
 
 ```bash
-./bin/opsdock start --config configs/local.yaml
+pnpm --filter @opsdock/web build
+./bin/opsdock start --config configs/local.yaml --static-dir ./apps/web/dist --listen 127.0.0.1:8080
+# Or enable all P1 business modules:
+./bin/opsdock start --config configs/p1-full.yaml --static-dir ./apps/web/dist --listen 127.0.0.1:8080
 ```
 
-### 服务端多副本（M2，PostgreSQL 16）
+### Multi-Replica Server Mode (PostgreSQL 16)
 
 ```bash
 export OPSDOCK_DATABASE_URL="postgres://..."
@@ -39,23 +46,24 @@ export OPSDOCK_DATABASE_URL="postgres://..."
 ./bin/opsdock start --config configs/server.yaml --roles worker
 ```
 
-## 文档导航
+## Documentation
 
-- [开发原则与工程规范（含 UI 原型先行原则）](docs/development-principles.md)
-- [UI 原型设计归档库（Web P0/P1 · Desktop · Mobile）](docs/design/prototypes/README.md)
-- [实施进度总表（首期 68 项 + P1 扩展）](docs/implementation-status.md)
-- [验收与交付报告（含 7 问解答与基准实测）](docs/verification-report.md)
-- [技术栈决策记录 ADR-0001](docs/decisions/0001-stack.md)
-- [UI 原型先行决策记录 ADR-0002](docs/decisions/0002-ui-prototype-first.md)
-- [本地快速启动指南](docs/guides/local-quickstart.md)
-- [服务端部署、多副本与备份恢复指南](docs/guides/server-deployment.md)
-- [插件开发指南](docs/guides/plugin-development.md)
-- [三端构建指南](docs/guides/client-builds.md)
+- [Development Principles & Engineering Standards (incl. UI Prototype-First)](docs/development-principles.md) ([中文](docs/development-principles.zh-CN.md))
+- [UI Prototype Archive (Web P0/P1 · Desktop · Mobile)](docs/design/prototypes/README.md) ([中文](docs/design/prototypes/README.zh-CN.md))
+- [Implementation Status Matrix (M0–M7 + P1)](docs/implementation-status.md) ([中文](docs/implementation-status.zh-CN.md))
+- [Verification & Delivery Report](docs/verification-report.md) ([中文](docs/verification-report.zh-CN.md))
+- [ADR-0001: Technology Stack Baseline](docs/decisions/0001-stack.md) ([中文](docs/decisions/0001-stack.zh-CN.md))
+- [ADR-0002: UI Prototype-First Gate](docs/decisions/0002-ui-prototype-first.md) ([中文](docs/decisions/0002-ui-prototype-first.zh-CN.md))
+- [Local Quickstart Guide](docs/guides/local-quickstart.md) ([中文](docs/guides/local-quickstart.zh-CN.md))
+- [Server Deployment, Multi-Replica & Backup/Restore Guide](docs/guides/server-deployment.md) ([中文](docs/guides/server-deployment.zh-CN.md))
+- [Plugin Development Guide](docs/guides/plugin-development.md) ([中文](docs/guides/plugin-development.zh-CN.md))
+- [Cross-Client Build Guide](docs/guides/client-builds.md) ([中文](docs/guides/client-builds.zh-CN.md))
 
-## 一键验证命令
+## Verification & Release Scripts
 
 ```bash
-./scripts/verify-m0.sh          # M0 离线端到端 CLI 验收
-./scripts/benchmark-arc20.sh    # ARC-20 轻量化与多副本基准实测
-./scripts/check-codegen.sh      # ARC-40 全量代码生成零差异与干净重建校验
+./scripts/verify-m0.sh                # M0 offline end-to-end CLI verification
+./scripts/benchmark-arc20.sh          # ARC-20 binary size, RSS & multi-replica benchmark
+./scripts/check-codegen.sh            # ARC-40 sqlc/SDK zero-drift & full rebuild check
+./scripts/release.sh --version v0.1.0 # Multi-platform release packaging & smoke test
 ```
