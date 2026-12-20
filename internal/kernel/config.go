@@ -14,6 +14,7 @@ import (
 type Config struct {
 	SchemaVersion int             `yaml:"schemaVersion" json:"schemaVersion"`
 	Profile       string          `yaml:"profile" json:"profile"` // local | server | server-test
+	Edition       string          `yaml:"edition,omitempty" json:"edition,omitempty"` // personal | team | enterprise
 	InstanceID    string          `yaml:"instanceId,omitempty" json:"instanceId,omitempty"`
 	Roles         []string        `yaml:"roles" json:"roles"`
 	HTTP          HTTPConfig      `yaml:"http" json:"http"`
@@ -26,9 +27,10 @@ type Config struct {
 }
 
 type HTTPConfig struct {
-	Listen         string   `yaml:"listen" json:"listen"`
-	AllowedOrigins []string `yaml:"allowedOrigins,omitempty" json:"allowedOrigins,omitempty"`
-	StaticDir      string   `yaml:"staticDir,omitempty" json:"staticDir,omitempty"`
+	Listen          string   `yaml:"listen" json:"listen"`
+	AllowedOrigins  []string `yaml:"allowedOrigins,omitempty" json:"allowedOrigins,omitempty"`
+	StaticDir       string   `yaml:"staticDir,omitempty" json:"staticDir,omitempty"`
+	RateLimitPerMin int      `yaml:"rateLimitPerMin,omitempty" json:"rateLimitPerMin,omitempty"`
 }
 
 type StorageConfig struct {
@@ -72,6 +74,7 @@ type CLIOverrides struct {
 	StaticDir  string
 	InstanceID string
 	NodeID     string
+	Edition    string
 }
 
 // LoadConfig reads YAML, applies OPSDOCK_ environment overrides, then CLI overrides, and validates.
@@ -132,6 +135,9 @@ func LoadConfig(path string, overrides CLIOverrides) (Config, error) {
 func applyEnvOverrides(cfg *Config) {
 	if v := os.Getenv("OPSDOCK_PROFILE"); v != "" {
 		cfg.Profile = v
+	}
+	if v := os.Getenv("OPSDOCK_EDITION"); v != "" {
+		cfg.Edition = v
 	}
 	if v := os.Getenv("OPSDOCK_INSTANCE_ID"); v != "" {
 		cfg.InstanceID = v
@@ -198,6 +204,9 @@ func applyCLIOverrides(cfg *Config, o CLIOverrides) {
 	if o.NodeID != "" {
 		cfg.Cluster.NodeID = o.NodeID
 	}
+	if o.Edition != "" {
+		cfg.Edition = o.Edition
+	}
 }
 
 func splitCSV(s string) []string {
@@ -221,6 +230,13 @@ func (c Config) Validate() error {
 	case "local", "server", "server-test":
 	default:
 		return NewError(ErrCodeSchemaInvalid, "profile must be local, server, or server-test").WithLocation("profile", "", "")
+	}
+	if c.Edition != "" {
+		switch c.Edition {
+		case "personal", "team", "enterprise":
+		default:
+			return NewError(ErrCodeSchemaInvalid, "edition must be personal, team, or enterprise").WithLocation("edition", "", "")
+		}
 	}
 	if len(c.Roles) == 0 {
 		return NewError(ErrCodeSchemaInvalid, "at least one role is required").WithLocation("roles", "", "")
