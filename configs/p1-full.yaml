@@ -40,4 +40,6 @@ plugins:
     - governance
     - insights
     - datasource.redis
+    - cloudops
+    - cloud.s3
   settings: {}

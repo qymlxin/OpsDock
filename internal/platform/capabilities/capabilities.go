@@ -74,6 +74,8 @@ func (s *Service) Resolve(ctx context.Context, p kernel.Principal, targetID stri
 		{"ci.builtin.run", "ci.builtin"},
 		{"governance.topology", "governance"},
 		{"insights.dora", "insights"},
+		{"cloud.read", "cloudops"},
+		{"cloud.write", "cloudops"},
 		{"audit.read", ""},
 		{"admin.plugins.read", ""},
 	}
@@ -160,6 +162,9 @@ func (s *Service) Resolve(ctx context.Context, p kernel.Principal, targetID stri
 	}
 	if s.plugins.IsEnabled("insights") {
 		features = append(features, "insights.center")
+	}
+	if s.plugins.IsEnabled("cloudops") {
+		features = append(features, "cloudops.center")
 	}
 
 	cfgEpoch := s.cfg.Cluster.ConfigEpoch
