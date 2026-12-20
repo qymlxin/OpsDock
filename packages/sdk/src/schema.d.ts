@@ -2587,6 +2587,308 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/p3/edge/nodes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 查询边缘与离线节点清单 (RUN-13 / PLT-11) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description 边缘节点列表 */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            items: components["schemas"]["EdgeNode"][];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/p3/edge/nodes/{id}/reconcile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 边缘节点上线对账（跳过过期指令与繁忙重启）(RUN-13 / PLT-11) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description 对账结果 */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["EdgeSyncDecision"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/p3/edge/rollouts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 查询边缘下发任务清单 (RUN-13) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description 边缘下发列表 */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            items: components["schemas"]["EdgeRollout"][];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/p3/remediations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 查询自愈规则与熔断状态 (PLT-10) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description 自愈规则列表 */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            items: components["schemas"]["RemediationRule"][];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/p3/remediations/{id}/trigger": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 触发受控自愈并执行冷却/熔断检查 (PLT-10) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description 执行与熔断结果 */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RemediationTriggerResult"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/p3/iac/plans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 查询 IaC 资源计划与审批状态 (CLD-08) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description IaC 计划列表 */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            items: components["schemas"]["IaCPlan"][];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/p3/dr-drills": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 查询跨区容灾演练记录 (CLD-09) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description 容灾演练列表 */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            items: components["schemas"]["DRDrill"][];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/p3/gateway/migration-check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 多流量入口迁移鉴权兼容校验 (GW-09) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description 迁移兼容性结果 */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["GatewayMigrationCheck"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -3278,6 +3580,87 @@ export interface components {
             safeToDrain: boolean;
             impactedServices: string[];
             reason: string;
+        };
+        EdgeNode: {
+            id: string;
+            workspaceId: string;
+            region: string;
+            site: string;
+            deviceGroup: string;
+            arch: string;
+            currentVersion: string;
+            online: boolean;
+            busyWindow: boolean;
+            lastSeenAt: string;
+        };
+        EdgeRollout: {
+            id: string;
+            workspaceId: string;
+            targetGroup: string;
+            version: string;
+            arch: string;
+            maxConcurrency: number;
+            expiresAt: string;
+            forceReboot: boolean;
+            status: string;
+            createdAt: string;
+        };
+        EdgeSyncDecision: {
+            nodeId: string;
+            appliedVersions: string[];
+            skippedExpired: string[];
+            deferredBusy: string[];
+            archMismatch: string[];
+        };
+        RemediationRule: {
+            id: string;
+            workspaceId: string;
+            alertFingerprint: string;
+            runbookId: string;
+            cooldownSec: number;
+            maxRetries: number;
+            triggerCount: number;
+            circuitOpen: boolean;
+            lastActionAt?: string;
+            status: string;
+        };
+        RemediationTriggerResult: {
+            ruleId: string;
+            executed: boolean;
+            escalatedHuman: boolean;
+            circuitOpen: boolean;
+            triggerCount: number;
+            reason: string;
+        };
+        IaCPlan: {
+            id: string;
+            workspaceId: string;
+            provider: string;
+            planDigest: string;
+            estimatedDeltaUsd: number;
+            destroyCount: number;
+            backupVerified: boolean;
+            approvalId: string;
+            status: string;
+            createdAt: string;
+        };
+        DRDrill: {
+            id: string;
+            workspaceId: string;
+            sourceRegion: string;
+            targetRegion: string;
+            rpoSeconds: number;
+            rtoSeconds: number;
+            replicationLagSec: number;
+            consistencyOk: boolean;
+            status: string;
+            executedAt: string;
+        };
+        GatewayMigrationCheck: {
+            sourceGateway: string;
+            targetGateway: string;
+            incompatiblePolicies: string[];
+            compatible: boolean;
         };
     };
     responses: never;

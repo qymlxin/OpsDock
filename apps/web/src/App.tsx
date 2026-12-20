@@ -22,6 +22,7 @@ const LazyGovernancePanels = React.lazy(() => import("./LazyGovernancePanels"));
 const LazyP2InsightsPanel = React.lazy(() => import("./LazyP2InsightsPanel"));
 const LazyCloudOpsPanel = React.lazy(() => import("./LazyCloudOpsPanel"));
 const LazyOpsGovPanel = React.lazy(() => import("./LazyOpsGovPanel"));
+const LazyP3EdgeAutoPanel = React.lazy(() => import("./LazyP3EdgeAutoPanel"));
 
 const serviceFormSchema = z.object({
   id: z.string().min(1, "服务 ID 不能为空"),
@@ -72,7 +73,8 @@ type Tab =
   | "governance"
   | "insights"
   | "cloudops"
-  | "opsgov";
+  | "opsgov"
+  | "edgeauto";
 
 export function App() {
   const store = useConnectionStore();
@@ -301,6 +303,7 @@ export function App() {
     { id: "insights", label: t(store.locale, "nav.insights"), icon: <Workflow size={14} />, visible: hasFeature(caps, "insights.center") },
     { id: "cloudops", label: t(store.locale, "nav.cloudops"), icon: <Globe size={14} />, visible: hasFeature(caps, "cloudops.center") },
     { id: "opsgov", label: t(store.locale, "nav.opsgov"), icon: <Server size={14} />, visible: hasFeature(caps, "opsgov.center") },
+    { id: "edgeauto", label: t(store.locale, "nav.edgeauto"), icon: <Rocket size={14} />, visible: hasFeature(caps, "edgeauto.center") },
     { id: "audit", label: t(store.locale, "nav.audit"), icon: <History size={14} />, visible: hasAction(caps, "audit.read") },
     { id: "plugins", label: t(store.locale, "nav.plugins"), icon: <PlugZap size={14} />, visible: hasAction(caps, "admin.plugins.read") },
   ] as Array<{ id: Tab; label: string; icon: React.ReactNode; visible: boolean }>).filter((n) => n.visible);
@@ -854,6 +857,11 @@ export function App() {
           {tab === "opsgov" && (
             <React.Suspense fallback={<div className="od-card">{t(store.locale, "p1.loading")}</div>}>
               <LazyOpsGovPanel client={client} locale={store.locale} />
+            </React.Suspense>
+          )}
+          {tab === "edgeauto" && (
+            <React.Suspense fallback={<div className="od-card">{t(store.locale, "p1.loading")}</div>}>
+              <LazyP3EdgeAutoPanel client={client} locale={store.locale} />
             </React.Suspense>
           )}
         </main>

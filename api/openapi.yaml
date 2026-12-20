@@ -835,6 +835,103 @@ components:
         safeToDrain: { type: boolean }
         impactedServices: { type: array, items: { type: string } }
         reason: { type: string }
+    EdgeNode:
+      type: object
+      required: [id, workspaceId, region, site, deviceGroup, arch, currentVersion, online, busyWindow, lastSeenAt]
+      properties:
+        id: { type: string }
+        workspaceId: { type: string }
+        region: { type: string }
+        site: { type: string }
+        deviceGroup: { type: string }
+        arch: { type: string }
+        currentVersion: { type: string }
+        online: { type: boolean }
+        busyWindow: { type: boolean }
+        lastSeenAt: { type: string }
+    EdgeRollout:
+      type: object
+      required: [id, workspaceId, targetGroup, version, arch, maxConcurrency, expiresAt, forceReboot, status, createdAt]
+      properties:
+        id: { type: string }
+        workspaceId: { type: string }
+        targetGroup: { type: string }
+        version: { type: string }
+        arch: { type: string }
+        maxConcurrency: { type: integer }
+        expiresAt: { type: string }
+        forceReboot: { type: boolean }
+        status: { type: string }
+        createdAt: { type: string }
+    EdgeSyncDecision:
+      type: object
+      required: [nodeId, appliedVersions, skippedExpired, deferredBusy, archMismatch]
+      properties:
+        nodeId: { type: string }
+        appliedVersions: { type: array, items: { type: string } }
+        skippedExpired: { type: array, items: { type: string } }
+        deferredBusy: { type: array, items: { type: string } }
+        archMismatch: { type: array, items: { type: string } }
+    RemediationRule:
+      type: object
+      required: [id, workspaceId, alertFingerprint, runbookId, cooldownSec, maxRetries, triggerCount, circuitOpen, status]
+      properties:
+        id: { type: string }
+        workspaceId: { type: string }
+        alertFingerprint: { type: string }
+        runbookId: { type: string }
+        cooldownSec: { type: integer }
+        maxRetries: { type: integer }
+        triggerCount: { type: integer }
+        circuitOpen: { type: boolean }
+        lastActionAt: { type: string }
+        status: { type: string }
+    RemediationTriggerResult:
+      type: object
+      required: [ruleId, executed, escalatedHuman, circuitOpen, triggerCount, reason]
+      properties:
+        ruleId: { type: string }
+        executed: { type: boolean }
+        escalatedHuman: { type: boolean }
+        circuitOpen: { type: boolean }
+        triggerCount: { type: integer }
+        reason: { type: string }
+    IaCPlan:
+      type: object
+      required: [id, workspaceId, provider, planDigest, estimatedDeltaUsd, destroyCount, backupVerified, approvalId, status, createdAt]
+      properties:
+        id: { type: string }
+        workspaceId: { type: string }
+        provider: { type: string }
+        planDigest: { type: string }
+        estimatedDeltaUsd: { type: number }
+        destroyCount: { type: integer }
+        backupVerified: { type: boolean }
+        approvalId: { type: string }
+        status: { type: string }
+        createdAt: { type: string }
+    DRDrill:
+      type: object
+      required: [id, workspaceId, sourceRegion, targetRegion, rpoSeconds, rtoSeconds, replicationLagSec, consistencyOk, status, executedAt]
+      properties:
+        id: { type: string }
+        workspaceId: { type: string }
+        sourceRegion: { type: string }
+        targetRegion: { type: string }
+        rpoSeconds: { type: integer }
+        rtoSeconds: { type: integer }
+        replicationLagSec: { type: integer }
+        consistencyOk: { type: boolean }
+        status: { type: string }
+        executedAt: { type: string }
+    GatewayMigrationCheck:
+      type: object
+      required: [sourceGateway, targetGateway, incompatiblePolicies, compatible]
+      properties:
+        sourceGateway: { type: string }
+        targetGateway: { type: string }
+        incompatiblePolicies: { type: array, items: { type: string } }
+        compatible: { type: boolean }
 paths:
   /health/ready:
     get:
@@ -1850,3 +1947,113 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/NodeMaintenanceCheck' }
+  /api/v1/p3/edge/nodes:
+    get:
+      security: [{ bearerAuth: [] }]
+      summary: 查询边缘与离线节点清单 (RUN-13 / PLT-11)
+      responses:
+        "200":
+          description: 边缘节点列表
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/EdgeNode' } }
+  /api/v1/p3/edge/nodes/{id}/reconcile:
+    post:
+      security: [{ bearerAuth: [] }]
+      summary: 边缘节点上线对账（跳过过期指令与繁忙重启）(RUN-13 / PLT-11)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: 对账结果
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/EdgeSyncDecision' }
+  /api/v1/p3/edge/rollouts:
+    get:
+      security: [{ bearerAuth: [] }]
+      summary: 查询边缘下发任务清单 (RUN-13)
+      responses:
+        "200":
+          description: 边缘下发列表
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/EdgeRollout' } }
+  /api/v1/p3/remediations:
+    get:
+      security: [{ bearerAuth: [] }]
+      summary: 查询自愈规则与熔断状态 (PLT-10)
+      responses:
+        "200":
+          description: 自愈规则列表
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/RemediationRule' } }
+  /api/v1/p3/remediations/{id}/trigger:
+    post:
+      security: [{ bearerAuth: [] }]
+      summary: 触发受控自愈并执行冷却/熔断检查 (PLT-10)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: 执行与熔断结果
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RemediationTriggerResult' }
+  /api/v1/p3/iac/plans:
+    get:
+      security: [{ bearerAuth: [] }]
+      summary: 查询 IaC 资源计划与审批状态 (CLD-08)
+      responses:
+        "200":
+          description: IaC 计划列表
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/IaCPlan' } }
+  /api/v1/p3/dr-drills:
+    get:
+      security: [{ bearerAuth: [] }]
+      summary: 查询跨区容灾演练记录 (CLD-09)
+      responses:
+        "200":
+          description: 容灾演练列表
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/DRDrill' } }
+  /api/v1/p3/gateway/migration-check:
+    post:
+      security: [{ bearerAuth: [] }]
+      summary: 多流量入口迁移鉴权兼容校验 (GW-09)
+      responses:
+        "200":
+          description: 迁移兼容性结果
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/GatewayMigrationCheck' }

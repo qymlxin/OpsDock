@@ -59,6 +59,14 @@ export type DBDiagnosticReport = components["schemas"]["DBDiagnosticReport"];
 export type DBSessionKillResult = components["schemas"]["DBSessionKillResult"];
 export type HelmDiffResult = components["schemas"]["HelmDiffResult"];
 export type NodeMaintenanceCheck = components["schemas"]["NodeMaintenanceCheck"];
+export type EdgeNode = components["schemas"]["EdgeNode"];
+export type EdgeRollout = components["schemas"]["EdgeRollout"];
+export type EdgeSyncDecision = components["schemas"]["EdgeSyncDecision"];
+export type RemediationRule = components["schemas"]["RemediationRule"];
+export type RemediationTriggerResult = components["schemas"]["RemediationTriggerResult"];
+export type IaCPlan = components["schemas"]["IaCPlan"];
+export type DRDrill = components["schemas"]["DRDrill"];
+export type GatewayMigrationCheck = components["schemas"]["GatewayMigrationCheck"];
 
 export class OpsDockApiError extends Error {
   readonly status: number;
@@ -506,6 +514,35 @@ export class OpsDockClient {
     return this.request<NodeMaintenanceCheck>("/api/v1/opsgov/k8s/node-maintenance", {
       method: "POST",
       body: JSON.stringify({ nodeName, workloads }),
+    });
+  }
+
+  // --- v0.5.0 P3 Edge, Self-Healing & Enterprise Resilience ---
+  listEdgeNodes() {
+    return this.request<{ items: EdgeNode[] }>("/api/v1/p3/edge/nodes");
+  }
+  reconcileEdgeNode(id: string) {
+    return this.request<EdgeSyncDecision>(`/api/v1/p3/edge/nodes/${encodeURIComponent(id)}/reconcile`, { method: "POST" });
+  }
+  listEdgeRollouts() {
+    return this.request<{ items: EdgeRollout[] }>("/api/v1/p3/edge/rollouts");
+  }
+  listRemediationRules() {
+    return this.request<{ items: RemediationRule[] }>("/api/v1/p3/remediations");
+  }
+  triggerRemediation(id: string) {
+    return this.request<RemediationTriggerResult>(`/api/v1/p3/remediations/${encodeURIComponent(id)}/trigger`, { method: "POST" });
+  }
+  listIaCPlans() {
+    return this.request<{ items: IaCPlan[] }>("/api/v1/p3/iac/plans");
+  }
+  listDRDrills() {
+    return this.request<{ items: DRDrill[] }>("/api/v1/p3/dr-drills");
+  }
+  checkGatewayMigration(sourceGateway: string, targetGateway: string, policies: string[]) {
+    return this.request<GatewayMigrationCheck>("/api/v1/p3/gateway/migration-check", {
+      method: "POST",
+      body: JSON.stringify({ sourceGateway, targetGateway, policies }),
     });
   }
 }
