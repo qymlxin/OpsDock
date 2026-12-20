@@ -1,0 +1,354 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>OpsDock · v0.8.0 UX Onboarding, Grouped Nav &amp; Command Palette Prototype</title>
+  <style>
+    :root {
+      --od-bg: #f5f6f8;
+      --od-surface: #ffffff;
+      --od-surface-muted: #f0f2f5;
+      --od-border: #e1e4e8;
+      --od-text: #1f2328;
+      --od-text-muted: #59636e;
+      --od-accent: #2f54eb;
+      --od-accent-soft: #eef2ff;
+      --od-danger: #cf1322;
+      --od-warning: #d46b08;
+      --od-success: #237804;
+      --od-prod-bg: #fff1f0;
+      --od-prod-border: #ffa39e;
+      --od-prod-text: #a8071a;
+      --od-shadow: 0 1px 2px rgba(16, 24, 40, 0.05);
+      --od-modal-shadow: 0 18px 42px rgba(15, 23, 42, 0.22);
+    }
+    :root[data-theme="dark"] {
+      --od-bg: #0d1117;
+      --od-surface: #161b22;
+      --od-surface-muted: #1c2128;
+      --od-border: #30363d;
+      --od-text: #e6edf3;
+      --od-text-muted: #8b949e;
+      --od-accent: #58a6ff;
+      --od-accent-soft: rgba(88, 166, 255, 0.14);
+      --od-danger: #f85149;
+      --od-warning: #d29922;
+      --od-success: #3fb950;
+      --od-prod-bg: #3b1214;
+      --od-prod-border: #f85149;
+      --od-prod-text: #ffa198;
+      --od-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+      --od-modal-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      font-size: 13px;
+      color: var(--od-text);
+      background: var(--od-bg);
+    }
+    .shell { display: grid; grid-template-columns: 232px 1fr; min-height: 100vh; }
+    aside {
+      background: var(--od-surface);
+      border-right: 1px solid var(--od-border);
+      padding: 12px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .brand { display: flex; align-items: center; justify-content: space-between; padding: 2px 6px 6px; }
+    .brand-title { font-size: 14px; font-weight: 700; display: flex; align-items: center; gap: 7px; }
+    .brand-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--od-accent); box-shadow: 0 0 0 3px var(--od-accent-soft); }
+    .cmdk-trigger {
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+      width: 100%; padding: 6px 9px; border-radius: 6px;
+      border: 1px solid var(--od-border); background: var(--od-surface-muted);
+      color: var(--od-text-muted); font-size: 12px; cursor: pointer;
+    }
+    .kbd {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10.5px;
+      padding: 1px 5px; border-radius: 4px; border: 1px solid var(--od-border);
+      background: var(--od-surface); color: var(--od-text-muted);
+    }
+    .nav-scroll { display: flex; flex-direction: column; gap: 10px; overflow-y: auto; flex: 1; padding-right: 2px; }
+    .nav-group-label {
+      font-size: 10.5px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase;
+      color: var(--od-text-muted); padding: 2px 8px 3px;
+    }
+    .nav-group { display: flex; flex-direction: column; gap: 2px; }
+    .nav-btn {
+      display: flex; align-items: center; gap: 8px; padding: 6px 9px; border-radius: 6px;
+      border: 1px solid transparent; background: transparent; color: var(--od-text);
+      font-size: 12.5px; cursor: pointer; text-align: left;
+    }
+    .nav-btn:hover { background: var(--od-surface-muted); }
+    .nav-btn.active { background: var(--od-accent-soft); color: var(--od-accent); font-weight: 600; border-color: transparent; }
+    .sidebar-foot { display: grid; gap: 6px; border-top: 1px solid var(--od-border); padding-top: 8px; }
+    .od-btn {
+      display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; font-size: 12px;
+      border-radius: 5px; border: 1px solid var(--od-border); background: var(--od-surface);
+      color: var(--od-text); cursor: pointer;
+    }
+    .od-btn-primary { background: var(--od-accent); color: #fff; border-color: var(--od-accent); }
+    .od-btn-soft { background: var(--od-accent-soft); color: var(--od-accent); border-color: transparent; font-weight: 500; }
+    header {
+      background: var(--od-surface); border-bottom: 1px solid var(--od-border);
+      padding: 9px 18px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+    }
+    .prod-banner {
+      background: var(--od-prod-bg); border-bottom: 1px solid var(--od-prod-border);
+      color: var(--od-prod-text); padding: 7px 18px; font-size: 12px; font-weight: 600;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .od-badge {
+      display: inline-flex; align-items: center; gap: 4px; padding: 2px 7px; border-radius: 4px;
+      font-size: 11px; font-weight: 500; border: 1px solid var(--od-border); background: var(--od-surface-muted);
+    }
+    .od-badge-ok { color: var(--od-success); border-color: var(--od-success); }
+    .od-badge-prod { background: var(--od-prod-bg); border-color: var(--od-prod-border); color: var(--od-prod-text); }
+    .od-select { padding: 5px 8px; border: 1px solid var(--od-border); border-radius: 5px; background: var(--od-surface); color: var(--od-text); font-size: 12px; }
+    main { padding: 18px; display: grid; gap: 14px; max-width: 1280px; }
+    .od-card {
+      background: var(--od-surface); border: 1px solid var(--od-border); border-radius: 8px;
+      padding: 14px 16px; box-shadow: var(--od-shadow);
+    }
+    .onboarding {
+      border-left: 3px solid var(--od-accent);
+      background: linear-gradient(135deg, var(--od-surface) 0%, var(--od-surface-muted) 100%);
+    }
+    .progress-bar { height: 6px; border-radius: 99px; background: var(--od-border); overflow: hidden; margin: 10px 0 12px; }
+    .progress-fill { height: 100%; background: var(--od-accent); transition: width 0.25s ease; }
+    .step-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+    .step-card {
+      background: var(--od-surface); border: 1px solid var(--od-border); border-radius: 6px;
+      padding: 10px 12px; display: grid; gap: 6px;
+    }
+    .step-card.done { border-color: var(--od-success); }
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+    .kpi-val { font-size: 24px; font-weight: 700; margin-top: 4px; }
+    .empty-box {
+      border: 1px dashed var(--od-border); border-radius: 6px; padding: 24px 16px;
+      text-align: center; color: var(--od-text-muted); display: grid; gap: 8px; place-items: center;
+      margin-top: 8px;
+    }
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.45);
+      display: none; place-items: start center; padding-top: 86px; z-index: 40;
+    }
+    .modal-backdrop.open { display: grid; }
+    .cmdk-modal {
+      width: 540px; max-width: calc(100vw - 32px); background: var(--od-surface);
+      border: 1px solid var(--od-border); border-radius: 10px; box-shadow: var(--od-modal-shadow);
+      overflow: hidden;
+    }
+    .cmdk-input {
+      width: 100%; border: 0; border-bottom: 1px solid var(--od-border);
+      padding: 12px 14px; font-size: 13.5px; background: transparent; color: var(--od-text); outline: none;
+    }
+    .cmdk-list { max-height: 280px; overflow-y: auto; padding: 6px; display: grid; gap: 2px; }
+    .cmdk-item {
+      display: flex; justify-content: space-between; align-items: center; padding: 8px 10px;
+      border-radius: 6px; cursor: pointer; font-size: 12.5px;
+    }
+    .cmdk-item:hover { background: var(--od-accent-soft); color: var(--od-accent); }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11.5px; }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <aside>
+      <div class="brand">
+        <div class="brand-title"><span class="brand-dot"></span><span id="brandTitle">OpsDock 运维坞</span></div>
+        <span class="od-badge">v0.8</span>
+      </div>
+      <button class="cmdk-trigger" id="openCmdkBtn" type="button">
+        <span id="cmdkTriggerText">快速跳转模块或操作…</span>
+        <span class="kbd">⌘K</span>
+      </button>
+      <div class="nav-scroll">
+        <div class="nav-group">
+          <div class="nav-group-label" data-zh="核心交付" data-en="Core Delivery">核心交付</div>
+          <button class="nav-btn active" type="button" data-zh="工作台" data-en="Workbench">工作台</button>
+          <button class="nav-btn" type="button" data-zh="服务与目标" data-en="Services &amp; Targets">服务与目标</button>
+          <button class="nav-btn" type="button" data-zh="物料中心" data-en="Materials">物料中心</button>
+          <button class="nav-btn" type="button" data-zh="发布与回退" data-en="Releases &amp; Rollback">发布与回退</button>
+          <button class="nav-btn" type="button" data-zh="审批中心" data-en="Approvals">审批中心</button>
+        </div>
+        <div class="nav-group">
+          <div class="nav-group-label" data-zh="主机与数据" data-en="Ops &amp; Data">主机与数据</div>
+          <button class="nav-btn" type="button" data-zh="主机与作业" data-en="Hosts &amp; Jobs">主机与作业</button>
+          <button class="nav-btn" type="button" data-zh="SQL 工作台" data-en="SQL Workbench">SQL 工作台</button>
+          <button class="nav-btn" type="button" data-zh="效能与 Redis" data-en="Insights &amp; Redis">效能与 Redis</button>
+          <button class="nav-btn" type="button" data-zh="网关路由" data-en="Gateway Routes">网关路由</button>
+          <button class="nav-btn" type="button" data-zh="轻量流水线" data-en="Built-in CI">轻量流水线</button>
+        </div>
+        <div class="nav-group">
+          <div class="nav-group-label" data-zh="治理与多云" data-en="Governance &amp; Cloud">治理与多云</div>
+          <button class="nav-btn" type="button" data-zh="临时授权" data-en="Temporary Access">临时授权</button>
+          <button class="nav-btn" type="button" data-zh="治理与自监控" data-en="Governance &amp; Health">治理与自监控</button>
+          <button class="nav-btn" type="button" data-zh="云成本与运营" data-en="CloudOps &amp; FinOps">云成本与运营</button>
+          <button class="nav-btn" type="button" data-zh="运维治理深化" data-en="Ops Governance">运维治理深化</button>
+        </div>
+        <div class="nav-group">
+          <div class="nav-group-label" data-zh="边缘与全生态" data-en="Edge &amp; Ecosystem">边缘与全生态</div>
+          <button class="nav-btn" type="button" data-zh="边缘与自愈" data-en="Edge &amp; Self-Heal">边缘与自愈</button>
+          <button class="nav-btn" type="button" data-zh="全生态治理" data-en="Full Ecosystem">全生态治理</button>
+        </div>
+        <div class="nav-group">
+          <div class="nav-group-label" data-zh="系统与审计" data-en="System &amp; Audit">系统与审计</div>
+          <button class="nav-btn" type="button" data-zh="审计时间线" data-en="Audit Timeline">审计时间线</button>
+          <button class="nav-btn" type="button" data-zh="插件诊断" data-en="Plugin Diagnostics">插件诊断</button>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <button class="od-btn" id="langBtn" type="button">English</button>
+        <button class="od-btn" id="themeBtn" type="button" data-zh="切换暗色主题" data-en="Dark Theme">切换暗色主题</button>
+      </div>
+    </aside>
+
+    <div>
+      <header>
+        <span class="od-badge" id="instanceBadge">实例: opsdock-local (local)</span>
+        <span class="mono" style="color:var(--od-text-muted)" id="capBadge">能力版本: rev-12</span>
+        <div style="margin-left:auto;display:flex;align-items:center;gap:8px">
+          <span style="font-size:12px;color:var(--od-text-muted)" data-zh="目标上下文:" data-en="Target Context:">目标上下文:</span>
+          <select class="od-select" id="targetSelect">
+            <option value="">All Targets / 全部目标</option>
+            <option value="staging">T-DEMO-A (staging)</option>
+            <option value="prod" selected>T-PROD-A (prod)</option>
+          </select>
+          <button class="od-btn" id="hdrCmdkBtn" type="button">⌘K</button>
+        </div>
+      </header>
+
+      <div class="prod-banner" id="prodBanner">
+        <span data-zh="⚠ 生产环境上下文：当前已选中 T-PROD-A (prod)，所有变更需经双目标差异预检与独立审批。" data-en="⚠ PRODUCTION CONTEXT: Target T-PROD-A (prod) is active. Changes require frozen plan diff preview &amp; independent approval.">⚠ 生产环境上下文：当前已选中 T-PROD-A (prod)，所有变更需经双目标差异预检与独立审批。</span>
+        <span class="od-badge od-badge-prod">PROD GUARD</span>
+      </div>
+
+      <main>
+        <section class="od-card onboarding">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+            <div>
+              <strong style="font-size:14px" data-zh="新手引导：4 步跑通首次安全发布" data-en="Quick-Start Guide: 4 Steps to Your First Safe Release">新手引导：4 步跑通首次安全发布</strong>
+              <div style="color:var(--od-text-muted);font-size:12px;margin-top:3px" data-zh="按顺序完成目录登记与不可变物料绑定，或一键填充演示数据立即体验全生态能力。" data-en="Complete catalog registration and immutable material binding, or load demo data in one click to explore all modules.">按顺序完成目录登记与不可变物料绑定，或一键填充演示数据立即体验全生态能力。</div>
+            </div>
+            <div style="display:flex;gap:8px;align-items:center">
+              <span class="od-badge od-badge-ok" id="stepCounter">2 / 4</span>
+              <button class="od-btn od-btn-primary" id="seedBtn" type="button" data-zh="✨ 一键填充演示数据" data-en="✨ Load Interactive Demo Data">✨ 一键填充演示数据</button>
+            </div>
+          </div>
+          <div class="progress-bar"><div class="progress-fill" id="progressFill" style="width:50%"></div></div>
+          <div class="step-grid">
+            <div class="step-card done">
+              <div style="display:flex;justify-content:space-between"><strong data-zh="1. 登记服务" data-en="1. Register Service">1. 登记服务</strong><span class="od-badge od-badge-ok">✓</span></div>
+              <div style="color:var(--od-text-muted);font-size:11.5px" data-zh="如 order-api（归属项目与负责人）" data-en="e.g. order-api with project &amp; owner">如 order-api（归属项目与负责人）</div>
+              <button class="od-btn od-btn-soft" type="button" data-zh="前往服务目录 →" data-en="Open Services →">前往服务目录 →</button>
+            </div>
+            <div class="step-card done">
+              <div style="display:flex;justify-content:space-between"><strong data-zh="2. 登记部署目标" data-en="2. Register Target">2. 登记部署目标</strong><span class="od-badge od-badge-ok">✓</span></div>
+              <div style="color:var(--od-text-muted);font-size:11.5px" data-zh="区分 staging 与 prod 生产守卫" data-en="Separate staging &amp; prod targets">区分 staging 与 prod 生产守卫</div>
+              <button class="od-btn od-btn-soft" type="button" data-zh="管理目标 →" data-en="Manage Targets →">管理目标 →</button>
+            </div>
+            <div class="step-card" id="step3">
+              <div style="display:flex;justify-content:space-between"><strong data-zh="3. 登记不可变物料" data-en="3. Add Material">3. 登记不可变物料</strong><span class="od-badge">0</span></div>
+              <div style="color:var(--od-text-muted);font-size:11.5px" data-zh="OCI 镜像与 YAML 配置 SHA-256 冻结" data-en="Freeze OCI image &amp; YAML digest">OCI 镜像与 YAML 配置 SHA-256 冻结</div>
+              <button class="od-btn od-btn-soft" type="button" data-zh="前往物料中心 →" data-en="Open Materials →">前往物料中心 →</button>
+            </div>
+            <div class="step-card" id="step4">
+              <div style="display:flex;justify-content:space-between"><strong data-zh="4. 预检差异并发布" data-en="4. Preview &amp; Release">4. 预检差异并发布</strong><span class="od-badge">0</span></div>
+              <div style="color:var(--od-text-muted);font-size:11.5px" data-zh="查看逐目标 Diff 与单目标回退" data-en="Review per-target diff &amp; rollback">查看逐目标 Diff 与单目标回退</div>
+              <button class="od-btn od-btn-soft" type="button" data-zh="生成发布计划 →" data-en="Plan Release →">生成发布计划 →</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="kpi-grid">
+          <div class="od-card"><div style="color:var(--od-text-muted);font-size:12px" data-zh="服务数量" data-en="Services">服务数量</div><div class="kpi-val" id="kpiSvc">1</div></div>
+          <div class="od-card"><div style="color:var(--od-text-muted);font-size:12px" data-zh="部署目标" data-en="Deployment Targets">部署目标</div><div class="kpi-val" id="kpiTgt">2</div></div>
+          <div class="od-card"><div style="color:var(--od-text-muted);font-size:12px" data-zh="发布单" data-en="Releases">发布单</div><div class="kpi-val" id="kpiRel">0</div></div>
+          <div class="od-card"><div style="color:var(--od-text-muted);font-size:12px" data-zh="已启用物料类型" data-en="Material Types">已启用物料类型</div><div class="kpi-val">6</div></div>
+        </section>
+
+        <section class="od-card">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <strong data-zh="空状态引导示例（发布单列表）" data-en="Empty State Guidance Example (Releases)">空状态引导示例（发布单列表）</strong>
+            <span class="od-badge">EmptyState</span>
+          </div>
+          <div class="empty-box">
+            <div style="font-weight:600;color:var(--od-text)" data-zh="暂无发布单记录" data-en="No releases yet">暂无发布单记录</div>
+            <div style="font-size:12px" data-zh="请先登记服务、目标与不可变物料，或点击上方「一键填充演示数据」体验完整发布与治理流。" data-en="Register a service, target, and material version first, or click Load Interactive Demo Data above.">请先登记服务、目标与不可变物料，或点击上方「一键填充演示数据」体验完整发布与治理流。</div>
+          </div>
+        </section>
+
+        <section class="od-card">
+          <details>
+            <summary style="cursor:pointer;font-weight:600" data-zh="查看当前实例授权能力（36 项动作，默认折叠保持首屏清爽）" data-en="View Granted Capabilities (36 actions, collapsed by default)">查看当前实例授权能力（36 项动作，默认折叠保持首屏清爽）</summary>
+            <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:10px">
+              <span class="od-badge mono">catalog.write</span><span class="od-badge mono">material.version.create</span>
+              <span class="od-badge mono">release.preview</span><span class="od-badge mono">release.submit</span>
+              <span class="od-badge mono">ecosystem.write</span><span class="od-badge mono">audit.export</span>
+            </div>
+          </details>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="cmdkModal">
+    <div class="cmdk-modal">
+      <input class="cmdk-input" id="cmdkInput" placeholder="输入模块名或快捷动作（如 SLO、发布、SQL、演示数据）…" />
+      <div class="cmdk-list" id="cmdkList">
+        <div class="cmdk-item"><span>🚀 发布与回退 / Releases &amp; Rollback</span><span class="od-badge">Core</span></div>
+        <div class="cmdk-item"><span>🗄️ SQL 只读脱敏工作台 / SQL Workbench</span><span class="od-badge">Ops &amp; Data</span></div>
+        <div class="cmdk-item"><span>☁️ 云成本与运营 / CloudOps &amp; FinOps</span><span class="od-badge">Governance</span></div>
+        <div class="cmdk-item"><span>🌐 全生态治理（SLO / MQ / Nacos / GitOps）</span><span class="od-badge">Ecosystem</span></div>
+        <div class="cmdk-item"><span>✨ 一键填充演示数据 / Load Demo Data</span><span class="od-badge od-badge-ok">Action</span></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let lang = "zh";
+    const applyLang = () => {
+      document.documentElement.lang = lang === "zh" ? "zh-CN" : "en-US";
+      document.getElementById("langBtn").textContent = lang === "zh" ? "English" : "中文";
+      document.getElementById("brandTitle").textContent = lang === "zh" ? "OpsDock 运维坞" : "OpsDock";
+      document.getElementById("cmdkTriggerText").textContent = lang === "zh" ? "快速跳转模块或操作…" : "Quick jump to module or action…";
+      document.getElementById("instanceBadge").textContent = lang === "zh" ? "实例: opsdock-local (local)" : "Instance: opsdock-local (local)";
+      document.getElementById("capBadge").textContent = lang === "zh" ? "能力版本: rev-12" : "Capabilities: rev-12";
+      document.querySelectorAll("[data-zh]").forEach((el) => {
+        el.textContent = el.getAttribute(lang === "zh" ? "data-zh" : "data-en");
+      });
+    };
+    document.getElementById("langBtn").addEventListener("click", () => { lang = lang === "zh" ? "en" : "zh"; applyLang(); });
+    document.getElementById("themeBtn").addEventListener("click", () => {
+      const root = document.documentElement;
+      root.dataset.theme = root.dataset.theme === "dark" ? "light" : "dark";
+    });
+    document.getElementById("targetSelect").addEventListener("change", (e) => {
+      document.getElementById("prodBanner").style.display = e.target.value === "prod" ? "flex" : "none";
+    });
+    document.getElementById("seedBtn").addEventListener("click", () => {
+      document.getElementById("stepCounter").textContent = "4 / 4";
+      document.getElementById("progressFill").style.width = "100%";
+      document.getElementById("step3").classList.add("done");
+      document.getElementById("step4").classList.add("done");
+      document.getElementById("kpiSvc").textContent = "2";
+      document.getElementById("kpiTgt").textContent = "3";
+      document.getElementById("kpiRel").textContent = "1";
+    });
+    const modal = document.getElementById("cmdkModal");
+    const openCmdk = () => { modal.classList.add("open"); document.getElementById("cmdkInput").focus(); };
+    document.getElementById("openCmdkBtn").addEventListener("click", openCmdk);
+    document.getElementById("hdrCmdkBtn").addEventListener("click", openCmdk);
+    modal.addEventListener("click", (e) => { if (e.target === modal) modal.classList.remove("open"); });
+    window.addEventListener("keydown", (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); openCmdk(); }
+      if (e.key === "Escape") modal.classList.remove("open");
+    });
+  </script>
+</body>
+</html>
