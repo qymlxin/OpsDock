@@ -8,6 +8,19 @@ importers:
 
   .: {}
 
+  apps/desktop:
+    dependencies:
+      '@opsdock/client-core':
+        specifier: workspace:*
+        version: link:../../packages/client-core
+      '@opsdock/sdk':
+        specifier: workspace:*
+        version: link:../../packages/sdk
+    devDependencies:
+      vitest:
+        specifier: ^2.1.8
+        version: 2.1.9
+
   apps/web:
     dependencies:
       '@opsdock/client-core':

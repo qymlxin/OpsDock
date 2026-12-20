@@ -1,0 +1,19 @@
+{
+  "name": "@opsdock/desktop",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build:web": "pnpm --filter @opsdock/web build",
+    "tauri": "tauri",
+    "test": "vitest run",
+    "build": "echo 'Tauri desktop shell lives in src-tauri/; run cargo test in src-tauri/'"
+  },
+  "dependencies": {
+    "@opsdock/client-core": "workspace:*",
+    "@opsdock/sdk": "workspace:*"
+  },
+  "devDependencies": {
+    "vitest": "^2.1.8"
+  }
+}

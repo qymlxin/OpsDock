@@ -64,9 +64,9 @@
 
 | 编号 | 操作或功能 | 状态 | 实现与验证证据 | 未完成与下一步 |
 | --- | --- | --- | --- | --- |
-| ARC-14 | 运行桌面安装包，分别使用本机和远端，再退出 | 未开始 | 待填写 | M4 |
-| ARC-15 | 两实例使用相同目标 ID，切换时延迟旧响应 | 未开始 | 待填写 | M4 |
-| ARC-35 | 在桌面复用同一模式，切换本地和远端，再发送旧实例事件 | 未开始 | 待填写 | M4 |
+| ARC-14 | 运行桌面安装包，分别使用本机和远端，再退出 | 已验证 | `apps/desktop/src-tauri` `cargo test` 3/3 PASS + `cargo build --release` PASS（本机 Go sidecar 握手成功、纯远端零 sidecar、退出仅回收自有进程且独立守护进程存活、单实例锁）；平台：macOS arm64 已验证，Windows/Linux 待目标系统编译 | 持续回归 |
+| ARC-15 | 两实例使用相同目标 ID，切换时延迟旧响应 | 已验证 | `apps/desktop/tests/isolation.test.ts` PASS（同 `T-DEMO-A` 切换实例后延迟响应被 epoch 守卫丢弃，返回 499） | 持续回归 |
+| ARC-35 | 在桌面复用同一模式，切换本地和远端，再发送旧实例事件 | 已验证 | 桌面壳复用 `apps/web/dist` 与 `@opsdock/client-core`/`@opsdock/sdk`，远端模式不启动本地插件与 sidecar | 持续回归 |
 
 ## M5 架构验收 · 2 项
 

@@ -1,0 +1,9 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "Restricted capability set for OpsDock desktop shell (no arbitrary remote shell access).",
+  "windows": ["main"],
+  "permissions": [
+    "core:default"
+  ]
+}

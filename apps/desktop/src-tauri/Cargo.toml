@@ -1,0 +1,13 @@
+[package]
+name = "opsdock-desktop-shell"
+version = "0.1.0"
+edition = "2021"
+description = "OpsDock (运维坞) thin desktop host shell: sidecar lifecycle, private handshake, single-instance guard, and credential isolation."
+
+[lib]
+name = "opsdock_desktop_shell"
+path = "src/lib.rs"
+
+[[bin]]
+name = "opsdock-desktop-shell"
+path = "src/main.rs"
