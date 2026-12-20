@@ -41,6 +41,14 @@ export type ReleaseTrain = components["schemas"]["ReleaseTrain"];
 export type MultiArchCheck = components["schemas"]["MultiArchCheck"];
 export type RedisSource = components["schemas"]["RedisSource"];
 export type RedisExecResult = components["schemas"]["RedisExecResult"];
+export type CloudAccount = components["schemas"]["CloudAccount"];
+export type CloudAsset = components["schemas"]["CloudAsset"];
+export type CostAllocationReport = components["schemas"]["CostAllocationReport"];
+export type FeatureFlag = components["schemas"]["FeatureFlag"];
+export type APIConsumer = components["schemas"]["APIConsumer"];
+export type CreateAPIConsumerResult = components["schemas"]["CreateAPIConsumerResult"];
+export type Runbook = components["schemas"]["Runbook"];
+export type PolicySimulationResult = components["schemas"]["PolicySimulationResult"];
 
 export class OpsDockApiError extends Error {
   readonly status: number;
@@ -389,6 +397,67 @@ export class OpsDockClient {
     return this.request<RedisExecResult>(`/api/v1/redis-sources/${encodeURIComponent(id)}/exec`, {
       method: "POST",
       body: JSON.stringify({ command, args }),
+    });
+  }
+
+  // --- P2-B Multi-Cloud FinOps, S3/MinIO, Feature Flags, API Consumers, Runbooks & Policy Dry-Run ---
+  listCloudAccounts() {
+    return this.request<{ items: CloudAccount[] }>("/api/v1/cloud/accounts");
+  }
+  listCloudAssets() {
+    return this.request<{ items: CloudAsset[] }>("/api/v1/cloud/assets");
+  }
+  getCostAllocationReport() {
+    return this.request<CostAllocationReport>("/api/v1/cloud/cost-report");
+  }
+  listS3Buckets(accountId: string) {
+    return this.request<{ buckets: string[] }>(`/api/v1/cloud/s3/buckets?accountId=${encodeURIComponent(accountId)}`);
+  }
+  createS3Bucket(accountId: string, bucket: string) {
+    return this.request<{ bucket: string; status: string }>("/api/v1/cloud/s3/buckets", {
+      method: "POST",
+      body: JSON.stringify({ accountId, bucket }),
+    });
+  }
+  putS3Object(accountId: string, bucket: string, key: string, content: string) {
+    return this.request<{ bucket: string; key: string; bytes: number }>("/api/v1/cloud/s3/objects", {
+      method: "POST",
+      body: JSON.stringify({ accountId, bucket, key, content }),
+    });
+  }
+  getS3Object(accountId: string, bucket: string, key: string) {
+    return this.request<{ bucket: string; key: string; content: string }>(
+      `/api/v1/cloud/s3/objects?accountId=${encodeURIComponent(accountId)}&bucket=${encodeURIComponent(bucket)}&key=${encodeURIComponent(key)}`,
+    );
+  }
+  listFeatureFlags() {
+    return this.request<{ items: FeatureFlag[] }>("/api/v1/feature-flags");
+  }
+  upsertFeatureFlag(body: { key: string; projectId?: string; enabled: boolean; rolloutPct: number; owner?: string }) {
+    return this.request<FeatureFlag>("/api/v1/feature-flags", { method: "POST", body: JSON.stringify(body) });
+  }
+  listAPIConsumers() {
+    return this.request<{ items: APIConsumer[] }>("/api/v1/api-consumers");
+  }
+  createAPIConsumer(body: { name: string; projectId?: string; scopes: string[]; quotaPerMin?: number }) {
+    return this.request<CreateAPIConsumerResult>("/api/v1/api-consumers", { method: "POST", body: JSON.stringify(body) });
+  }
+  revokeAPIConsumer(id: string) {
+    return this.request<{ status: string }>(`/api/v1/api-consumers/${encodeURIComponent(id)}/revoke`, { method: "POST" });
+  }
+  listRunbooks() {
+    return this.request<{ items: Runbook[] }>("/api/v1/runbooks");
+  }
+  simulatePolicyChange(body: {
+    action: string;
+    environment?: string;
+    targetRoles: string[];
+    effect: "allow" | "deny";
+    candidates: Array<{ principalId: string; roles: string[] }>;
+  }) {
+    return this.request<PolicySimulationResult>("/api/v1/policies/simulate", {
+      method: "POST",
+      body: JSON.stringify(body),
     });
   }
 }

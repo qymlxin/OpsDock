@@ -616,6 +616,105 @@ components:
         command: { type: string }
         key: { type: string }
         result: { type: string }
+    CloudAccount:
+      type: object
+      required: [id, workspaceId, provider, name, region, credRef, readOnly, status, createdAt]
+      properties:
+        id: { type: string }
+        workspaceId: { type: string }
+        provider: { type: string }
+        name: { type: string }
+        region: { type: string }
+        credRef: { type: string }
+        readOnly: { type: boolean }
+        status: { type: string }
+        createdAt: { type: string }
+    CloudAsset:
+      type: object
+      required: [id, workspaceId, projectId, accountId, kind, name, region, monthlyCostUsd, idleDays, publicExposed, owner, updatedAt]
+      properties:
+        id: { type: string }
+        workspaceId: { type: string }
+        projectId: { type: string }
+        accountId: { type: string }
+        kind: { type: string }
+        name: { type: string }
+        region: { type: string }
+        monthlyCostUsd: { type: number }
+        idleDays: { type: integer }
+        publicExposed: { type: boolean }
+        owner: { type: string }
+        updatedAt: { type: string }
+    CostAllocationReport:
+      type: object
+      required: [workspaceId, totalMonthlyUsd, allocatedByProject, unallocatedUsd, idleAssets, publicExposedAssets]
+      properties:
+        workspaceId: { type: string }
+        totalMonthlyUsd: { type: number }
+        allocatedByProject:
+          type: object
+          additionalProperties: { type: number }
+        unallocatedUsd: { type: number }
+        idleAssets: { type: array, items: { $ref: '#/components/schemas/CloudAsset' } }
+        publicExposedAssets: { type: array, items: { $ref: '#/components/schemas/CloudAsset' } }
+    FeatureFlag:
+      type: object
+      required: [id, workspaceId, projectId, key, enabled, rolloutPct, owner, expiresAt, updatedAt]
+      properties:
+        id: { type: string }
+        workspaceId: { type: string }
+        projectId: { type: string }
+        key: { type: string }
+        enabled: { type: boolean }
+        rolloutPct: { type: integer }
+        targetTenants: { type: array, items: { type: string } }
+        owner: { type: string }
+        expiresAt: { type: string }
+        updatedAt: { type: string }
+    APIConsumer:
+      type: object
+      required: [id, workspaceId, projectId, name, keyHash, scopes, quotaPerMin, status, createdAt]
+      properties:
+        id: { type: string }
+        workspaceId: { type: string }
+        projectId: { type: string }
+        name: { type: string }
+        keyHash: { type: string }
+        scopes: { type: array, items: { type: string } }
+        quotaPerMin: { type: integer }
+        status: { type: string }
+        createdAt: { type: string }
+    CreateAPIConsumerResult:
+      type: object
+      required: [consumer, plainKey]
+      properties:
+        consumer: { $ref: '#/components/schemas/APIConsumer' }
+        plainKey: { type: string }
+    Runbook:
+      type: object
+      required: [id, workspaceId, serviceId, title, version, stepsMd, owner, reviewDueAt, updatedAt]
+      properties:
+        id: { type: string }
+        workspaceId: { type: string }
+        serviceId: { type: string }
+        title: { type: string }
+        version: { type: integer }
+        stepsMd: { type: string }
+        owner: { type: string }
+        reviewDueAt: { type: string }
+        updatedAt: { type: string }
+    PolicySimulationResult:
+      type: object
+      required: [action, environment, effect, impactedPrincipals, newlyDenied, newlyAllowed, unchanged, mutated]
+      properties:
+        action: { type: string }
+        environment: { type: string }
+        effect: { type: string }
+        impactedPrincipals: { type: array, items: { type: string } }
+        newlyDenied: { type: array, items: { type: string } }
+        newlyAllowed: { type: array, items: { type: string } }
+        unchanged: { type: array, items: { type: string } }
+        mutated: { type: boolean }
 paths:
   /health/ready:
     get:
@@ -1248,3 +1347,234 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/RedisExecResult' }
+  /api/v1/cloud/accounts:
+    get:
+      security: [{ bearerAuth: [] }]
+      summary: 查询多云账号清单 (CLD-01)
+      responses:
+        "200":
+          description: 云账号列表
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/CloudAccount' } }
+    post:
+      security: [{ bearerAuth: [] }]
+      summary: 登记默认只读云账号 (CLD-01)
+      responses:
+        "201":
+          description: 创建成功
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CloudAccount' }
+  /api/v1/cloud/assets:
+    get:
+      security: [{ bearerAuth: [] }]
+      summary: 查询云资产清单 (CLD-02)
+      responses:
+        "200":
+          description: 云资产列表
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/CloudAsset' } }
+    post:
+      security: [{ bearerAuth: [] }]
+      summary: 同步云资产记录 (CLD-02)
+      responses:
+        "201":
+          description: 创建成功
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CloudAsset' }
+  /api/v1/cloud/cost-report:
+    get:
+      security: [{ bearerAuth: [] }]
+      summary: 多云成本分摊与闲置/公网暴露扫描报告 (CLD-03..07)
+      responses:
+        "200":
+          description: 成本与风险建议报告
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CostAllocationReport' }
+  /api/v1/cloud/s3/buckets:
+    get:
+      security: [{ bearerAuth: [] }]
+      summary: 列举 S3/MinIO 存储桶 (CLD-06)
+      parameters:
+        - name: accountId
+          in: query
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: 存储桶列表
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [buckets]
+                properties:
+                  buckets: { type: array, items: { type: string } }
+    post:
+      security: [{ bearerAuth: [] }]
+      summary: 创建 S3/MinIO 存储桶 (CLD-06)
+      responses:
+        "201":
+          description: 创建成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [bucket, status]
+                properties:
+                  bucket: { type: string }
+                  status: { type: string }
+  /api/v1/cloud/s3/objects:
+    get:
+      security: [{ bearerAuth: [] }]
+      summary: 读取 S3/MinIO 对象内容 (CLD-06)
+      parameters:
+        - name: accountId
+          in: query
+          required: true
+          schema: { type: string }
+        - name: bucket
+          in: query
+          required: true
+          schema: { type: string }
+        - name: key
+          in: query
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: 对象内容
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [bucket, key, content]
+                properties:
+                  bucket: { type: string }
+                  key: { type: string }
+                  content: { type: string }
+    post:
+      security: [{ bearerAuth: [] }]
+      summary: 上传 S3/MinIO 对象 (CLD-06)
+      responses:
+        "201":
+          description: 上传成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [bucket, key, bytes]
+                properties:
+                  bucket: { type: string }
+                  key: { type: string }
+                  bytes: { type: integer }
+  /api/v1/feature-flags:
+    get:
+      security: [{ bearerAuth: [] }]
+      summary: 查询特性开关清单 (TPL-09)
+      responses:
+        "200":
+          description: 特性开关列表
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/FeatureFlag' } }
+    post:
+      security: [{ bearerAuth: [] }]
+      summary: 创建或更新特性开关 (TPL-09)
+      responses:
+        "201":
+          description: 保存成功
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/FeatureFlag' }
+  /api/v1/api-consumers:
+    get:
+      security: [{ bearerAuth: [] }]
+      summary: 查询 API Consumer 清单 (GW-07)
+      responses:
+        "200":
+          description: Consumer 列表
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/APIConsumer' } }
+    post:
+      security: [{ bearerAuth: [] }]
+      summary: 签发 API Consumer 密钥 (GW-07)
+      responses:
+        "201":
+          description: 签发成功
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CreateAPIConsumerResult' }
+  /api/v1/api-consumers/{id}/revoke:
+    post:
+      security: [{ bearerAuth: [] }]
+      summary: 立即吊销 API Consumer (GW-07)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: 已吊销
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                properties:
+                  status: { type: string }
+  /api/v1/runbooks:
+    get:
+      security: [{ bearerAuth: [] }]
+      summary: 查询故障处理 Runbook (PLT-09)
+      responses:
+        "200":
+          description: Runbook 列表
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/Runbook' } }
+    post:
+      security: [{ bearerAuth: [] }]
+      summary: 保存 Runbook (PLT-09)
+      responses:
+        "201":
+          description: 保存成功
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Runbook' }
+  /api/v1/policies/simulate:
+    post:
+      security: [{ bearerAuth: [] }]
+      summary: IAM 策略变更影响面预演 (IAM-13)
+      responses:
+        "200":
+          description: 预演结果（零真实策略变更）
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PolicySimulationResult' }
