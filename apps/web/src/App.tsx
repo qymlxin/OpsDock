@@ -90,7 +90,7 @@ type Tab =
   | "edition"
   | "rbacconsole";
 
-type NavGroupId = "core" | "ops" | "governance" | "ecosystem" | "system";
+type NavGroupId = "delivery" | "infra" | "reliability" | "admin";
 
 interface NavItem {
   id: Tab;
@@ -99,6 +99,8 @@ interface NavItem {
   keywords: string;
   icon: React.ReactNode;
   visible: boolean;
+  badge?: number;
+  badgeAlert?: boolean;
 }
 
 export function App() {
@@ -274,38 +276,43 @@ export function App() {
   const releases = releasesQuery.data?.releases ?? [];
   const activeTarget = targets.find((item) => item.id === store.targetId);
   const isProdTarget = Boolean(activeTarget && (activeTarget.isProduction || activeTarget.environment === "prod"));
+  const pendingApprovalCount = (approvalsQuery.data?.approvals ?? []).filter((a) => a.status === "pending").length;
 
   const allNavItems: NavItem[] = [
-    { id: "workbench", group: "core", label: t(locale, "nav.workbench"), keywords: "home dashboard overview kpi onboarding", icon: <LayoutDashboard size={14} />, visible: true },
-    { id: "services", group: "core", label: t(locale, "nav.services"), keywords: "catalog targets env prod staging", icon: <Server size={14} />, visible: hasFeature(caps, "service.list") },
-    { id: "materials", group: "core", label: t(locale, "nav.materials"), keywords: "oci yaml artifact schema version digest", icon: <Boxes size={14} />, visible: hasFeature(caps, "material.edit") },
-    { id: "releases", group: "core", label: t(locale, "nav.releases"), keywords: "deploy plan diff rollback timeline", icon: <Rocket size={14} />, visible: hasFeature(caps, "release.timeline") },
-    { id: "approvals", group: "core", label: t(locale, "nav.approvals"), keywords: "review countersign pending", icon: <CheckSquare size={14} />, visible: hasAction(caps, "approval.read") },
-    { id: "ops", group: "ops", label: t(locale, "nav.ops"), keywords: "hosts ssh jobs batch", icon: <HardDrive size={14} />, visible: hasFeature(caps, "ops.hosts") },
-    { id: "db", group: "ops", label: t(locale, "nav.db"), keywords: "sql database query mask ticket", icon: <Database size={14} />, visible: hasFeature(caps, "db.workbench") },
-    { id: "insights", group: "ops", label: t(locale, "nav.insights"), keywords: "dora release train multiarch redis", icon: <Workflow size={14} />, visible: hasFeature(caps, "insights.center") },
-    { id: "gateway", group: "ops", label: t(locale, "nav.gateway"), keywords: "nginx canary route domain", icon: <Globe size={14} />, visible: hasFeature(caps, "gateway.routes") },
-    { id: "ci", group: "ops", label: t(locale, "nav.ci"), keywords: "pipeline build search freeze drift", icon: <Workflow size={14} />, visible: hasFeature(caps, "ci.builtin") },
-    { id: "access", group: "governance", label: t(locale, "nav.access"), keywords: "grant breakglass emergency ttl", icon: <KeyRound size={14} />, visible: hasFeature(caps, "access.grants") },
-    { id: "governance", group: "governance", label: t(locale, "nav.governance"), keywords: "topology policy alert metrics hpa", icon: <Server size={14} />, visible: hasFeature(caps, "governance.center") },
-    { id: "cloudops", group: "governance", label: t(locale, "nav.cloudops"), keywords: "finops cost s3 minio feature flags runbook iam", icon: <Globe size={14} />, visible: hasFeature(caps, "cloudops.center") },
-    { id: "opsgov", group: "governance", label: t(locale, "nav.opsgov"), keywords: "lifecycle ephemeral cron file db contract", icon: <Server size={14} />, visible: hasFeature(caps, "opsgov.center") },
-    { id: "rbacconsole", group: "governance", label: t(locale, "nav.rbacconsole"), keywords: "rbac role permission casbin console terminal audit", icon: <KeyRound size={14} />, visible: hasFeature(caps, "rbac.console") },
-    { id: "edgeauto", group: "ecosystem", label: t(locale, "nav.edgeauto"), keywords: "edge offline self-heal iac terraform dr drill", icon: <Rocket size={14} />, visible: hasFeature(caps, "edgeauto.center") },
-    { id: "ecosystem", group: "ecosystem", label: t(locale, "nav.ecosystem"), keywords: "slo incident trace mq kafka nacos gitops patch quota rotation", icon: <Boxes size={14} />, visible: hasFeature(caps, "ecosystem.center") },
-    { id: "audit", group: "system", label: t(locale, "nav.audit"), keywords: "logs security compliance trace", icon: <History size={14} />, visible: hasAction(caps, "audit.read") },
-    { id: "plugins", group: "system", label: t(locale, "nav.plugins"), keywords: "diagnostics drain lifecycle extensions", icon: <PlugZap size={14} />, visible: hasAction(caps, "admin.plugins.read") },
-    { id: "edition", group: "system", label: t(locale, "nav.edition"), keywords: "edition personal team enterprise switch manifest readiness", icon: <Sparkles size={14} />, visible: hasFeature(caps, "edition.control") && hasAction(caps, "admin.edition.read") },
+    // 1. Delivery Lifecycle
+    { id: "workbench", group: "delivery", label: t(locale, "nav.workbench"), keywords: "home dashboard overview cd pipeline", icon: <LayoutDashboard size={14} />, visible: true },
+    { id: "services", group: "delivery", label: t(locale, "nav.services"), keywords: "apps services environments targets prod staging", icon: <Server size={14} />, visible: hasFeature(caps, "service.list"), badge: services.length > 0 ? services.length : undefined },
+    { id: "materials", group: "delivery", label: t(locale, "nav.materials"), keywords: "artifacts oci image yaml config schema version digest", icon: <Boxes size={14} />, visible: hasFeature(caps, "material.edit"), badge: materials.length > 0 ? materials.length : undefined },
+    { id: "ci", group: "delivery", label: t(locale, "nav.ci"), keywords: "pipeline ci build search freeze drift", icon: <Workflow size={14} />, visible: hasFeature(caps, "ci.builtin") },
+    { id: "releases", group: "delivery", label: t(locale, "nav.releases"), keywords: "deploy release plan diff rollback timeline", icon: <Rocket size={14} />, visible: hasFeature(caps, "release.timeline"), badge: releases.length > 0 ? releases.length : undefined },
+    { id: "approvals", group: "delivery", label: t(locale, "nav.approvals"), keywords: "approval review countersign pending", icon: <CheckSquare size={14} />, visible: hasAction(caps, "approval.read"), badge: pendingApprovalCount > 0 ? pendingApprovalCount : undefined, badgeAlert: pendingApprovalCount > 0 },
+    { id: "insights", group: "delivery", label: t(locale, "nav.insights"), keywords: "dora delivery insights release train multiarch redis", icon: <Workflow size={14} />, visible: hasFeature(caps, "insights.center") },
+    // 2. Infrastructure & Runtime
+    { id: "ops", group: "infra", label: t(locale, "nav.ops"), keywords: "hosts ssh jobs batch", icon: <HardDrive size={14} />, visible: hasFeature(caps, "ops.hosts") },
+    { id: "gateway", group: "infra", label: t(locale, "nav.gateway"), keywords: "traffic gateway nginx canary route domain", icon: <Globe size={14} />, visible: hasFeature(caps, "gateway.routes") },
+    { id: "db", group: "infra", label: t(locale, "nav.db"), keywords: "sql database console query mask ticket", icon: <Database size={14} />, visible: hasFeature(caps, "db.workbench") },
+    { id: "cloudops", group: "infra", label: t(locale, "nav.cloudops"), keywords: "cloud finops cost s3 minio feature flags runbook", icon: <Globe size={14} />, visible: hasFeature(caps, "cloudops.center") },
+    { id: "edgeauto", group: "infra", label: t(locale, "nav.edgeauto"), keywords: "edge cluster offline self-heal iac terraform dr drill", icon: <Rocket size={14} />, visible: hasFeature(caps, "edgeauto.center") },
+    // 3. Reliability & SRE
+    { id: "governance", group: "reliability", label: t(locale, "nav.governance"), keywords: "topology impact policy alert metrics hpa", icon: <Server size={14} />, visible: hasFeature(caps, "governance.center") },
+    { id: "ecosystem", group: "reliability", label: t(locale, "nav.ecosystem"), keywords: "sre slo incident trace mq kafka nacos gitops patch quota", icon: <Boxes size={14} />, visible: hasFeature(caps, "ecosystem.center") },
+    { id: "opsgov", group: "reliability", label: t(locale, "nav.opsgov"), keywords: "lifecycle ephemeral pr env cron file contract", icon: <Server size={14} />, visible: hasFeature(caps, "opsgov.center") },
+    // 4. Security, IAM & System
+    { id: "rbacconsole", group: "admin", label: t(locale, "nav.rbacconsole"), keywords: "iam rbac abac pat role permission casbin console terminal", icon: <KeyRound size={14} />, visible: hasFeature(caps, "rbac.console") },
+    { id: "access", group: "admin", label: t(locale, "nav.access"), keywords: "jit access grant breakglass emergency ttl", icon: <KeyRound size={14} />, visible: hasFeature(caps, "access.grants") },
+    { id: "audit", group: "admin", label: t(locale, "nav.audit"), keywords: "audit logs security compliance trace", icon: <History size={14} />, visible: hasAction(caps, "audit.read") },
+    { id: "edition", group: "admin", label: t(locale, "nav.edition"), keywords: "settings edition personal team enterprise switch manifest readiness", icon: <Sparkles size={14} />, visible: hasFeature(caps, "edition.control") && hasAction(caps, "admin.edition.read") },
+    { id: "plugins", group: "admin", label: t(locale, "nav.plugins"), keywords: "plugins diagnostics drain lifecycle extensions", icon: <PlugZap size={14} />, visible: hasAction(caps, "admin.plugins.read") },
   ];
 
   const navItems = allNavItems.filter((n) => n.visible);
+  const activeNavLabel = allNavItems.find((n) => n.id === tab)?.label ?? t(locale, "nav.workbench");
   const navGroups: Array<{ id: NavGroupId; label: string; items: NavItem[] }> = (
     [
-      { id: "core", label: t(locale, "nav.group.core") },
-      { id: "ops", label: t(locale, "nav.group.ops") },
-      { id: "governance", label: t(locale, "nav.group.governance") },
-      { id: "ecosystem", label: t(locale, "nav.group.ecosystem") },
-      { id: "system", label: t(locale, "nav.group.system") },
+      { id: "delivery", label: t(locale, "nav.group.core") },
+      { id: "infra", label: t(locale, "nav.group.ops") },
+      { id: "reliability", label: t(locale, "nav.group.governance") },
+      { id: "admin", label: t(locale, "nav.group.ecosystem") },
     ] as Array<{ id: NavGroupId; label: string }>
   )
     .map((g) => ({ ...g, items: navItems.filter((n) => n.group === g.id) }))
@@ -517,11 +524,21 @@ export function App() {
                   data-testid={`nav-${item.id}`}
                   title={sidebarCollapsed ? item.label : undefined}
                   className={`od-nav-item ${tab === item.id ? "od-nav-item-active" : ""}`}
-                  style={{ justifyContent: sidebarCollapsed ? "center" : "flex-start" }}
+                  style={{ justifyContent: sidebarCollapsed ? "center" : "space-between" }}
                   onClick={() => setTab(item.id)}
                 >
-                  {item.icon}
-                  {!sidebarCollapsed && <span>{item.label}</span>}
+                  <span style={{ display: "inline-flex", alignItems: "center", gap: 8, minWidth: 0 }}>
+                    {item.icon}
+                    {!sidebarCollapsed && <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{item.label}</span>}
+                  </span>
+                  {!sidebarCollapsed && item.badge !== undefined && (
+                    <span
+                      className={item.badgeAlert ? "od-badge od-badge-prod" : "od-mono"}
+                      style={item.badgeAlert ? { padding: "0 6px", fontSize: 10.5 } : { fontSize: 11, color: "var(--od-text-muted)" }}
+                    >
+                      {item.badge}
+                    </span>
+                  )}
                 </button>
               ))}
             </div>
@@ -556,39 +573,23 @@ export function App() {
           style={{
             background: "var(--od-surface)",
             borderBottom: "1px solid var(--od-border)",
-            padding: "8px 16px",
+            padding: "8px 18px",
             display: "flex",
             alignItems: "center",
             gap: 10,
             flexWrap: "wrap",
           }}
         >
-          <span className="od-badge" data-testid="header-instance">
-            {t(locale, "topbar.instance")}: {store.instanceId || store.baseUrl} ({store.profile || "connecting"})
-          </span>
-          {caps?.edition && (
-            <button
-              type="button"
-              className="od-badge od-badge-ok"
-              style={{ cursor: hasFeature(caps, "edition.control") ? "pointer" : "default" }}
-              data-testid="header-edition-pill"
-              onClick={() => {
-                if (hasFeature(caps, "edition.control") && hasAction(caps, "admin.edition.read")) {
-                  setTab("edition");
-                }
-              }}
-            >
-              {t(locale, "ed.topbarEdition")}: {caps.edition.toUpperCase()}
-            </button>
-          )}
-          <span className="od-mono" style={{ color: "var(--od-text-muted)" }}>
-            {t(locale, "topbar.capVersion")}: {caps?.revision || "-"}
-          </span>
-          <div style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-            <label style={{ fontSize: 12, color: "var(--od-text-muted)" }}>{t(locale, "topbar.target")}</label>
+          <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13 }}>
+            <span style={{ color: "var(--od-text-muted)" }}>OpsDock</span>
+            <span style={{ color: "var(--od-border-strong)" }}>/</span>
+            <strong style={{ fontWeight: 600 }}>{activeNavLabel}</strong>
+          </div>
+          <div style={{ display: "flex", alignItems: "center", gap: 6, marginLeft: 8 }}>
+            <label style={{ fontSize: 11.5, color: "var(--od-text-muted)" }}>{t(locale, "topbar.target")}</label>
             <select
               className="od-select"
-              style={{ width: 176 }}
+              style={{ width: 170 }}
               data-testid="target-switcher"
               value={store.targetId}
               onChange={(e) => store.setTargetId(e.target.value)}
@@ -600,6 +601,27 @@ export function App() {
                 </option>
               ))}
             </select>
+          </div>
+          <div style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+            <span className="od-badge" data-testid="header-instance">
+              <span style={{ width: 6, height: 6, borderRadius: "50%", background: "var(--od-success)", display: "inline-block" }} />
+              {store.instanceId || store.baseUrl} ({store.profile || "connecting"})
+            </span>
+            {caps?.edition && (
+              <button
+                type="button"
+                className="od-badge"
+                style={{ cursor: hasFeature(caps, "edition.control") ? "pointer" : "default", fontWeight: 600 }}
+                data-testid="header-edition-pill"
+                onClick={() => {
+                  if (hasFeature(caps, "edition.control") && hasAction(caps, "admin.edition.read")) {
+                    setTab("edition");
+                  }
+                }}
+              >
+                {caps.edition.toUpperCase()}
+              </button>
+            )}
             <button type="button" className="od-btn" onClick={() => setCmdkOpen(true)} title="Command Palette">
               <Search size={12} /> <span className="od-kbd">⌘K</span>
             </button>
