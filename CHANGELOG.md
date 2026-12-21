@@ -4,6 +4,20 @@
 
 All notable changes to OpsDock are documented here following **SemVer 2.0.0** and **Conventional Commits**.
 
+## [v1.1.0] — Enterprise IAM, Epoch-Cached Casbin, True ABAC, Scoped PATs & 10-Line Declarative Config
+
+### Enterprise IAM, Performance & Governance
+- **Epoch-Cached Casbin Engine**: Upgraded `internal/platform/authz` with per-workspace cached `*casbin.Enforcer`, monotonic policy epoch + atomic store revision instant invalidation (0ms on local mutations), and 5s cross-replica safety TTL — eliminating per-request DB rule reloads.
+- **Hierarchical Users & Nested Groups (Goose v9 Dual-DB)**: Added `iam_users`, `iam_groups`, and `iam_group_members` across SQLite and PostgreSQL 16 with cycle-safe recursive ancestor inheritance (`alice → pay-team → eng-dept`).
+- **True ABAC Attribute Policies**: Added `iam_abac_rules` matching live target attributes (`environment`, `isProduction`, `tier`, `owner`); **explicit `deny` always overrides inherited `allow`**.
+- **Scoped Service Accounts & Personal Access Tokens (PAT)**: Added `iam_tokens` (`opd_pat_...`, plaintext shown once, SHA-256 stored) integrated into `identity.Service.Authenticate()` with strict action & target-scope intersection and instant revocation (`401`).
+- **Enterprise Directory Sync & Role-Based SQL Masking**: Added dry-run preview & apply endpoints for LDAP/AD/SAML 2.0/Feishu/DingTalk group→role mapping (`POST /api/v1/iam/directory-sync/{preview,apply}`) and per-role SQL column masking policies (`iam_field_mask_policies`).
+
+### Ultra-Clean Declarative Configuration & UX
+- **10-Line Declarative Edition Config**: Setting `edition: personal | team | enterprise` automatically expands canonical plugins (automatically omitting `approval.sandbox` in `profile=server`), with concise `plugins.extra` / `plugins.disable` incremental diffs — cutting `configs/editions/*.yaml` by ~75%.
+- **Workspace-Scoped Edition Overrides & System Self-Check**: Added `workspace_edition_overrides` (`GET/PUT /api/v1/edition/workspaces/{ws}`) and `GET /api/v1/system/settings/check` surfacing live Casbin cache telemetry.
+- **Visual Checkbox Role Matrix & Prototype Audit**: Replaced raw action text input with a grouped visual checkbox role matrix, completed full 15-screen prototype preview archive audit, and published `docs/architecture/enterprise-gap-triage.md`.
+
 ## [v1.0.0] — General Availability (GA)
 
 ### Contract Freeze & Production Certification

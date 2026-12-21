@@ -4,6 +4,20 @@
 
 本文件遵循 **SemVer 2.0.0** 与 **Conventional Commits** 记录 OpsDock 全部重要版本演进。
 
+## [v1.1.0] — 企业级 IAM、Epoch 缓存 Casbin、真 ABAC、作用域 PAT 与 10 行声明式配置
+
+### 企业级权限体系与性能跃升
+- **Epoch 缓存 Casbin 鉴权引擎**：升级 `internal/platform/authz`，实现按工作区缓存的 `*casbin.Enforcer`、单调版本号 + 原子存储修订号 0ms 瞬时失效与 5s 跨副本兜底 TTL，彻底消除旧版每次请求全量查库重建引擎的性能瓶颈。
+- **用户与嵌套组织架构目录（Goose v9 双库）**：SQLite 与 PostgreSQL 16 同步新增 `iam_users`、`iam_groups`、`iam_group_members`，鉴权时自动防环递归展开上级组权限（`alice → pay-team → eng-dept`）。
+- **真 ABAC 属性访问控制**：新增 `iam_abac_rules`，实时联动目标属性（`environment`、`isProduction`、`tier`、`owner`），严格遵守**显式 `deny` 永远高于 `allow`**。
+- **最小权限服务账号与 PAT 令牌**：新增 `iam_tokens`（`opd_pat_...`，明文仅展示一次，仅落库 SHA-256 摘要），直接接入 `identity.Service.Authenticate()` 并与鉴权动作/目标范围强制取交集，支持秒级吊销（`401`）。
+- **企业目录同步与分角色 SQL 脱敏**：新增 LDAP / AD / SAML 2.0 / 飞书 / 钉钉群组映射预演与同步（`POST /api/v1/iam/directory-sync/{preview,apply}`）及按角色配置敏感列脱敏策略（`iam_field_mask_policies`）。
+
+### 极简声明式配置与体验优化
+- **10 行声明式分级配置**：配置 `edition: personal | team | enterprise` 自动展开对应官方插件集（`profile=server` 自动排除 `approval.sandbox`），支持 `plugins.extra` / `plugins.disable` 增量覆盖，`configs/editions/*.yaml` 精简约 75%。
+- **工作区级版本覆写与统一系统自检**：新增 `workspace_edition_overrides`（`GET/PUT /api/v1/edition/workspaces/{ws}`）与 `GET /api/v1/system/settings/check` 实时展示 Casbin 缓存命中与声明式插件展开状态。
+- **分组复选框角色矩阵与全量原型审计**：用可视化分组复选框彻底替代手填动作串，补全全部 15 个界面原型预览归档，并发布《企业级差距评估与必要性分级规划》。
+
 ## [v1.0.0] — 首个正式生产可用大版本（GA）
 
 ### 契约冻结与全量认证
