@@ -2,6 +2,12 @@
 
 All notable releases are published on [GitHub Releases](https://github.com/qymlxin/OpsDock/releases) with full-platform binaries, Tauri 2 desktop installers, SHA-256 checksums, and multi-arch GHCR container images.
 
+## `v1.2.0` — Standalone Governance Closure, Quotas, GPU Compute Ops & Live Executors
+
+- **Governance Closure & `quota` Plugin (Goose v10 Dual-DB)**: Wired `releases` via `internal/ports` hooks to freeze windows, SLO error budgets, multi-stage approval quorum/deny, and HPA replica guards; wired dynamic role-based SQL masking & ticket RBAC; added workspace/project/principal `quota` plugin with `QUOTA_EXCEEDED` (HTTP `422`), JIT grant epoch invalidation + reaper, and unified `ActionCatalog`.
+- **GPU Compute Ops Plugin Family (`gpu.*`)**: Added `gpu.inventory` (SSH `nvidia-smi`, pure-HTTP DCGM, K8s node labels via ports, offline sandbox), `gpu.quota` (card/VRAM/MIG quotas + TTL leases & preemption protection), `gpu.telemetry` (util/temp/ECC/XID monitoring, fault cordon, FinOps suggestions), in-place `example.model` VRAM/CUDA/engine preflight, and K8s `nvidia.com/gpu`/MIG + Docker `--gpus`.
+- **De-Mocked Live Executors & Pluggable Adapters**: Multi-cluster per-target K8s kubeconfig, live Diff, true Rollback & PDB-safe node drain; opt-in `live` mode for Docker/systemd/PM2; `job.ssh` SHA-256 HostKey pinning & dual-DB persistent idempotency; controlled `job.shell`; audited console executor binding; `ScheduledJob` Cron loop; pluggable HTTP adapters for self-healing, cloud discovery, and RabbitMQ/Kafka. *Standalone ops control plane — zero AI integration in `v1.2.0`.*
+
 ## `v1.1.0` — Enterprise IAM, Epoch-Cached Casbin, True ABAC, Scoped PATs & 10-Line Config
 
 - **Epoch-Cached Casbin Engine**: Per-workspace cached enforcer with monotonic epoch + store revision instant invalidation and 5s cross-replica safety TTL.
