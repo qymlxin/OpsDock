@@ -54,7 +54,7 @@ OpsDock 严格遵循 **SemVer 2.0.0**（`vMAJOR.MINOR.PATCH[-prerelease]`）并�
 
 ## 六、小功能提交与大版本可用打包规范
 
-- 必须按清晰的小功能模块拆分可独立编译的 Git 提交（Conventional Commits：`docs(design): ...`、`feat(<scope>): ...`、`fix(<scope>): ...`、`refactor(<scope>): ...`、`test(<scope>): ...`、`ci(<scope>): ...`、`docs(<scope>): ...`），禁止将多个不相关的大模块混入单个模糊提交。
+- **严格执行小功能细粒度单独提交**：每完成一个独立小功能或单一层次（如原型设计、配置引擎、预设精简、端口契约、鉴权/认证、各数据库存储迁移、各模块接口、OpenAPI/SDK、双语词条、各前端面板、双库集成测试、Chrome E2E、文档更新）均须单独形成一次清晰、可独立编译的 Git 提交（Conventional Commits：`docs(design): ...`、`feat(<sub-feature>): ...`、`fix(<scope>): ...`、`refactor(<scope>): ...`、`test(<scope>): ...`、`ci(<scope>): ...`、`docs(<scope>): ...`），禁止将多个小功能合并进同一个笼统大提交。
 - 每次提交前须运行对应测试与边界检查，确保仓库历史可追溯、可独立回退。
 - 每完成一个可用大版本里程碑，须完成全量自验（`./scripts/check-codegen.sh`、Playwright E2E 及适用时的真实容器集成测试），随后推送并打语义化标签（`vX.Y.Z`）触发 GitHub Actions 全平台打包发布，确认 CI 与 Release 全绿。
 - `docs/opsdock-handoff/` 原始交接规范为只读基线，任何时候不得篡改或删除。
