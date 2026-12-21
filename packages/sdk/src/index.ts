@@ -90,6 +90,18 @@ export type RBACBinding = components["schemas"]["RBACBinding"];
 export type PermissionCheckResult = components["schemas"]["PermissionCheckResult"];
 export type ConsoleSession = components["schemas"]["ConsoleSession"];
 export type ConsoleTranscriptEntry = components["schemas"]["ConsoleTranscriptEntry"];
+export type ActionGroup = components["schemas"]["ActionGroup"];
+export type IAMUser = components["schemas"]["IAMUser"];
+export type IAMGroup = components["schemas"]["IAMGroup"];
+export type IAMGroupMember = components["schemas"]["IAMGroupMember"];
+export type IAMToken = components["schemas"]["IAMToken"];
+export type MintedToken = components["schemas"]["MintedToken"];
+export type ABACRule = components["schemas"]["ABACRule"];
+export type DirectorySyncDiff = components["schemas"]["DirectorySyncDiff"];
+export type FieldMaskPolicy = components["schemas"]["FieldMaskPolicy"];
+export type WorkspaceEditionOverride = components["schemas"]["WorkspaceEditionOverride"];
+export type AuthzCacheStats = components["schemas"]["AuthzCacheStats"];
+export type SystemSettingsCheck = components["schemas"]["SystemSettingsCheck"];
 
 export class OpsDockApiError extends Error {
   readonly status: number;
@@ -646,8 +658,84 @@ export class OpsDockClient {
   deleteRBACBinding(id: string) {
     return this.request<{ deleted: boolean }>(`/api/v1/rbac/bindings/${encodeURIComponent(id)}`, { method: "DELETE" });
   }
-  checkRBACPermission(body: { subject: string; projectId?: string; targetId?: string; action: string }) {
+  checkRBACPermission(body: { subject: string; projectId?: string; targetId?: string; action: string; attributes?: Record<string, string> }) {
     return this.request<PermissionCheckResult>("/api/v1/rbac/check", { method: "POST", body: JSON.stringify(body) });
+  }
+  getRBACActionCatalog() {
+    return this.request<{ groups: ActionGroup[] }>("/api/v1/rbac/action-catalog");
+  }
+  // --- v1.1.0 Enterprise IAM, Nested Groups, Scoped PATs, ABAC, Directory Sync & Workspace Editions ---
+  listIAMUsers() {
+    return this.request<{ items: IAMUser[] }>("/api/v1/iam/users");
+  }
+  upsertIAMUser(body: { username: string; email?: string; displayName?: string; externalSource?: string }) {
+    return this.request<IAMUser>("/api/v1/iam/users", { method: "POST", body: JSON.stringify(body) });
+  }
+  setIAMUserStatus(id: string, status: "active" | "disabled") {
+    return this.request<{ updated: boolean }>(`/api/v1/iam/users/${encodeURIComponent(id)}/status`, {
+      method: "PATCH",
+      body: JSON.stringify({ status }),
+    });
+  }
+  listIAMGroups() {
+    return this.request<{ items: IAMGroup[] }>("/api/v1/iam/groups");
+  }
+  upsertIAMGroup(body: { name: string; parentGroupId?: string; description?: string; externalId?: string }) {
+    return this.request<IAMGroup>("/api/v1/iam/groups", { method: "POST", body: JSON.stringify(body) });
+  }
+  addIAMGroupMember(groupId: string, userId: string) {
+    return this.request<IAMGroupMember>(`/api/v1/iam/groups/${encodeURIComponent(groupId)}/members`, {
+      method: "POST",
+      body: JSON.stringify({ userId }),
+    });
+  }
+  listIAMTokens() {
+    return this.request<{ items: IAMToken[] }>("/api/v1/iam/tokens");
+  }
+  mintIAMToken(body: { name: string; principalId?: string; tokenType?: "pat" | "service_account"; allowedActions: string[]; targetScope?: string; ttlHours?: number }) {
+    return this.request<MintedToken>("/api/v1/iam/tokens", { method: "POST", body: JSON.stringify(body) });
+  }
+  revokeIAMToken(id: string) {
+    return this.request<{ revoked: boolean }>(`/api/v1/iam/tokens/${encodeURIComponent(id)}/revoke`, { method: "POST" });
+  }
+  listABACRules() {
+    return this.request<{ items: ABACRule[] }>("/api/v1/iam/abac-rules");
+  }
+  upsertABACRule(body: { name: string; subject: string; effect: "allow" | "deny"; action: string; environment?: string; isProduction?: string; tier?: string; owner?: string }) {
+    return this.request<ABACRule>("/api/v1/iam/abac-rules", { method: "POST", body: JSON.stringify(body) });
+  }
+  deleteABACRule(id: string) {
+    return this.request<{ deleted: boolean }>(`/api/v1/iam/abac-rules/${encodeURIComponent(id)}`, { method: "DELETE" });
+  }
+  previewDirectorySync(body: { provider: string; mappings: Array<{ externalGroup: string; opsdockGroup: string; parentGroup?: string; roleName: string; targetScope?: string; members?: string[] }> }) {
+    return this.request<DirectorySyncDiff>("/api/v1/iam/directory-sync/preview", { method: "POST", body: JSON.stringify(body) });
+  }
+  applyDirectorySync(body: { provider: string; mappings: Array<{ externalGroup: string; opsdockGroup: string; parentGroup?: string; roleName: string; targetScope?: string; members?: string[] }> }) {
+    return this.request<DirectorySyncDiff>("/api/v1/iam/directory-sync/apply", { method: "POST", body: JSON.stringify(body) });
+  }
+  listFieldMaskPolicies() {
+    return this.request<{ items: FieldMaskPolicy[] }>("/api/v1/iam/mask-policies");
+  }
+  upsertFieldMaskPolicy(body: { roleName: string; tablePattern?: string; columnPattern: string; maskMode: "mask" | "unmask"; reason?: string }) {
+    return this.request<FieldMaskPolicy>("/api/v1/iam/mask-policies", { method: "POST", body: JSON.stringify(body) });
+  }
+  deleteFieldMaskPolicy(id: string) {
+    return this.request<{ deleted: boolean }>(`/api/v1/iam/mask-policies/${encodeURIComponent(id)}`, { method: "DELETE" });
+  }
+  listWorkspaceEditionOverrides() {
+    return this.request<{ items: WorkspaceEditionOverride[] }>("/api/v1/edition/workspaces");
+  }
+  upsertWorkspaceEditionOverride(ws: string, body: { edition: "personal" | "team" | "enterprise"; maxTargets?: number; maxUsers?: number; reason?: string }) {
+    return this.request<WorkspaceEditionOverride>(`/api/v1/edition/workspaces/${encodeURIComponent(ws)}`, {
+      method: "PUT",
+      body: JSON.stringify(body),
+    });
+  }
+  deleteWorkspaceEditionOverride(ws: string) {
+    return this.request<{ deleted: boolean }>(`/api/v1/edition/workspaces/${encodeURIComponent(ws)}`, { method: "DELETE" });
+  }
+  getSystemSettingsCheck() {
+    return this.request<SystemSettingsCheck>("/api/v1/system/settings/check");
   }
   listConsoleSessions() {
     return this.request<{ items: ConsoleSession[] }>("/api/v1/console/sessions");

@@ -1185,6 +1185,143 @@ components:
         action: { type: string }
         allowed: { type: boolean }
         reason: { type: string }
+        resolvedGroups: { type: array, items: { type: string } }
+    ActionGroup:
+      type: object
+      required: [id, titleZh, titleEn, actions]
+      properties:
+        id: { type: string }
+        titleZh: { type: string }
+        titleEn: { type: string }
+        actions: { type: array, items: { type: string } }
+    IAMUser:
+      type: object
+      required: [id, workspaceId, username, email, displayName, status, createdAt]
+      properties:
+        id: { type: string }
+        workspaceId: { type: string }
+        username: { type: string }
+        email: { type: string }
+        displayName: { type: string }
+        status: { type: string }
+        externalSource: { type: string }
+        createdAt: { type: string }
+    IAMGroup:
+      type: object
+      required: [id, workspaceId, name, createdAt]
+      properties:
+        id: { type: string }
+        workspaceId: { type: string }
+        name: { type: string }
+        parentGroupId: { type: string }
+        description: { type: string }
+        externalId: { type: string }
+        createdAt: { type: string }
+    IAMGroupMember:
+      type: object
+      required: [groupId, workspaceId, userId, addedAt]
+      properties:
+        groupId: { type: string }
+        workspaceId: { type: string }
+        userId: { type: string }
+        addedAt: { type: string }
+    IAMToken:
+      type: object
+      required: [id, workspaceId, name, principalId, tokenType, tokenPrefix, allowedActions, targetScope, expiresAt, createdBy, createdAt]
+      properties:
+        id: { type: string }
+        workspaceId: { type: string }
+        name: { type: string }
+        principalId: { type: string }
+        tokenType: { type: string }
+        tokenPrefix: { type: string }
+        allowedActions: { type: array, items: { type: string } }
+        targetScope: { type: string }
+        expiresAt: { type: string }
+        revokedAt: { type: string }
+        createdBy: { type: string }
+        createdAt: { type: string }
+    MintedToken:
+      type: object
+      required: [token, plaintext]
+      properties:
+        token: { $ref: '#/components/schemas/IAMToken' }
+        plaintext: { type: string }
+    ABACRule:
+      type: object
+      required: [id, workspaceId, name, subject, effect, action, environment, isProduction, tier, owner, createdBy, createdAt]
+      properties:
+        id: { type: string }
+        workspaceId: { type: string }
+        name: { type: string }
+        subject: { type: string }
+        effect: { type: string }
+        action: { type: string }
+        environment: { type: string }
+        isProduction: { type: string }
+        tier: { type: string }
+        owner: { type: string }
+        createdBy: { type: string }
+        createdAt: { type: string }
+    DirectorySyncDiff:
+      type: object
+      required: [provider, dryRun, groupsCreated, usersSynced, bindingsAdded, changes]
+      properties:
+        provider: { type: string }
+        dryRun: { type: boolean }
+        groupsCreated: { type: integer }
+        usersSynced: { type: integer }
+        bindingsAdded: { type: integer }
+        changes: { type: array, items: { type: string } }
+    FieldMaskPolicy:
+      type: object
+      required: [id, workspaceId, roleName, tablePattern, columnPattern, maskMode, updatedBy, updatedAt]
+      properties:
+        id: { type: string }
+        workspaceId: { type: string }
+        roleName: { type: string }
+        tablePattern: { type: string }
+        columnPattern: { type: string }
+        maskMode: { type: string }
+        reason: { type: string }
+        updatedBy: { type: string }
+        updatedAt: { type: string }
+    WorkspaceEditionOverride:
+      type: object
+      required: [workspaceId, edition, maxTargets, maxUsers, updatedBy, updatedAt]
+      properties:
+        workspaceId: { type: string }
+        edition: { type: string }
+        maxTargets: { type: integer }
+        maxUsers: { type: integer }
+        reason: { type: string }
+        updatedBy: { type: string }
+        updatedAt: { type: string }
+    AuthzCacheStats:
+      type: object
+      required: [hits, misses, reloads, epoch, cachedWorkspaces, ttlSeconds]
+      properties:
+        hits: { type: integer }
+        misses: { type: integer }
+        reloads: { type: integer }
+        epoch: { type: integer }
+        cachedWorkspaces: { type: integer }
+        ttlSeconds: { type: integer }
+    SystemSettingsCheck:
+      type: object
+      required: [version, profile, edition, workspaceId, storageDriver, dbHealthy, identityProvider, enabledPlugins, authzCache]
+      properties:
+        version: { type: string }
+        profile: { type: string }
+        edition: { type: string }
+        workspaceId: { type: string }
+        storageDriver: { type: string }
+        dbHealthy: { type: boolean }
+        identityProvider: { type: string }
+        enabledPlugins: { type: integer }
+        extraPlugins: { type: array, items: { type: string } }
+        disabledPlugins: { type: array, items: { type: string } }
+        authzCache: { $ref: '#/components/schemas/AuthzCacheStats' }
     ConsoleSession:
       type: object
       required: [id, workspaceId, targetId, actorId, reason, status, createdAt]
@@ -2650,3 +2787,230 @@ paths:
                 required: [items]
                 properties:
                   items: { type: array, items: { $ref: '#/components/schemas/ConsoleTranscriptEntry' } }
+  /api/v1/rbac/action-catalog:
+    get:
+      security: [{ bearerAuth: [] }]
+      summary: 获取分组权限动作目录（用于可视化复选框角色矩阵）
+      responses:
+        "200":
+          description: 动作分组目录
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [groups]
+                properties:
+                  groups: { type: array, items: { $ref: '#/components/schemas/ActionGroup' } }
+  /api/v1/iam/users:
+    get:
+      security: [{ bearerAuth: [] }]
+      summary: 查询企业 IAM 用户目录
+      responses:
+        "200":
+          description: 用户列表
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/IAMUser' } }
+    post:
+      security: [{ bearerAuth: [] }]
+      summary: 创建或更新企业 IAM 用户
+      responses:
+        "201":
+          description: 用户对象
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/IAMUser' }
+  /api/v1/iam/groups:
+    get:
+      security: [{ bearerAuth: [] }]
+      summary: 查询分层用户组目录
+      responses:
+        "200":
+          description: 用户组列表
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/IAMGroup' } }
+    post:
+      security: [{ bearerAuth: [] }]
+      summary: 创建或更新用户组（支持 parentGroupId 嵌套继承）
+      responses:
+        "201":
+          description: 用户组对象
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/IAMGroup' }
+  /api/v1/iam/groups/{id}/members:
+    post:
+      security: [{ bearerAuth: [] }]
+      summary: 将用户加入分层用户组
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "201":
+          description: 成员关系
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/IAMGroupMember' }
+  /api/v1/iam/tokens:
+    get:
+      security: [{ bearerAuth: [] }]
+      summary: 查询作用域 PAT 与服务账号令牌列表
+      responses:
+        "200":
+          description: 令牌列表（仅返回前缀，不暴露明文）
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/IAMToken' } }
+    post:
+      security: [{ bearerAuth: [] }]
+      summary: 签发作用域 PAT / 服务账号令牌（明文仅展示一次）
+      responses:
+        "201":
+          description: 新令牌与一次性明文
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MintedToken' }
+  /api/v1/iam/tokens/{id}/revoke:
+    post:
+      security: [{ bearerAuth: [] }]
+      summary: 立即吊销指定 PAT / 服务账号令牌
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: 吊销结果
+  /api/v1/iam/abac-rules:
+    get:
+      security: [{ bearerAuth: [] }]
+      summary: 查询 ABAC 属性访问控制规则
+      responses:
+        "200":
+          description: ABAC 规则列表
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/ABACRule' } }
+    post:
+      security: [{ bearerAuth: [] }]
+      summary: 创建或更新 ABAC 属性规则（显式 deny 优先）
+      responses:
+        "201":
+          description: ABAC 规则对象
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ABACRule' }
+  /api/v1/iam/abac-rules/{id}:
+    delete:
+      security: [{ bearerAuth: [] }]
+      summary: 删除 ABAC 属性规则
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: 删除结果
+  /api/v1/iam/directory-sync/preview:
+    post:
+      security: [{ bearerAuth: [] }]
+      summary: 预演企业目录同步（LDAP / SAML / 飞书 / 钉钉）
+      responses:
+        "200":
+          description: 差异预演结果
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DirectorySyncDiff' }
+  /api/v1/iam/directory-sync/apply:
+    post:
+      security: [{ bearerAuth: [] }]
+      summary: 执行企业目录组与角色同步
+      responses:
+        "200":
+          description: 同步结果
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DirectorySyncDiff' }
+  /api/v1/iam/mask-policies:
+    get:
+      security: [{ bearerAuth: [] }]
+      summary: 查询分角色 SQL 字段脱敏策略
+      responses:
+        "200":
+          description: 脱敏策略列表
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/FieldMaskPolicy' } }
+    post:
+      security: [{ bearerAuth: [] }]
+      summary: 创建或更新分角色 SQL 字段脱敏策略
+      responses:
+        "201":
+          description: 策略对象
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/FieldMaskPolicy' }
+  /api/v1/edition/workspaces:
+    get:
+      security: [{ bearerAuth: [] }]
+      summary: 查询工作区级版本覆写列表
+      responses:
+        "200":
+          description: 工作区版本覆写列表
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/WorkspaceEditionOverride' } }
+  /api/v1/edition/workspaces/{ws}:
+    put:
+      security: [{ bearerAuth: [] }]
+      summary: 设置指定工作区的版本分级与配额覆写
+      parameters:
+        - name: ws
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: 工作区版本覆写对象
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/WorkspaceEditionOverride' }
+  /api/v1/system/settings/check:
+    get:
+      security: [{ bearerAuth: [] }]
+      summary: 统一系统配置、声明式展开与 Casbin 缓存连通性自检
+      responses:
+        "200":
+          description: 系统自检报告
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SystemSettingsCheck' }
