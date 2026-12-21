@@ -1,8 +1,8 @@
+# OpsDock Personal Edition — Zero-dependency SQLite declarative config
 schemaVersion: 1
 profile: local
 edition: personal
 instanceId: opsdock-personal
-roles: [api, scheduler, worker]
 http:
   listen: "127.0.0.1:8080"
   rateLimitPerMin: 600
@@ -11,23 +11,6 @@ storage:
   dataDir: ".opsdock-data/personal"
 identity:
   provider: local-pairing
-sandbox:
-  stateDir: ".opsdock-data/personal/sandbox"
-plugins:
-  enabled:
-    - edition
-    - catalog
-    - materials
-    - templates
-    - releases
-    - artifact.oci
-    - config.yaml
-    - template.docker
-    - deploy.sandbox
-    - deploy.docker
-    - deploy.systemd
-    - deploy.pm2
-    - ops
-    - job.shell
-    - ci.builtin
-  settings: {}
+# Plugins auto-expand from `edition: personal` (15 core plugins).
+# Use `plugins.extra` or `plugins.disable` for incremental overrides.
+plugins: {}

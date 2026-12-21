@@ -1,8 +1,8 @@
+# OpsDock Team Edition — Collaboration, Approvals, Masked SQL, RBAC & Console
 schemaVersion: 1
 profile: local
 edition: team
 instanceId: opsdock-team
-roles: [api, scheduler, worker]
 http:
   listen: "127.0.0.1:8080"
   rateLimitPerMin: 600
@@ -11,37 +11,6 @@ storage:
   dataDir: ".opsdock-data/team"
 identity:
   provider: local-pairing
-sandbox:
-  stateDir: ".opsdock-data/team/sandbox"
-plugins:
-  enabled:
-    - edition
-    - catalog
-    - materials
-    - templates
-    - approvals
-    - releases
-    - artifact.oci
-    - config.yaml
-    - template.kubernetes
-    - template.docker
-    - db.migration
-    - deploy.sandbox
-    - deploy.docker
-    - deploy.systemd
-    - deploy.pm2
-    - approval.sandbox
-    - ops
-    - job.shell
-    - database
-    - datasource.sqlite
-    - datasource.postgres
-    - access
-    - gateway
-    - ci.builtin
-    - governance
-    - insights
-    - datasource.redis
-    - opsgov
-    - rbacconsole
-  settings: {}
+# Plugins auto-expand from `edition: team` (29 plugins).
+# Use `plugins.extra` / `plugins.disable` for concise incremental diffs.
+plugins: {}
