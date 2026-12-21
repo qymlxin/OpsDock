@@ -331,7 +331,7 @@ func ExpandEditionPlugins(edition, profile string) []string {
 		"approvals", "template.kubernetes", "db.migration",
 		"database", "datasource.sqlite", "datasource.postgres",
 		"access", "gateway", "governance", "insights", "datasource.redis",
-		"opsgov", "rbacconsole",
+		"opsgov", "rbacconsole", "quota",
 	}
 	enterpriseExtra := []string{
 		"example.model", "cloudops", "cloud.s3", "edgeauto", "ecosystem",
