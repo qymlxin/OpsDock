@@ -452,7 +452,7 @@ export function App() {
     <div style={{ display: "grid", gridTemplateColumns: sidebarCollapsed ? "58px 1fr" : "228px 1fr", minHeight: "100vh" }}>
       <aside
         style={{
-          background: "var(--od-surface)",
+          background: "var(--od-surface-muted)",
           borderRight: "1px solid var(--od-border)",
           padding: 10,
           display: "flex",
@@ -460,19 +460,24 @@ export function App() {
           gap: 8,
         }}
       >
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "2px 4px 4px" }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "3px 4px 5px" }}>
           {!sidebarCollapsed && (
-            <strong style={{ fontSize: 14, display: "flex", alignItems: "center", gap: 7 }}>
+            <strong style={{ fontSize: 13.5, fontWeight: 600, letterSpacing: "-0.01em", display: "flex", alignItems: "center", gap: 8 }}>
               <span
                 style={{
-                  width: 8,
-                  height: 8,
-                  borderRadius: "50%",
+                  width: 20,
+                  height: 20,
+                  borderRadius: 5,
                   background: "var(--od-accent)",
-                  boxShadow: "0 0 0 3px var(--od-accent-soft)",
-                  display: "inline-block",
+                  color: "var(--od-accent-fg)",
+                  display: "inline-grid",
+                  placeItems: "center",
+                  fontSize: 11,
+                  fontWeight: 700,
                 }}
-              />
+              >
+                O
+              </span>
               {t(locale, "app.shortTitle")}
             </strong>
           )}

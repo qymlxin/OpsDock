@@ -113,8 +113,8 @@ export default function LazyEditionPanel({
               style={{
                 display: "grid",
                 gap: 8,
-                border: active ? "2px solid var(--od-accent)" : undefined,
-                background: active ? "linear-gradient(180deg, var(--od-accent-soft) 0%, var(--od-surface) 45%)" : undefined,
+                border: active ? "1.5px solid var(--od-text)" : undefined,
+                background: active ? "var(--od-surface-muted)" : undefined,
               }}
             >
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 6 }}>

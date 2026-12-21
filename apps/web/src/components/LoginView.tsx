@@ -74,21 +74,26 @@ export function LoginView({
       <form
         onSubmit={handleLogin}
         className="od-card"
-        style={{ width: 440, maxWidth: "100%", display: "grid", gap: 14, borderTop: "3px solid var(--od-accent)" }}
+        style={{ width: 420, maxWidth: "100%", display: "grid", gap: 14, padding: "22px 24px" }}
       >
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 10 }}>
           <div>
-            <h1 style={{ margin: 0, fontSize: 18, display: "flex", alignItems: "center", gap: 8 }}>
+            <h1 style={{ margin: 0, fontSize: 17, fontWeight: 600, letterSpacing: "-0.015em", display: "flex", alignItems: "center", gap: 9 }}>
               <span
                 style={{
-                  width: 9,
-                  height: 9,
-                  borderRadius: "50%",
+                  width: 22,
+                  height: 22,
+                  borderRadius: 6,
                   background: "var(--od-accent)",
-                  boxShadow: "0 0 0 3px var(--od-accent-soft)",
-                  display: "inline-block",
+                  color: "var(--od-accent-fg)",
+                  display: "inline-grid",
+                  placeItems: "center",
+                  fontSize: 12,
+                  fontWeight: 700,
                 }}
-              />
+              >
+                O
+              </span>
               {t(locale, "app.title")}
             </h1>
             <div style={{ color: "var(--od-text-muted)", fontSize: 12, marginTop: 4 }}>
