@@ -193,7 +193,12 @@ func specificityScore(pol ports.ApprovalPolicy) int {
 
 // EvaluatePolicy selects the most specific matching approval policy and explains the rule hit (IAM-09).
 func (s *Service) EvaluatePolicy(ctx context.Context, p kernel.Principal, env, tier, action string) (ports.PolicyEvaluation, error) {
-	pols, err := s.govStore.ListApprovalPolicies(ctx, p.WorkspaceID)
+	return s.EvaluatePolicyForWorkspace(ctx, p.WorkspaceID, env, tier, action)
+}
+
+// EvaluatePolicyForWorkspace evaluates approval policies for a workspace (usable from server-side release hooks).
+func (s *Service) EvaluatePolicyForWorkspace(ctx context.Context, workspaceID, env, tier, action string) (ports.PolicyEvaluation, error) {
+	pols, err := s.govStore.ListApprovalPolicies(ctx, workspaceID)
 	if err != nil {
 		return ports.PolicyEvaluation{}, err
 	}
@@ -243,7 +248,23 @@ func (s *Service) EvaluatePolicy(ctx context.Context, p kernel.Principal, env, t
 }
 
 // CastApprovalVote records a distinct approver vote for multi-stage countersign, blocking self-approval and duplicate votes.
+// When a backing ApprovalRecord exists in coreStore, applicantID is loaded authoritatively from storage and quorum updates its status.
 func (s *Service) CastApprovalVote(ctx context.Context, voter kernel.Principal, approvalID, applicantID, decision, comment string, requiredApprovals int) (votes []ports.ApprovalVote, quorumReached bool, err error) {
+	if !voter.IsAdmin {
+		if aerr := kernel.EnforceAuthz(ctx, s.authz, kernel.AuthzRequest{
+			Principal: voter, WorkspaceID: voter.WorkspaceID, Action: "approval.decide", Resource: "approval", ResourceID: approvalID,
+		}); aerr != nil {
+			return nil, false, aerr
+		}
+	}
+	var storedAppr *ports.Approval
+	if appr, gerr := s.coreStore.GetApproval(ctx, voter.WorkspaceID, approvalID); gerr == nil {
+		cp := appr
+		storedAppr = &cp
+		if appr.ApplicantID != "" {
+			applicantID = appr.ApplicantID
+		}
+	}
 	if voter.ID == applicantID {
 		return nil, false, kernel.NewError(kernel.ErrCodeForbidden, "applicant cannot vote on their own approval")
 	}
@@ -275,12 +296,20 @@ func (s *Service) CastApprovalVote(ctx context.Context, voter kernel.Principal, 
 			approvedCount++
 		}
 	}
+	quorumReached = approvedCount >= requiredApprovals
+	if storedAppr != nil {
+		if decision == "rejected" {
+			_ = s.coreStore.UpdateApprovalStatus(ctx, voter.WorkspaceID, approvalID, ports.ApprovalRejected, voter.ID, comment)
+		} else if quorumReached {
+			_ = s.coreStore.UpdateApprovalStatus(ctx, voter.WorkspaceID, approvalID, ports.ApprovalApproved, voter.ID, comment)
+		}
+	}
 	_ = s.audit.Record(ctx, ports.AuditEvent{
 		WorkspaceID: voter.WorkspaceID, ChangeID: approvalID, ActorID: voter.ID,
 		Action: "approval.vote", Resource: "approval", ResourceID: approvalID, Outcome: "ok",
 		DetailsJSON: fmt.Sprintf(`{"decision":%q,"approvedCount":%d,"required":%d}`, decision, approvedCount, requiredApprovals),
 	})
-	return votes, approvedCount >= requiredApprovals, nil
+	return votes, quorumReached, nil
 }
 
 // --- OBS-05: Alert Aggregation, Deduplication & Maintenance Silences ---

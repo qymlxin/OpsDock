@@ -136,6 +136,7 @@ type Service struct {
 	approvals *approvals.Service
 	deployers map[string]ports.Deployer
 	observers map[string]ports.ObservabilityProvider
+	hooks     []ports.ReleaseGovernanceHook
 	nodeID    string
 	zone      string
 }
@@ -170,6 +171,78 @@ func (s *Service) RegisterObserver(o ports.ObservabilityProvider) error {
 	defer s.mu.Unlock()
 	s.observers[o.ID()] = o
 	return nil
+}
+
+// AddGovernanceHook attaches a pluggable ReleaseGovernanceHook (freeze windows, SLO budget, approval policies, HPA guard, quota).
+func (s *Service) AddGovernanceHook(h ports.ReleaseGovernanceHook) {
+	if h == nil {
+		return
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.hooks = append(s.hooks, h)
+}
+
+func (s *Service) evaluateGovernanceHooks(ctx context.Context, stage string, p kernel.Principal, plan ports.ReleasePlan) (ports.ReleaseGateDecision, error) {
+	s.mu.RLock()
+	hooks := append([]ports.ReleaseGovernanceHook(nil), s.hooks...)
+	s.mu.RUnlock()
+	if len(hooks) == 0 {
+		return ports.ReleaseGateDecision{Allowed: true}, nil
+	}
+	targets := make([]ports.Target, 0, len(plan.TargetPlans))
+	for tid := range plan.TargetPlans {
+		if tgt, err := s.store.GetTarget(ctx, plan.WorkspaceID, tid); err == nil {
+			targets = append(targets, tgt)
+		}
+	}
+	svcTier := ""
+	if svc, err := s.store.GetService(ctx, plan.WorkspaceID, plan.ServiceID); err == nil {
+		svcTier = svc.Tier
+	}
+	in := ports.ReleaseGateInput{
+		Stage:         stage,
+		WorkspaceID:   plan.WorkspaceID,
+		ProjectID:     plan.ProjectID,
+		ServiceID:     plan.ServiceID,
+		ServiceTier:   svcTier,
+		PrincipalID:   p.ID,
+		PrincipalRole: p.Roles,
+		IsAdmin:       p.IsAdmin,
+		Plan:          plan,
+		Targets:       targets,
+		Now:           time.Now().UTC(),
+	}
+	combined := ports.ReleaseGateDecision{Allowed: true}
+	for _, h := range hooks {
+		dec, err := h.EvaluateReleaseGate(ctx, in)
+		if err != nil {
+			return dec, err
+		}
+		if !dec.Allowed {
+			code := kernel.ErrCodeForbidden
+			if dec.DenyCode != "" {
+				code = kernel.ErrorCode(dec.DenyCode)
+			}
+			msg := dec.DenyReason
+			if msg == "" {
+				msg = fmt.Sprintf("release blocked by governance hook %s", h.Name())
+			}
+			return dec, kernel.NewError(code, msg)
+		}
+		if dec.RequireApproval {
+			combined.RequireApproval = true
+			if dec.RequiredApprovals > combined.RequiredApprovals {
+				combined.RequiredApprovals = dec.RequiredApprovals
+			}
+			combined.ApproverRoles = append(combined.ApproverRoles, dec.ApproverRoles...)
+			if dec.PolicyID != "" {
+				combined.PolicyID = dec.PolicyID
+			}
+		}
+		combined.Warnings = append(combined.Warnings, dec.Warnings...)
+	}
+	return combined, nil
 }
 
 func (s *Service) Deployer(id string) (ports.Deployer, bool) {
@@ -654,6 +727,13 @@ func (s *Service) CreatePlan(ctx context.Context, p kernel.Principal, req PlanRe
 		}
 	}
 
+	// Evaluate pluggable v1.2 governance hooks (approval policies, HPA guard, quota blast-radius)
+	if dec, herr := s.evaluateGovernanceHooks(ctx, "plan", p, plan); herr != nil {
+		return plan, herr
+	} else if dec.RequireApproval {
+		plan.ApprovalRequired = true
+	}
+
 	// Generate rendered diffs from deployer where available
 	for tid, tp := range plan.TargetPlans {
 		tgt, gerr := s.store.GetTarget(ctx, p.WorkspaceID, tid)
@@ -744,6 +824,17 @@ func (s *Service) Submit(ctx context.Context, p kernel.Principal, in SubmitInput
 		if err := d.Preflight(ctx, tgt, tp); err != nil {
 			return ports.Release{}, err
 		}
+	}
+
+	// Evaluate pluggable v1.2 governance hooks before submission (freeze windows, SLO budgets, approval policies, HPA, quota)
+	if dec, herr := s.evaluateGovernanceHooks(ctx, "submit", p, plan); herr != nil {
+		_ = s.audit.Record(ctx, ports.AuditEvent{
+			WorkspaceID: p.WorkspaceID, ProjectID: plan.ProjectID, ActorID: p.ID,
+			Action: "release.submit.blocked", Resource: "release_plan", ResourceID: plan.ID, Outcome: "deny", Reason: herr.Error(),
+		})
+		return ports.Release{}, herr
+	} else if dec.RequireApproval {
+		plan.ApprovalRequired = true
 	}
 
 	// Determine approval status
@@ -925,6 +1016,9 @@ func (s *Service) Action(ctx context.Context, p kernel.Principal, releaseID stri
 		if rel.Status != ports.ReleasePaused && rel.Status != ports.ReleaseResultUnknown {
 			return ports.Release{}, kernel.NewError(kernel.ErrCodeConflict, fmt.Sprintf("cannot resume release in status %s", rel.Status))
 		}
+		if _, herr := s.evaluateGovernanceHooks(ctx, "resume", p, plan); herr != nil {
+			return ports.Release{}, herr
+		}
 		if plan.ApprovalRequired {
 			if err := s.approvals.VerifyForPlan(ctx, p.WorkspaceID, firstNonEmpty(in.ApprovalID, rel.ApprovalID), plan); err != nil {
 				return ports.Release{}, err
@@ -937,6 +1031,9 @@ func (s *Service) Action(ctx context.Context, p kernel.Principal, releaseID stri
 		_ = s.enqueueExecuteJob(ctx, rel, primaryDeployer, "", nil)
 		_, _ = s.store.AppendReleaseEvent(ctx, rel.ID, "release.resumed", in.TargetID, fmt.Sprintf(`{"actor":%q}`, p.ID))
 	case "promote_approved":
+		if _, herr := s.evaluateGovernanceHooks(ctx, "resume", p, plan); herr != nil {
+			return ports.Release{}, herr
+		}
 		apprID := firstNonEmpty(in.ApprovalID, rel.ApprovalID)
 		if err := s.approvals.VerifyForPlan(ctx, p.WorkspaceID, apprID, plan); err != nil {
 			return ports.Release{}, err
@@ -1188,6 +1285,13 @@ func (s *Service) executeReleaseJob(ctx context.Context, job ports.Job, wsID, re
 		}
 	}
 
+	// Re-evaluate runtime governance hooks (freeze window / SLO budget / HPA guard) right before execution
+	if _, herr := s.evaluateGovernanceHooks(ctx, "execute", kernel.Principal{ID: rel.CreatedBy, WorkspaceID: wsID}, plan); herr != nil {
+		_ = s.store.UpdateReleaseStatus(ctx, wsID, rel.ID, rel.Version, ports.ReleasePaused, rel.CurrentBatch)
+		_, _ = s.store.AppendReleaseEvent(ctx, rel.ID, "release.governance_blocked", "", fmt.Sprintf(`{"error":%q}`, herr.Error()))
+		return nil
+	}
+
 	_ = s.store.UpdateReleaseStatus(ctx, wsID, rel.ID, rel.Version, ports.ReleaseRunning, rel.CurrentBatch)
 	rel.Version++
 	_, _ = s.store.AppendReleaseEvent(ctx, rel.ID, "release.running", "", fmt.Sprintf(`{"nodeId":%q,"generation":%d}`, s.nodeID, job.ClaimGeneration))
@@ -1343,6 +1447,13 @@ func (s *Service) RunSchedulerOnce(ctx context.Context) (int, error) {
 		}
 		plan, err := s.store.GetReleasePlan(ctx, sc.WorkspaceID, sc.PlanID)
 		if err != nil || plan.PlanDigest != sc.PlanDigest {
+			continue
+		}
+		if _, herr := s.evaluateGovernanceHooks(ctx, "schedule", kernel.Principal{ID: "scheduler", WorkspaceID: sc.WorkspaceID}, plan); herr != nil {
+			_ = s.audit.Record(ctx, ports.AuditEvent{
+				WorkspaceID: sc.WorkspaceID, ProjectID: plan.ProjectID, ActorID: "scheduler",
+				Action: "release.schedule.blocked", Resource: "schedule", ResourceID: sc.ID, Outcome: "deny", Reason: herr.Error(),
+			})
 			continue
 		}
 		now := time.Now().UTC()
