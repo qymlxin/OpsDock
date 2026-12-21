@@ -20,6 +20,13 @@ type FeatureFilter interface {
 	IsPluginAllowed(ctx context.Context, pluginID string) bool
 }
 
+// WorkspaceFeatureFilter optionally refines edition feature checks per workspace override.
+type WorkspaceFeatureFilter interface {
+	ActiveEditionForWorkspace(ctx context.Context, workspaceID string) (edition string, revision int64)
+	IsFeatureAllowedForWorkspace(ctx context.Context, workspaceID, featureKey string) bool
+	IsPluginAllowedForWorkspace(ctx context.Context, workspaceID, pluginID string) bool
+}
+
 // securityHeadersMiddleware adds standard production defense-in-depth HTTP headers.
 func (s *Server) securityHeadersMiddleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -93,10 +100,10 @@ func (s *Server) rateLimitMiddleware(next http.Handler) http.Handler {
 		w.Header().Set("X-RateLimit-Limit", strconv.Itoa(s.limiter.perMin))
 		w.Header().Set("X-RateLimit-Remaining", strconv.Itoa(rem))
 		if !ok {
-			writeJSON(w, http.StatusTooManyRequests, map[string]any{
-				"code":    "RATE_LIMITED",
-				"message": fmt.Sprintf("rate limit exceeded (%d req/min); please retry shortly", s.limiter.perMin),
-			})
+			WriteError(w, r, kernel.NewError(
+				kernel.ErrCodeRateLimited,
+				fmt.Sprintf("rate limit exceeded (%d req/min); please retry shortly", s.limiter.perMin),
+			).WithRetryable(true))
 			return
 		}
 		next.ServeHTTP(w, r)
@@ -120,13 +127,33 @@ var routeFeatureGates = []struct {
 	{"/api/v1/multiarch/", "insights.center"},
 	{"/api/v1/redis-sources", "insights.center"},
 	{"/api/v1/governance", "governance.center"},
+	{"/api/v1/topology/", "governance.center"},
+	{"/api/v1/approval-policies", "governance.center"},
+	{"/api/v1/alerts", "governance.center"},
+	{"/api/v1/workloads/", "governance.center"},
 	{"/api/v1/rbac/", "rbac.console"},
+	{"/api/v1/iam/", "rbac.console"},
 	{"/api/v1/console/", "rbac.console"},
+	{"/api/v1/quotas", "quota.control"},
+	{"/api/v1/gpu/devices", "gpu.inventory"},
+	{"/api/v1/gpu/quotas", "gpu.quota"},
+	{"/api/v1/gpu/leases", "gpu.quota"},
+	{"/api/v1/gpu/telemetry", "gpu.telemetry"},
 	{"/api/v1/ops/", "ops.hosts"},
+	{"/api/v1/hosts", "ops.hosts"},
+	{"/api/v1/job-templates", "ops.hosts"},
+	{"/api/v1/job-runs", "ops.hosts"},
 	{"/api/v1/db/", "db.workbench"},
+	{"/api/v1/datasources", "db.workbench"},
+	{"/api/v1/sql-tickets", "db.workbench"},
 	{"/api/v1/access/", "access.grants"},
+	{"/api/v1/temp-grants", "access.grants"},
 	{"/api/v1/gateway/", "gateway.routes"},
 	{"/api/v1/ci/pipelines", "ci.builtin"},
+	{"/api/v1/pipelines", "ci.builtin"},
+	{"/api/v1/change-windows", "ci.builtin"},
+	{"/api/v1/drift/", "ci.builtin"},
+	{"/api/v1/search", "ci.builtin"},
 	{"/api/v1/approvals", "approval.inbox"},
 	{"/api/v1/releases", "release.timeline"},
 }
@@ -139,10 +166,26 @@ func (s *Server) editionGateMiddleware(next http.Handler) http.Handler {
 			return
 		}
 		path := r.URL.Path
+		wsID := ""
+		if p, ok := kernel.PrincipalFromContext(r.Context()); ok {
+			wsID = p.WorkspaceID
+		}
 		for _, gate := range routeFeatureGates {
 			if strings.HasPrefix(path, gate.prefix) {
-				if !s.featureFilter.IsFeatureAllowed(r.Context(), gate.featureKey) {
-					ed, _ := s.featureFilter.ActiveEdition(r.Context())
+				allowed := false
+				ed := ""
+				if wf, ok := s.featureFilter.(WorkspaceFeatureFilter); ok && wsID != "" {
+					allowed = wf.IsFeatureAllowedForWorkspace(r.Context(), wsID, gate.featureKey)
+					if !allowed {
+						ed, _ = wf.ActiveEditionForWorkspace(r.Context(), wsID)
+					}
+				} else {
+					allowed = s.featureFilter.IsFeatureAllowed(r.Context(), gate.featureKey)
+					if !allowed {
+						ed, _ = s.featureFilter.ActiveEdition(r.Context())
+					}
+				}
+				if !allowed {
 					WriteError(w, r, kernel.NewError(
 						kernel.ErrCodeCapabilityDisabled,
 						fmt.Sprintf("feature %q is disabled under current edition (%s) or override switch", gate.featureKey, ed),

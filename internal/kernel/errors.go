@@ -26,6 +26,8 @@ const (
 	ErrCodeUnavailable        ErrorCode = "UPSTREAM_UNAVAILABLE"
 	ErrCodeApprovalRequired   ErrorCode = "APPROVAL_REQUIRED"
 	ErrCodeApprovalStale      ErrorCode = "APPROVAL_STALE"
+	ErrCodeQuotaExceeded      ErrorCode = "QUOTA_EXCEEDED"
+	ErrCodeRateLimited        ErrorCode = "RATE_LIMITED"
 )
 
 // Error is a structured domain/platform error suitable for scrubbed API responses.
@@ -102,6 +104,10 @@ func (e *Error) HTTPStatus() int {
 		return http.StatusServiceUnavailable
 	case ErrCodeApprovalRequired:
 		return http.StatusPreconditionRequired
+	case ErrCodeQuotaExceeded:
+		return http.StatusUnprocessableEntity
+	case ErrCodeRateLimited:
+		return http.StatusTooManyRequests
 	case ErrCodeResultUnknown:
 		return http.StatusAccepted
 	default:
