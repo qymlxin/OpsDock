@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>OpsDock v1.1.0 Prototype · Enterprise IAM, ABAC, Scoped PAT & Simplified Settings</title>
+<style>
+  :root {
+    --bg: #0b0f17; --surface: #121826; --surface-2: #182032; --border: #263248;
+    --text: #e6edf7; --muted: #93a4bd; --accent: #3b82f6; --accent-soft: rgba(59,130,246,.14);
+    --ok: #22c55e; --ok-soft: rgba(34,197,94,.14); --warn: #f59e0b; --warn-soft: rgba(245,158,11,.14);
+    --danger: #ef4444; --danger-soft: rgba(239,68,68,.16);
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; font-size: 13px; background: var(--bg); color: var(--text); }
+  .shell { max-width: 1360px; margin: 0 auto; padding: 18px 22px 28px; display: grid; gap: 14px; }
+  .topbar { display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; gap: 12px; flex-wrap: wrap; }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .logo { width: 28px; height: 28px; border-radius: 7px; background: linear-gradient(135deg, #2563eb, #06b6d4); display: grid; place-items: center; font-weight: 800; color: #fff; font-size: 14px; }
+  .pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 600; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); }
+  .pill-ok { background: var(--ok-soft); border-color: rgba(34,197,94,.35); color: #86efac; }
+  .pill-warn { background: var(--warn-soft); border-color: rgba(245,158,11,.35); color: #fcd34d; }
+  .pill-danger { background: var(--danger-soft); border-color: rgba(239,68,68,.4); color: #fca5a5; }
+  .tabs { display: flex; gap: 6px; flex-wrap: wrap; background: var(--surface); padding: 6px; border-radius: 10px; border: 1px solid var(--border); }
+  .tab { border: 1px solid transparent; background: transparent; color: var(--muted); padding: 7px 13px; border-radius: 7px; cursor: pointer; font-weight: 600; font-size: 12.5px; }
+  .tab.active { background: var(--accent-soft); border-color: rgba(59,130,246,.45); color: #93c5fd; }
+  .grid-2 { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 14px; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; display: grid; gap: 12px; align-content: start; }
+  .card-h { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .card-h strong { font-size: 14px; }
+  .muted { color: var(--muted); font-size: 12px; }
+  .mono { font-family: var(--mono); font-size: 11.5px; }
+  .matrix-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .perm-group { background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px; padding: 10px; display: grid; gap: 6px; }
+  .perm-group-h { display: flex; justify-content: space-between; align-items: center; font-weight: 700; font-size: 12px; border-bottom: 1px solid var(--border); padding-bottom: 6px; }
+  label.chk { display: flex; align-items: center; gap: 7px; font-size: 11.5px; cursor: pointer; color: var(--text); }
+  input[type="checkbox"] { accent-color: var(--accent); width: 14px; height: 14px; }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--border); }
+  th { color: var(--muted); font-weight: 600; font-size: 11.5px; }
+  .btn { padding: 6px 12px; border-radius: 7px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); cursor: pointer; font-weight: 600; font-size: 12px; }
+  .btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn-danger { background: var(--danger-soft); border-color: rgba(239,68,68,.4); color: #fca5a5; }
+  .input, .select { background: #0d1320; border: 1px solid var(--border); color: var(--text); border-radius: 7px; padding: 6px 9px; font-size: 12px; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .kpi-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .kpi { background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; }
+  .kpi .v { font-size: 18px; font-weight: 800; margin-top: 3px; }
+  .secret-box { background: #09131d; border: 1px dashed #22c55e; border-radius: 8px; padding: 10px 12px; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  .yaml-box { background: #090d16; border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; font-family: var(--mono); font-size: 11.5px; line-height: 1.55; white-space: pre; color: #a5f3fc; overflow-x: auto; }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+<div class="shell">
+  <div class="topbar">
+    <div class="brand">
+      <div class="logo">O</div>
+      <div>
+        <strong>OpsDock v1.1.0 · Enterprise IAM, ABAC, Scoped PAT &amp; Declarative Settings</strong>
+        <div class="muted">ADR-0002 Interactive Prototype · Cached Casbin Engine · Nested Groups · Explicit-Deny ABAC · 10-Line Edition YAML</div>
+      </div>
+    </div>
+    <div class="row">
+      <span class="pill pill-ok">Casbin Cache: 99.4% HIT · epoch=42</span>
+      <span class="pill">Workspace: prod-fin (enterprise)</span>
+      <span class="pill pill-warn">Explicit Deny Always Wins</span>
+    </div>
+  </div>
+
+  <div class="kpi-row">
+    <div class="kpi"><div class="muted">Users &amp; Nested Groups</div><div class="v">128 / 14</div><div class="muted mono">alice → pay-team → eng-dept</div></div>
+    <div class="kpi"><div class="muted">Active ABAC Rules</div><div class="v">9</div><div class="muted mono">env=prod deny · env=staging allow</div></div>
+    <div class="kpi"><div class="muted">Scoped PAT / Service Accounts</div><div class="v">6 Active</div><div class="muted mono">SHA-256 · action+target intersection</div></div>
+    <div class="kpi"><div class="muted">Declarative Config</div><div class="v">11 Lines</div><div class="muted mono">edition: enterprise + extra/disable</div></div>
+  </div>
+
+  <div class="tabs" id="tabs">
+    <button class="tab active" data-tab="matrix">1. Checkbox Role Matrix</button>
+    <button class="tab" data-tab="abac">2. Users, Groups &amp; ABAC</button>
+    <button class="tab" data-tab="pat">3. Scoped PAT &amp; Directory Sync</button>
+    <button class="tab" data-tab="settings">4. Workspace Edition &amp; 10-Line Config</button>
+  </div>
+
+  <!-- TAB 1: Checkbox Role Matrix -->
+  <section class="grid-2" id="panel-matrix">
+    <div class="card">
+      <div class="card-h">
+        <div>
+          <strong>Visual Checkbox Role Matrix (Replaces Manual Action Text)</strong>
+          <div class="muted">Check permissions by domain group; edits sync immediately to Casbin &amp; bump workspace policy epoch.</div>
+        </div>
+        <button class="btn btn-primary" onclick="alert('Saved custom role & invalidated workspace Casbin cache!')">Save Custom Role</button>
+      </div>
+      <div class="row">
+        <input class="input" value="release_sre_staging" style="width:190px" />
+        <input class="input" value="Staging SRE deployer (no prod mutations)" style="flex:1" />
+        <span class="pill pill-ok" id="checked-count">8 actions selected</span>
+      </div>
+      <div class="matrix-grid">
+        <div class="perm-group">
+          <div class="perm-group-h"><span>Catalog &amp; Materials</span><span class="mono">4</span></div>
+          <label class="chk"><input type="checkbox" checked onchange="recount()"> <span class="mono">catalog.read</span></label>
+          <label class="chk"><input type="checkbox" checked onchange="recount()"> <span class="mono">target.read</span></label>
+          <label class="chk"><input type="checkbox" checked onchange="recount()"> <span class="mono">material.read</span></label>
+          <label class="chk"><input type="checkbox" onchange="recount()"> <span class="mono">material.version.create</span></label>
+        </div>
+        <div class="perm-group">
+          <div class="perm-group-h"><span>Releases &amp; Approvals</span><span class="mono">5</span></div>
+          <label class="chk"><input type="checkbox" checked onchange="recount()"> <span class="mono">release.read</span></label>
+          <label class="chk"><input type="checkbox" checked onchange="recount()"> <span class="mono">release.preview</span></label>
+          <label class="chk"><input type="checkbox" checked onchange="recount()"> <span class="mono">release.submit</span></label>
+          <label class="chk"><input type="checkbox" onchange="recount()"> <span class="mono">release.execute</span></label>
+          <label class="chk"><input type="checkbox" onchange="recount()"> <span class="mono">approval.decide</span></label>
+        </div>
+        <div class="perm-group">
+          <div class="perm-group-h"><span>IAM, DB &amp; Console</span><span class="mono">5</span></div>
+          <label class="chk"><input type="checkbox" checked onchange="recount()"> <span class="mono">db.query</span></label>
+          <label class="chk"><input type="checkbox" checked onchange="recount()"> <span class="mono">console.exec</span></label>
+          <label class="chk"><input type="checkbox" onchange="recount()"> <span class="mono">rbac.read</span></label>
+          <label class="chk"><input type="checkbox" onchange="recount()"> <span class="mono">rbac.write</span></label>
+          <label class="chk"><input type="checkbox" onchange="recount()"> <span class="mono">admin.edition.write</span></label>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-h">
+        <strong>Live Policy Evaluation Simulator (Group + ABAC + Casbin)</strong>
+        <span class="pill pill-ok">0.08ms (cached)</span>
+      </div>
+      <div class="row">
+        <input class="input" value="alice" style="width:90px" />
+        <input class="input" value="release.submit" style="width:125px" />
+        <select class="select" id="sim-env" onchange="updateSim()">
+          <option value="staging">target: T-STG-01 (env=staging, prod=false)</option>
+          <option value="prod">target: T-PROD-01 (env=prod, prod=true)</option>
+        </select>
+      </div>
+      <div id="sim-out" class="pill pill-ok" style="padding:10px 12px;border-radius:8px;justify-content:flex-start;">
+        ALLOW · group inheritance [alice → pay-team → eng-dept] + ABAC rule #abac-1 (env=staging)
+      </div>
+      <div class="card-h" style="margin-top:4px;"><strong>Active ABAC Attribute Rules</strong><span class="muted">Explicit DENY overrides ALLOW</span></div>
+      <table>
+        <thead><tr><th>Subject</th><th>Condition</th><th>Action</th><th>Effect</th></tr></thead>
+        <tbody>
+          <tr><td class="mono">group:eng-dept</td><td class="mono">env == "staging"</td><td class="mono">release.submit</td><td><span class="pill pill-ok">ALLOW</span></td></tr>
+          <tr><td class="mono">group:pay-team</td><td class="mono">env == "prod" &amp;&amp; prod == true</td><td class="mono">release.submit</td><td><span class="pill pill-danger">DENY</span></td></tr>
+          <tr><td class="mono">role:dba_oncall</td><td class="mono">table:orders.phone</td><td class="mono">sql.unmask</td><td><span class="pill pill-warn">UNMASK (AUDITED)</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- TAB 2: Users, Groups & ABAC -->
+  <section class="grid-2 hidden" id="panel-abac">
+    <div class="card">
+      <div class="card-h"><strong>Hierarchical Groups &amp; Users</strong><span class="pill">Recursive Expansion</span></div>
+      <table>
+        <thead><tr><th>Group</th><th>Parent</th><th>Members</th><th>Inherited Roles</th></tr></thead>
+        <tbody>
+          <tr><td class="mono">eng-dept</td><td class="mono">-</td><td>48</td><td class="mono">viewer, release_sre_staging</td></tr>
+          <tr><td class="mono">pay-team</td><td class="mono">eng-dept</td><td>12 (alice, bob…)</td><td class="mono">operator + inherited(eng-dept)</td></tr>
+          <tr><td class="mono">sec-auditors</td><td class="mono">-</td><td>4</td><td class="mono">auditor</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="card">
+      <div class="card-h"><strong>ABAC Attribute Rule Builder</strong><span class="pill pill-danger">Deny Wins</span></div>
+      <div class="row">
+        <input class="input" value="group:pay-team" style="width:130px" />
+        <select class="select"><option>environment = prod</option><option>environment = staging</option><option>isProduction = true</option></select>
+        <input class="input" value="release.submit" style="width:120px" />
+        <select class="select"><option>deny</option><option>allow</option></select>
+        <button class="btn btn-primary">Add Rule</button>
+      </div>
+      <div class="muted">Evaluated on live target metadata (`environment`, `isProduction`, `tier`, `owner`) without requiring hard-coded target IDs.</div>
+    </div>
+  </section>
+
+  <!-- TAB 3: Scoped PAT & Directory Sync -->
+  <section class="grid-2 hidden" id="panel-pat">
+    <div class="card">
+      <div class="card-h"><strong>Service Accounts &amp; Scoped PATs</strong><span class="pill pill-warn">Shown Once · SHA-256 Only</span></div>
+      <div class="secret-box">
+        <div>
+          <div class="muted">New token minted (copy now — never displayed again):</div>
+          <div class="mono" style="color:#86efac;font-weight:700;margin-top:3px;">opd_pat_9f8a2b1c4e7d60a3f92c81b0e4d7a12f</div>
+        </div>
+        <button class="btn btn-danger">Revoke Immediately</button>
+      </div>
+      <table>
+        <thead><tr><th>Name</th><th>Prefix</th><th>Allowed Actions</th><th>Target Scope</th><th>Expires</th></tr></thead>
+        <tbody>
+          <tr><td>github-actions-ci</td><td class="mono">opd_pat_9f8a…</td><td class="mono">material.version.create, release.submit</td><td class="mono">T-STG-*</td><td class="mono">30d</td></tr>
+          <tr><td>grafana-readonly</td><td class="mono">opd_pat_3c11…</td><td class="mono">catalog.read, release.read</td><td class="mono">*</td><td class="mono">90d</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="card">
+      <div class="card-h"><strong>Directory Sync (LDAP / SAML / Feishu / DingTalk)</strong><span class="pill pill-ok">Dry-Run First</span></div>
+      <div class="row">
+        <select class="select"><option>LDAP / Active Directory</option><option>SAML 2.0 Group Claims</option><option>Feishu / Lark Org Sync</option><option>DingTalk Dept Sync</option></select>
+        <button class="btn">Preview Diff</button>
+        <button class="btn btn-primary">Apply Sync</button>
+      </div>
+      <div class="yaml-box">Dry-Run Diff (3 changes):
++ group:cn=sre-prod,ou=eng → role:operator (scope: *)
++ user:charlie@corp.io     → join group:pay-team
+~ group:cn=auditors,ou=sec → role:auditor (unchanged)</div>
+    </div>
+  </section>
+
+  <!-- TAB 4: Workspace Edition & 10-Line Config -->
+  <section class="grid-2 hidden" id="panel-settings">
+    <div class="card">
+      <div class="card-h"><strong>10-Line Declarative Edition Config (Auto-Expanded)</strong><span class="pill pill-ok">-78% YAML Lines</span></div>
+      <div class="yaml-box">schemaVersion: 1
+profile: server
+edition: enterprise      # Auto-expands all 34 canonical enterprise plugins!
+http:
+  listen: "0.0.0.0:8080"
+storage:
+  driver: postgres
+  dsnRef: "env:OPSDOCK_PG_DSN"
+identity:
+  provider: oidc
+plugins:
+  extra: []              # Add optional plugins
+  disable: ["deploy.pm2"] # Concise opt-out</div>
+    </div>
+    <div class="card">
+      <div class="card-h"><strong>Workspace Edition Overrides &amp; System Self-Check</strong><span class="pill pill-ok">All Healthy</span></div>
+      <table>
+        <thead><tr><th>Workspace</th><th>Edition Override</th><th>Max Targets</th><th>Status</th></tr></thead>
+        <tbody>
+          <tr><td class="mono">prod-fin</td><td><span class="pill pill-ok">enterprise</span></td><td class="mono">500</td><td>Active</td></tr>
+          <tr><td class="mono">sandbox-dev</td><td><span class="pill">team</span></td><td class="mono">50</td><td>Active</td></tr>
+        </tbody>
+      </table>
+      <div class="row">
+        <span class="pill pill-ok">DB: PG16 Goose v9 OK</span>
+        <span class="pill pill-ok">AuthZ Cache: Active (5s TTL)</span>
+        <span class="pill pill-ok">Config Expansion: 33/34 plugins</span>
+      </div>
+    </div>
+  </section>
+</div>
+<script>
+  document.querySelectorAll('.tab').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      const id = btn.dataset.tab;
+      ['matrix','abac','pat','settings'].forEach(p => {
+        document.getElementById('panel-' + p).classList.toggle('hidden', p !== id);
+      });
+    });
+  });
+  function recount() {
+    const n = document.querySelectorAll('#panel-matrix input[type="checkbox"]:checked').length;
+    document.getElementById('checked-count').textContent = n + ' actions selected';
+  }
+  function updateSim() {
+    const env = document.getElementById('sim-env').value;
+    const out = document.getElementById('sim-out');
+    if (env === 'prod') {
+      out.className = 'pill pill-danger';
+      out.textContent = 'DENY · ABAC explicit deny rule #abac-2 (group:pay-team, env=prod && isProduction=true) overrides allow';
+    } else {
+      out.className = 'pill pill-ok';
+      out.textContent = 'ALLOW · group inheritance [alice → pay-team → eng-dept] + ABAC rule #abac-1 (env=staging)';
+    }
+  }
+</script>
+</body>
+</html>
