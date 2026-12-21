@@ -20,6 +20,7 @@
 | [`web-ux-onboarding.html`](web-ux-onboarding.html) | Web 体验优化、新手引导与命令面板（v0.8） | 五大分组能力门控侧边栏、`⌘K`/`Ctrl+K` 快速跳转命令面板、工作台四步新手引导与一键填充演示数据、选中 `prod` 目标时高对比生产警示横幅、可折叠授权能力抽屉、统一空状态引导卡、模式分签登录页与 `en-US` 零中文残留 | `apps/web/src/App.tsx`、`apps/web/src/components/` |
 | [`web-edition-control.html`](web-edition-control.html) | Web 分级版本控制面与生产就绪度自检（v0.9） | 个人版 / 团队版 / 企业版实时切换、动态功能清单与单功能三态开关覆写（`inherit`/`enabled`/`disabled`）、清单 JSON 热导入导出与服务端 403 联动、Pre-GA 安全与就绪度评分卡 | `apps/web/src/LazyEditionPanel.tsx` |
 | [`web-rbac-console.html`](web-rbac-console.html) | Web 可视化 RBAC 权限矩阵与受控审计控制台（v0.10） | 内置/自定义角色目录、主体角色绑定实时同步 Casbin、有效权限即时验算模拟器、受控运维控制台（高危命令阻断 + 不可篡改会话录屏） | `apps/web/src/LazyRbacConsolePanel.tsx` |
+| [`web-enterprise-iam.html`](web-enterprise-iam.html) | Web 企业级 IAM、ABAC、作用域 PAT 与极简配置中心（v1.1） | 分组可视化复选框角色矩阵（替代手填动作串）、用户与嵌套组织架构、ABAC 属性规则构建器（`env=prod` 显式拒绝优先）、作用域 PAT（明文仅展示一次 + SHA-256）、LDAP/SAML/飞书/钉钉目录同步预演、分角色 SQL 脱敏策略、工作区级版本覆写与 10 行声明式配置自检 | `apps/web/src/LazyRbacConsolePanel.tsx`、`apps/web/src/LazyEditionPanel.tsx` |
 | [`official-site-and-docs.html`](official-site-and-docs.html) | 企业级官方网站与 VitePress 在线文档门户 | 参考 Orca / Dimo 风格的深浅双色工程风官网首页（交互式控制面工作台演示、核心指标条、Bento 架构网格、个人/团队/企业三级套餐对比、多平台安装切换）与双语 VitePress 在线指南/开发者文档 | `apps/docs/` |
 | [`desktop-shell.html`](desktop-shell.html) | Desktop Tauri 2 桌面壳（M4） | 本机 Sidecar 模式 vs 远端多实例连接切换、同名目标 `T-DEMO-A` 跨实例 Epoch 隔离提示、单实例锁状态、退出仅回收自有进程确认提示 | `apps/desktop/src-tauri/` |
 | [`mobile-app.html`](mobile-app.html) | Mobile React Native 移动端（M5） | 手机视口交互原型：禁止手机回环地址校验、同 `releaseId`/`planDigest` 查看、审批操作、断网只读锁止（零离线自动提交）、后台恢复撤权即时锁屏、未知专用控件只读降级 | `apps/mobile/src/App.tsx` |
@@ -49,8 +50,25 @@ open docs/design/prototypes/mobile-app.html
 ### Web 核心工作台（P0）
 ![Web Core Workbench Prototype](previews/web-core-workbench.png)
 
-### Web P1 扩展业务模块
+### Web P1 扩展业务模块与深度治理
 ![Web P1 Modules Prototype](previews/web-p1-modules.png)
+![Web P1 Depth Governance Prototype](previews/web-p1-depth.png)
+
+### Web P2–P3 效能洞察、多云治理、运维深化与全生态闭环
+![Web P2 Delivery & Redis Prototype](previews/web-p2-delivery-redis.png)
+![Web P2 Cloud Ops Prototype](previews/web-p2-cloud-ops.png)
+![Web P2 Ops Governance Prototype](previews/web-p2-ops-governance.png)
+![Web P3 Edge & Automation Prototype](previews/web-p3-edge-automation.png)
+![Web P2-P3 Full Ecosystem Prototype](previews/web-p2p3-ecosystem.png)
+
+### Web 体验引导、分级版本、RBAC 控制台与 v1.1 企业级 IAM
+![Web UX & Onboarding Prototype](previews/web-ux-onboarding.png)
+![Web Edition Control Prototype](previews/web-edition-control.png)
+![Web RBAC & Console Prototype](previews/web-rbac-console.png)
+![Web v1.1 Enterprise IAM & ABAC Prototype](previews/web-enterprise-iam.png)
+
+### 企业级官网与 VitePress 在线文档门户
+![Official Website & Docs Prototype](previews/official-site-and-docs.png)
 
 ### Desktop Tauri 2 桌面端
 ![Desktop Shell Prototype](previews/desktop-shell.png)

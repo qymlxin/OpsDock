@@ -20,6 +20,7 @@
 | [`web-ux-onboarding.html`](web-ux-onboarding.html) | Web UX, Onboarding & Command Palette (v0.8) | 5-group capability-gated sidebar, `⌘K`/`Ctrl+K` quick-jump command palette, 4-step interactive onboarding checklist + 1-click demo data seeder, high-contrast `PROD` target warning bar, collapsible capabilities drawer, `<EmptyState />` guidance, mode-tabbed login & zero `en-US` i18n leaks | `apps/web/src/App.tsx`, `apps/web/src/components/` |
 | [`web-edition-control.html`](web-edition-control.html) | Web Tiered Editions & Pre-GA Readiness (v0.9) | `Personal` / `Team` / `Enterprise` live edition selector, dynamic feature manifest switchboard (`inherit`/`enabled`/`disabled`), JSON manifest hot-update import/export, RBAC + server 403 gating & production readiness scorecard | `apps/web/src/LazyEditionPanel.tsx` |
 | [`web-rbac-console.html`](web-rbac-console.html) | Web Visual RBAC Matrix & Audited Console (v0.10) | Visual role catalog & principal-role bindings synced live with Casbin, effective-permission simulator, controlled operations console with dangerous-command blocker & immutable transcript audit | `apps/web/src/LazyRbacConsolePanel.tsx` |
+| [`web-enterprise-iam.html`](web-enterprise-iam.html) | Web Enterprise IAM, ABAC, Scoped PAT & Simplified Settings (v1.1) | Grouped visual checkbox role permission matrix (replaces manual action strings), hierarchical users & nested groups, ABAC attribute policy builder (`env=prod` deny overrides allow), scoped PATs (`opd_pat_...` shown once, SHA-256 hashed), LDAP/SAML/Feishu/DingTalk directory sync dry-run, role-based SQL masking, workspace edition overrides & 10-line declarative config self-check | `apps/web/src/LazyRbacConsolePanel.tsx`, `apps/web/src/LazyEditionPanel.tsx` |
 | [`official-site-and-docs.html`](official-site-and-docs.html) | Official Enterprise Website & VitePress Docs Portal | Orca/Dimo-inspired dark-first + crisp-light official homepage with interactive Hero Workbench preview, 5-metric proof bar, Bento architecture grid, 3-tier edition showcase (`Personal`/`Team`/`Enterprise`), tabbed installer & bilingual VitePress online docs | `apps/docs/` |
 | [`desktop-shell.html`](desktop-shell.html) | Desktop Tauri 2 Shell (M4) | Local Sidecar vs Remote multi-instance switcher, same-ID target (`T-DEMO-A`) epoch isolation simulator, single-instance lock badge, owned-sidecar-only exit confirmation | `apps/desktop/src-tauri/` |
 | [`mobile-app.html`](mobile-app.html) | Mobile React Native App (M5) | Phone viewport prototype: bilingual toggle, phone loopback URL guard, offline read-only lock (zero auto-submit), background-resume auth revocation lock screen, unknown schema widget degradation | `apps/mobile/src/App.tsx` |
@@ -41,8 +42,25 @@ open docs/design/prototypes/mobile-app.html
 ### Web Core Workbench (P0)
 ![Web Core Workbench Prototype](previews/web-core-workbench.png)
 
-### Web P1 Extension Modules
+### Web P1 Extension Modules & Depth Governance
 ![Web P1 Modules Prototype](previews/web-p1-modules.png)
+![Web P1 Depth Governance Prototype](previews/web-p1-depth.png)
+
+### Web P2–P3 Delivery, Cloud Ops, Ops Governance & Full Ecosystem
+![Web P2 Delivery & Redis Prototype](previews/web-p2-delivery-redis.png)
+![Web P2 Cloud Ops Prototype](previews/web-p2-cloud-ops.png)
+![Web P2 Ops Governance Prototype](previews/web-p2-ops-governance.png)
+![Web P3 Edge & Automation Prototype](previews/web-p3-edge-automation.png)
+![Web P2-P3 Full Ecosystem Prototype](previews/web-p2p3-ecosystem.png)
+
+### Web UX Onboarding, Tiered Editions, RBAC Console & v1.1 Enterprise IAM
+![Web UX & Onboarding Prototype](previews/web-ux-onboarding.png)
+![Web Edition Control Prototype](previews/web-edition-control.png)
+![Web RBAC & Console Prototype](previews/web-rbac-console.png)
+![Web v1.1 Enterprise IAM & ABAC Prototype](previews/web-enterprise-iam.png)
+
+### Official Website & VitePress Docs Portal
+![Official Website & Docs Prototype](previews/official-site-and-docs.png)
 
 ### Desktop Tauri 2 Shell
 ![Desktop Shell Prototype](previews/desktop-shell.png)
