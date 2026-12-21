@@ -90,8 +90,59 @@ func (d *Deployer) Render(_ context.Context, target ports.Target, plan ports.Tar
 			}
 		}
 	}
-	return fmt.Sprintf("services:\n  %s:\n    image: %s\n    restart: unless-stopped\n    labels:\n      opsdock.target: %s\n      opsdock.env: %s\n",
-		target.Name, image, target.ID, plan.Environment), nil
+	gpuSpec := resolveDockerGPUSpec(plan)
+	extra := ""
+	if gpuSpec != "" {
+		extra = fmt.Sprintf("    runtime: nvidia\n    deploy:\n      resources:\n        reservations:\n          devices:\n            - driver: nvidia\n              %s\n              capabilities: [gpu]\n", gpuSpec)
+	}
+	return fmt.Sprintf("services:\n  %s:\n    image: %s\n    restart: unless-stopped\n%s    labels:\n      opsdock.target: %s\n      opsdock.env: %s\n",
+		target.Name, image, extra, target.ID, plan.Environment), nil
+}
+
+func resolveDockerGPUSpec(plan ports.TargetPlan) string {
+	if plan.EffectiveConfig == nil {
+		return ""
+	}
+	if raw, ok := plan.EffectiveConfig["gpus"].(string); ok && raw != "" {
+		if raw == "all" {
+			return "count: all"
+		}
+		return fmt.Sprintf("device_ids: [%q]", raw)
+	}
+	switch cnt := plan.EffectiveConfig["gpuCount"].(type) {
+	case int:
+		if cnt > 0 {
+			return fmt.Sprintf("count: %d", cnt)
+		}
+	case float64:
+		if cnt > 0 {
+			return fmt.Sprintf("count: %d", int(cnt))
+		}
+	}
+	return ""
+}
+
+// BuildDockerRunArgs generates deterministic `docker run` CLI arguments including `--gpus` when GPU resources are requested.
+func BuildDockerRunArgs(target ports.Target, plan ports.TargetPlan, image string) []string {
+	args := []string{"run", "-d", "--restart", "unless-stopped", "--name", target.Name}
+	if plan.EffectiveConfig != nil {
+		if raw, ok := plan.EffectiveConfig["gpus"].(string); ok && raw != "" {
+			args = append(args, "--gpus", raw)
+		} else {
+			switch cnt := plan.EffectiveConfig["gpuCount"].(type) {
+			case int:
+				if cnt > 0 {
+					args = append(args, "--gpus", fmt.Sprintf("%d", cnt))
+				}
+			case float64:
+				if cnt > 0 {
+					args = append(args, "--gpus", fmt.Sprintf("%d", int(cnt)))
+				}
+			}
+		}
+	}
+	args = append(args, "--label", "opsdock.target="+target.ID, "--label", "opsdock.env="+plan.Environment, image)
+	return args
 }
 
 func (d *Deployer) Diff(ctx context.Context, target ports.Target, plan ports.TargetPlan) (string, error) {
