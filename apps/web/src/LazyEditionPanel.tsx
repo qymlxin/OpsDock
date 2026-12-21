@@ -21,6 +21,12 @@ export default function LazyEditionPanel({
   const [manifestJson, setManifestJson] = React.useState("");
   const [showManifest, setShowManifest] = React.useState(false);
 
+  // Workspace edition override form
+  const [ovWorkspace, setOvWorkspace] = React.useState("sandbox-dev");
+  const [ovEdition, setOvEdition] = React.useState<"personal" | "team" | "enterprise">("team");
+  const [ovTargets, setOvTargets] = React.useState(50);
+  const [ovUsers, setOvUsers] = React.useState(25);
+
   const editionQ = useQuery({
     queryKey: ["edition-summary"],
     queryFn: () => client.getEditionSummary(),
@@ -29,9 +35,18 @@ export default function LazyEditionPanel({
     queryKey: ["system-readiness"],
     queryFn: () => client.getReadinessReport(),
   });
+  const wsOverridesQ = useQuery({
+    queryKey: ["edition-ws-overrides"],
+    queryFn: () => client.listWorkspaceEditionOverrides(),
+  });
+  const settingsCheckQ = useQuery({
+    queryKey: ["system-settings-check"],
+    queryFn: () => client.getSystemSettingsCheck(),
+  });
 
   const summary = editionQ.data;
   const readiness = readinessQ.data;
+  const settingsCheck = settingsCheckQ.data;
 
   const refreshAll = async () => {
     await queryClient.invalidateQueries();
@@ -125,6 +140,89 @@ export default function LazyEditionPanel({
             </div>
           );
         })}
+      </div>
+
+      {/* v1.1.0 Workspace-Scoped Edition Overrides & Unified System Self-Check */}
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(380px, 1fr))", gap: 12 }}>
+        <div className="od-card" style={{ display: "grid", gap: 10, alignContent: "start" }} data-testid="workspace-edition-overrides">
+          <strong>{t(locale, "ed.wsOverridesTitle")}</strong>
+          <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+            <input className="od-input od-mono" style={{ width: 125 }} value={ovWorkspace} onChange={(e) => setOvWorkspace(e.target.value)} placeholder="workspaceId" />
+            <select className="od-select" style={{ width: 115 }} value={ovEdition} onChange={(e) => setOvEdition(e.target.value as "personal" | "team" | "enterprise")}>
+              <option value="personal">personal</option>
+              <option value="team">team</option>
+              <option value="enterprise">enterprise</option>
+            </select>
+            <input className="od-input" type="number" style={{ width: 78 }} value={ovTargets} onChange={(e) => setOvTargets(Number(e.target.value))} title="Max targets" />
+            <input className="od-input" type="number" style={{ width: 72 }} value={ovUsers} onChange={(e) => setOvUsers(Number(e.target.value))} title="Max users" />
+            <button
+              type="button"
+              className="od-btn od-btn-primary"
+              disabled={!canWrite}
+              data-testid="ws-override-save-btn"
+              onClick={async () => {
+                await client.upsertWorkspaceEditionOverride(ovWorkspace, { edition: ovEdition, maxTargets: ovTargets, maxUsers: ovUsers, reason: "ui override" });
+                void wsOverridesQ.refetch();
+                setMsg(`${ovWorkspace} → ${ovEdition}`);
+              }}
+            >
+              {isEn ? "Save" : "保存覆写"}
+            </button>
+          </div>
+          <table className="od-table">
+            <thead>
+              <tr>
+                <th>{isEn ? "Workspace" : "工作区"}</th>
+                <th>{isEn ? "Edition" : "版本"}</th>
+                <th>{isEn ? "Quotas (Tgt/Usr)" : "配额 (目标/用户)"}</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              {(wsOverridesQ.data?.items ?? []).map((ov) => (
+                <tr key={ov.workspaceId}>
+                  <td className="od-mono">{ov.workspaceId}</td>
+                  <td><span className="od-badge od-badge-ok od-mono">{ov.edition}</span></td>
+                  <td className="od-mono">{ov.maxTargets} / {ov.maxUsers}</td>
+                  <td>
+                    <button type="button" className="od-btn od-btn-danger" disabled={!canWrite} onClick={() => void client.deleteWorkspaceEditionOverride(ov.workspaceId).then(() => wsOverridesQ.refetch())}>
+                      {t(locale, "rc.revokeBtn")}
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+
+        {settingsCheck && (
+          <div className="od-card" style={{ display: "grid", gap: 8, alignContent: "start" }} data-testid="system-settings-selfcheck">
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
+              <strong>{t(locale, "ed.settingsCheckTitle")}</strong>
+              <StatusBadge status={settingsCheck.dbHealthy ? "ok" : "failed"} label={settingsCheck.dbHealthy ? "HEALTHY" : "DEGRADED"} />
+            </div>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, fontSize: 12 }}>
+              <div className="od-card" style={{ padding: "8px 10px" }}>
+                <div style={{ color: "var(--od-text-muted)", fontSize: 11 }}>{isEn ? "Runtime & Storage" : "运行模式与存储"}</div>
+                <div className="od-mono" style={{ fontWeight: 600, marginTop: 3 }}>
+                  v{settingsCheck.version} · {settingsCheck.profile} · {settingsCheck.storageDriver}
+                </div>
+              </div>
+              <div className="od-card" style={{ padding: "8px 10px" }}>
+                <div style={{ color: "var(--od-text-muted)", fontSize: 11 }}>{isEn ? "Declarative Plugins" : "声明式插件展开"}</div>
+                <div className="od-mono" style={{ fontWeight: 600, marginTop: 3 }}>
+                  {settingsCheck.enabledPlugins} {isEn ? "active" : "已启用"} · id={settingsCheck.identityProvider}
+                </div>
+              </div>
+              <div className="od-card" style={{ padding: "8px 10px", gridColumn: "1 / -1" }}>
+                <div style={{ color: "var(--od-text-muted)", fontSize: 11 }}>{isEn ? "Epoch-Cached Casbin AuthZ Telemetry" : "Casbin Epoch 权限缓存实时指标"}</div>
+                <div className="od-mono" style={{ fontWeight: 600, marginTop: 3 }}>
+                  hits={settingsCheck.authzCache.hits} · misses={settingsCheck.authzCache.misses} · epoch={settingsCheck.authzCache.epoch} · ttl={settingsCheck.authzCache.ttlSeconds}s
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Feature Switchboard */}
