@@ -4,7 +4,7 @@
 
 > OpsDock 严格遵循 **SemVer 2.0.0**（`vMAJOR.MINOR.PATCH`）。本路线图聚焦一级（`MAJOR`）与二级（`MINOR`）版本规划；三级补丁版（`PATCH`）专用于突发 Bug 修复、安全补丁与 CI/打包热修（保证零新功能、零新数据库迁移）。
 
-## 已发布里程碑（`v0.1.0` – `v1.1.0`）
+## 已发布里程碑（`v0.1.0` – `v1.2.0`）
 
 - **`v0.1.0` – `v0.5.0`**：M0–M7 核心控制面、P1 核心与深度治理、P2 效能/Redis/多云 FinOps/S3/运维治理深化，以及 P3 边缘节点/受控自愈/IaC/容灾/多网关迁移。
 - **`v0.6.1`**：生产级多架构 Docker（GHCR）、Kubernetes Helm Chart 与全平台 Tauri 2 桌面安装包（macOS `.app`、Linux `.deb`、Windows `NSIS .exe`）。
@@ -17,7 +17,7 @@
 
 ---
 
-## 当前迭代：`v1.2.0` — 独立运维治理闭环、资源配额、GPU 算力运维与执行器去模拟化
+## 最新已发布：`v1.2.0` — 独立运维治理闭环、资源配额、GPU 算力运维与执行器去模拟化
 
 > 定位：独立运维与资源控制平台（**本版本暂不接入 AI**）。全部新增能力遵循 `opsdock.plugin/v1` 插件装配、SQLite + PostgreSQL 16 双库一致与 OpenAPI/SDK 零漂移契约。
 

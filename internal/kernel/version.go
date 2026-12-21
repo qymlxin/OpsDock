@@ -1,7 +1,7 @@
 package kernel
 
 // Version is injected at build time via -ldflags.
-var Version = "1.1.0"
+var Version = "1.2.0"
 
 const (
 	AppName          = "OpsDock"

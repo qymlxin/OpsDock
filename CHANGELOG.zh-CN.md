@@ -4,6 +4,27 @@
 
 本文件遵循 **SemVer 2.0.0** 与 **Conventional Commits** 记录 OpsDock 全部重要版本演进。
 
+## [v1.2.0] — 独立运维治理闭环、资源配额、GPU 算力运维与执行器去模拟化
+
+> 定位：独立运维与资源控制平台（**本版本暂不接入 AI**）。全部新增能力通过 `opsdock.plugin/v1` 插件装配，保证 SQLite + PostgreSQL 16 双库一致（Goose v10）与 OpenAPI/SDK 零漂移。
+
+### 治理闭环与资源配额插件（`quota`）
+- **发布治理 Hook 强制联动**：`releases` 经 `internal/ports` Hook 强制联动变更冻结窗、SLO 错误预算、多级审批策略（会签法定人数与显式拒绝）及 HPA 副本守卫，严守跨模块零横向 import。
+- **分角色动态 SQL 脱敏与工单鉴权**：`database` 接入 `EnterpriseIAMStore` 动态执行按角色配置的 SQL 敏感列脱敏，并补齐 SQL 工单提交、审批与列表查询的完整 RBAC 鉴权。
+- **工作区覆写/配额门控与 JIT 自动回收**：`edition` 工作区覆写与配额正式接入 `/api/v1/capabilities` 与 HTTP 路由门控；`access` 临时授权即时失效 Casbin Epoch 缓存并支持跨工作区定时自动回收；统一 `ActionCatalog` 与 `capabilities` 动作键。
+- **双库资源配额插件（`quota`）**：新增 `quota_rules`（Goose v10），支持工作区/项目/主体级资源配额、作业并发与单次发布爆炸半径上限拦截，新增独立错误码 `QUOTA_EXCEEDED`（HTTP `422`，区分 `429 RATE_LIMITED`）、双语 i18n 与 Web 配额治理面板。
+
+### GPU 算力运维插件族（`gpu.*`）与模型预检
+- **`gpu.inventory`**：统一节点/显卡/VRAM/CUDA/MIG/健康台账，支持 SSH `nvidia-smi` CSV、纯 HTTP DCGM Exporter、经 `ports.K8sClusterInspector` 复用 K8s 节点标签（严守全仓仅 `plugins/deploy/kubernetes/` 允许 import `k8s.io/`）与离线沙箱模式。
+- **`gpu.quota`**：卡数、显存与 MIG 切片配额，支持带 TTL 的 GPU 租约申请、续期、超期自动回收与抢占保护（超限返回 `QUOTA_EXCEEDED`）。
+- **`gpu.telemetry`**：利用率、温度、ECC 纠错与 XID 故障监测、故障卡隔离/解封标记（cordon/uncordon）与闲置卡 FinOps 建议。
+- **`example.model` 原地演进与 GPU 发布增强**：原地演进 `plugins/materials/model`（消除重复模型插件并存）补齐显存/CUDA/推理引擎/MIG 兼容预检；增强 `deploy.kubernetes`（`nvidia.com/gpu`、`nvidia.com/mig-*`）与 `deploy.docker`（`--gpus`）。
+
+### 既有执行器「去模拟化」（Live 与 Sandbox 并存）
+- **多集群 Kubernetes 执行器**：支持按目标经 `SecretStore` 加载 `kubeconfigRef` / context / host+token、完整 Deployment + Service + ConfigMap 渲染、线上真实集群 Live Diff、标签作用域 `Observe`、真 `previous` 版本 `Rollback` 及遵循 PDB 的安全驱逐 `CordonAndEvictNode`。
+- **主机执行器与加固作业执行器**：`deploy.docker` / `deploy.systemd` / `deploy.pm2` 新增可选 `live` 真实执行模式（默认保留 `sandbox`）；`job.ssh` 新增 SHA-256 HostKey 指纹校验与跨重启双库持久化幂等（`job_idempotency_records`）；`job.shell` 支持受控 `live` 执行与白名单；`rbacconsole` 审计终端对接真实 `ports.JobExecutor`。
+- **Cron 调度循环与可插拔真实适配器**：`ScheduledJob` 接入 scheduler Cron 循环（错失高危窗口挂起为 `pending_confirmation`），并为自愈（`edgeauto`）、HTTP 多云资产发现（`cloudops`）、可配置区域 S3 SigV4 以及 RabbitMQ/Kafka HTTP 队列巡检与死信受控重放（`ecosystem`）补齐可插拔真实适配器。
+
 ## [v1.1.0] — 企业级 IAM、Epoch 缓存 Casbin、真 ABAC、作用域 PAT 与 10 行声明式配置
 
 ### 企业级权限体系与性能跃升
