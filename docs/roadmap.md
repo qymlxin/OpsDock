@@ -4,7 +4,7 @@
 
 > OpsDock follows **SemVer 2.0.0** (`vMAJOR.MINOR.PATCH`). This roadmap tracks MAJOR and MINOR milestones (`PATCH` versions are reserved exclusively for urgent bug fixes, security patches, and CI/packaging hotfixes with zero new features and zero new DB migrations).
 
-## Released Milestones (`v0.1.0` – `v1.1.0`)
+## Released Milestones (`v0.1.0` – `v1.2.0`)
 
 - **`v0.1.0` – `v0.5.0`**: M0–M7 Core Control Plane, P1 Core & Depth Governance, P2 Delivery Insights / Redis / Multi-Cloud FinOps / S3 / OpsGov, and P3 Edge / Self-Healing / IaC / DR / Multi-Gateway.
 - **`v0.6.1`**: Production Multi-Arch Docker (GHCR), Kubernetes Helm Chart, and Full-Platform Tauri 2 Desktop Releases (macOS `.app`, Linux `.deb`, Windows `NSIS .exe`).
@@ -17,7 +17,7 @@
 
 ---
 
-## Active Milestone: `v1.2.0` — Standalone Ops Governance, Quotas, GPU Compute Ops & Live Executors
+## Released Highlight: `v1.2.0` — Standalone Ops Governance, Quotas, GPU Compute Ops & Live Executors
 
 > Positioning: Standalone operations and resource control plane (**no AI integration in `v1.2.0`**). Every new capability ships as an `opsdock.plugin/v1` plugin with dual-storage SQLite + PostgreSQL 16 parity and zero-drift OpenAPI/SDK contracts.
 

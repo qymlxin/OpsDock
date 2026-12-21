@@ -4,6 +4,27 @@
 
 All notable changes to OpsDock are documented here following **SemVer 2.0.0** and **Conventional Commits**.
 
+## [v1.2.0] — Standalone Governance Closure, Resource Quotas, GPU Compute Ops & Live Executors
+
+> Positioning: Standalone operations and resource control plane (**no AI integration in `v1.2.0`**). Every new capability ships as an `opsdock.plugin/v1` plugin with SQLite + PostgreSQL 16 dual-storage parity (Goose v10) and zero-drift OpenAPI/SDK contracts.
+
+### Governance Closure & Resource Quota Plugin (`quota`)
+- **Release Governance Hooks**: Wired `releases` via `internal/ports` hooks to enforce change freeze windows, SLO error budgets, multi-stage approval quorum & explicit-deny policies, and HPA replica guards without lateral module imports.
+- **Database Dynamic SQL Masking & Ticket Authz**: Connected `database` to `EnterpriseIAMStore` for role-based dynamic SQL column masking and enforced complete RBAC authorization on SQL ticket submission, review, and listing.
+- **Workspace-Aware Edition/Quota Gating & JIT Reaper**: Wired workspace-scoped edition overrides and resource quotas into `/api/v1/capabilities` and HTTP route middleware; `access` temporary grants now invalidate Casbin epoch cache instantaneously and auto-reclaim expired grants across workspaces; unified `ActionCatalog` and `capabilities` action keys.
+- **Dual-DB Resource Quota Plugin (`quota`)**: Added `quota_rules` (Goose v10) supporting workspace/project/principal resource quotas, job concurrency ceilings, and per-release blast-radius limits with dedicated error code `QUOTA_EXCEEDED` (HTTP `422`, distinct from `429 RATE_LIMITED`), bilingual i18n, and Web Quota panel.
+
+### GPU Compute Ops Plugin Family (`gpu.*`) & Model Preflight
+- **`gpu.inventory`**: Unified node/card/VRAM/CUDA/MIG/health ledger supporting SSH `nvidia-smi` CSV, pure-HTTP DCGM exporter metrics, Kubernetes node labels via `ports.K8sClusterInspector` (zero `k8s.io/` leaks outside `plugins/deploy/kubernetes/`), and offline sandbox mode.
+- **`gpu.quota`**: Card count, VRAM, and MIG slice quotas with TTL-bound GPU lease request, renewal, automatic expiry reclamation, and preemption protection (`QUOTA_EXCEEDED` enforcement).
+- **`gpu.telemetry`**: Utilization, temperature, ECC SBE/DBE, and XID fault ingestion, faulty-card cordon/uncordon marking, and idle-card FinOps recommendations.
+- **In-Place `example.model` Evolution & GPU Deploy Specs**: Evolved `plugins/materials/model` in-place (avoiding duplicate parallel model plugins) with VRAM/CUDA/inference-engine/MIG compatibility preflight, and enhanced `deploy.kubernetes` (`nvidia.com/gpu`, `nvidia.com/mig-*`) and `deploy.docker` (`--gpus`).
+
+### Executor De-Mocking (Live Execution Alongside Sandbox)
+- **Multi-Cluster Kubernetes Deployer**: Per-target `kubeconfigRef` / context / host+token loading via `SecretStore`, full Deployment + Service + ConfigMap rendering, live cluster unified Diff, label-scoped `Observe`, true `previous`-version `Rollback`, and PDB-safe `CordonAndEvictNode`.
+- **Host Deployers & Hardened Job Executors**: Added opt-in `live` execution mode (retaining `sandbox` default) for `deploy.docker`, `deploy.systemd`, and `deploy.pm2`; hardened `job.ssh` with SHA-256 HostKey fingerprint verification and cross-restart dual-DB persistent idempotency (`job_idempotency_records`); added controlled `live` mode & allowlist for `job.shell`; bound `rbacconsole.ExecCommand` to real `ports.JobExecutor`.
+- **Cron Scheduler & Pluggable External Adapters**: Connected `ScheduledJob` to a real scheduler Cron loop (holding missed dangerous windows in `pending_confirmation`) and wired pluggable real adapters for self-healing remediation (`edgeauto`), HTTP cloud asset discovery (`cloudops`), configurable S3 SigV4 region, and RabbitMQ/Kafka HTTP broker inspection & controlled DLQ replay (`ecosystem`).
+
 ## [v1.1.0] — Enterprise IAM, Epoch-Cached Casbin, True ABAC, Scoped PATs & 10-Line Declarative Config
 
 ### Enterprise IAM, Performance & Governance

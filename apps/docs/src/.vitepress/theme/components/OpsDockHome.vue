@@ -26,11 +26,11 @@ async function copyText(key: string, text: string) {
 const copy = computed(() =>
   isZh.value
     ? {
-        releaseTag: "v1.1.0",
-        releaseText: "企业级 IAM、Epoch 缓存 Casbin、真 ABAC 与 10 行声明式配置",
+        releaseTag: "v1.2.0",
+        releaseText: "独立治理闭环、资源配额、GPU 算力运维与真实执行器",
         title: "一个内核，掌控每次生产发布",
-        sub: "本机零依赖 SQLite，生产多副本 PostgreSQL 16。将不可变 Diff 发布、细粒度 RBAC/ABAC 与受控审计运维凝聚在同一个二进制中。",
-        ctaDownload: "下载 v1.1.0",
+        sub: "本机零依赖 SQLite，生产多副本 PostgreSQL 16。将不可变 Diff 发布、细粒度 RBAC/ABAC、GPU 算力与配额控制凝聚在同一个二进制中。",
+        ctaDownload: "下载 v1.2.0",
         ctaDocs: "阅读在线文档",
         ctaMeta: "支持 macOS · Linux · Windows · Docker · Kubernetes Helm",
         formula: ["不可变 Diff", "RBAC / ABAC", "受控审计终端", "10 行 YAML"],
@@ -102,21 +102,21 @@ const copy = computed(() =>
         installSnippets: {
           desktop: `# 前往 GitHub Releases v1.1.0 下载对应平台安装包（内置 Go Sidecar）：
 # • macOS (Apple Silicon): opsdock-desktop-v1.1.0-darwin-arm64.tar.gz
-# • Linux (amd64):         opsdock-desktop-v1.1.0-linux-amd64.deb
-# • Windows (x64):         opsdock-desktop-v1.1.0-windows-amd64-setup.exe
-open https://github.com/qymlxin/OpsDock/releases/tag/v1.1.0`,
+# • Linux (amd64):         opsdock-desktop-v1.2.0-linux-amd64.deb
+# • Windows (x64):         opsdock-desktop-v1.2.0-windows-amd64-setup.exe
+open https://github.com/qymlxin/OpsDock/releases/tag/v1.2.0`,
           binary: `# 启动企业版（15 行声明式配置自动展开全部插件，零外部数据库依赖）
 ./opsdock start --config configs/editions/enterprise.yaml
 
 # 查看生效功能清单与配对码
 ./opsdock edition show --config configs/editions/enterprise.yaml`,
-          docker: `docker pull ghcr.io/qymlxin/opsdock:v1.1.0
+          docker: `docker pull ghcr.io/qymlxin/opsdock:v1.2.0
 docker run -d --name opsdock -p 8080:8080 \\
   -v opsdock-data:/data \\
-  ghcr.io/qymlxin/opsdock:v1.1.0`,
+  ghcr.io/qymlxin/opsdock:v1.2.0`,
           helm: `helm upgrade --install opsdock ./deploy/helm/opsdock \\
   --namespace opsdock --create-namespace \\
-  --set image.tag=v1.1.0 \\
+  --set image.tag=v1.2.0 \\
   --set replicaCount=2`,
         },
         portals: [
@@ -129,11 +129,11 @@ docker run -d --name opsdock -p 8080:8080 \\
         copiedLabel: "已复制",
       }
     : {
-        releaseTag: "v1.1.0",
-        releaseText: "Enterprise IAM, Epoch-Cached Casbin, True ABAC & 10-Line YAML",
+        releaseTag: "v1.2.0",
+        releaseText: "Governance Closure, Quotas, GPU Compute Ops & Live Executors",
         title: "One control plane for every release",
-        sub: "Zero-dependency SQLite locally, multi-replica PostgreSQL 16 in production. Immutable release diffs, fine-grained RBAC/ABAC, and guarded operations in a single binary.",
-        ctaDownload: "Download v1.1.0",
+        sub: "Zero-dependency SQLite locally, multi-replica PostgreSQL 16 in production. Immutable release diffs, fine-grained RBAC/ABAC, GPU compute ops, and resource quotas in a single binary.",
+        ctaDownload: "Download v1.2.0",
         ctaDocs: "Read the Docs",
         ctaMeta: "Available for macOS · Linux · Windows · Docker · Kubernetes Helm",
         formula: ["Immutable Diff", "RBAC / ABAC", "Audited Console", "10-Line YAML"],
@@ -203,23 +203,23 @@ docker run -d --name opsdock -p 8080:8080 \\
           { id: "helm" as const, label: "Kubernetes Helm" },
         ],
         installSnippets: {
-          desktop: `# Download native Tauri 2 installers (embedded Go sidecar) from v1.1.0:
-# • macOS (Apple Silicon): opsdock-desktop-v1.1.0-darwin-arm64.tar.gz
-# • Linux (amd64):         opsdock-desktop-v1.1.0-linux-amd64.deb
-# • Windows (x64):         opsdock-desktop-v1.1.0-windows-amd64-setup.exe
-open https://github.com/qymlxin/OpsDock/releases/tag/v1.1.0`,
-          binary: `# Start Enterprise with 15-line declarative YAML (auto-expands all 34 plugins)
+          desktop: `# Download native Tauri 2 installers (embedded Go sidecar) from v1.2.0:
+# • macOS (Apple Silicon): opsdock-desktop-v1.2.0-darwin-arm64.tar.gz
+# • Linux (amd64):         opsdock-desktop-v1.2.0-linux-amd64.deb
+# • Windows (x64):         opsdock-desktop-v1.2.0-windows-amd64-setup.exe
+open https://github.com/qymlxin/OpsDock/releases/tag/v1.2.0`,
+          binary: `# Start Enterprise with 15-line declarative YAML (auto-expands all plugins)
 ./opsdock start --config configs/editions/enterprise.yaml
 
 # Inspect effective feature manifest
 ./opsdock edition show --config configs/editions/enterprise.yaml`,
-          docker: `docker pull ghcr.io/qymlxin/opsdock:v1.1.0
+          docker: `docker pull ghcr.io/qymlxin/opsdock:v1.2.0
 docker run -d --name opsdock -p 8080:8080 \\
   -v opsdock-data:/data \\
-  ghcr.io/qymlxin/opsdock:v1.1.0`,
+  ghcr.io/qymlxin/opsdock:v1.2.0`,
           helm: `helm upgrade --install opsdock ./deploy/helm/opsdock \\
   --namespace opsdock --create-namespace \\
-  --set image.tag=v1.1.0 \\
+  --set image.tag=v1.2.0 \\
   --set replicaCount=2`,
         },
         portals: [
