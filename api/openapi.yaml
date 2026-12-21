@@ -39,6 +39,8 @@ components:
             - UPSTREAM_UNAVAILABLE
             - APPROVAL_REQUIRED
             - APPROVAL_STALE
+            - QUOTA_EXCEEDED
+            - RATE_LIMITED
         message: { type: string }
         field: { type: string }
         binding: { type: string }
@@ -76,6 +78,7 @@ components:
         features: { type: array, items: { type: string } }
         materialTypes: { type: array, items: { type: string } }
         ui: { type: array, items: { $ref: '#/components/schemas/UIContribution' } }
+        quotas: { type: array, items: { $ref: '#/components/schemas/QuotaStatus' } }
         events:
           type: object
           required: [sse, polling]
@@ -1346,6 +1349,29 @@ components:
         outcome: { type: string }
         output: { type: string }
         createdAt: { type: string }
+    ResourceQuota:
+      type: object
+      required: [id, workspaceId, scopeType, scopeId, resource, limitValue, updatedBy, updatedAt]
+      properties:
+        id: { type: string }
+        workspaceId: { type: string }
+        scopeType: { type: string, enum: [workspace, project, principal] }
+        scopeId: { type: string }
+        resource: { type: string, enum: [targets, users, concurrent_jobs, concurrent_releases, release_blast_radius] }
+        limitValue: { type: integer }
+        reason: { type: string }
+        updatedBy: { type: string }
+        updatedAt: { type: string }
+    QuotaStatus:
+      type: object
+      required: [scopeType, scopeId, resource, used, limit, exceeded]
+      properties:
+        scopeType: { type: string }
+        scopeId: { type: string }
+        resource: { type: string }
+        used: { type: integer }
+        limit: { type: integer }
+        exceeded: { type: boolean }
 paths:
   /health/ready:
     get:
@@ -3014,3 +3040,59 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/SystemSettingsCheck' }
+  /api/v1/quotas:
+    get:
+      security: [{ bearerAuth: [] }]
+      summary: 查询资源配额规则列表
+      responses:
+        "200":
+          description: 配额规则列表
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/ResourceQuota' } }
+    put:
+      security: [{ bearerAuth: [] }]
+      summary: 创建或更新工作区/项目/主体资源配额
+      responses:
+        "200":
+          description: 配额规则对象
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ResourceQuota' }
+  /api/v1/quotas/{id}:
+    delete:
+      security: [{ bearerAuth: [] }]
+      summary: 删除资源配额规则
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: 删除结果
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [deleted]
+                properties:
+                  deleted: { type: boolean }
+  /api/v1/quotas/usage:
+    get:
+      security: [{ bearerAuth: [] }]
+      summary: 查询当前工作区资源配额水位与实时占用
+      responses:
+        "200":
+          description: 配额水位列表
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/QuotaStatus' } }

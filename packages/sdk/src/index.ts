@@ -90,6 +90,8 @@ export type RBACBinding = components["schemas"]["RBACBinding"];
 export type PermissionCheckResult = components["schemas"]["PermissionCheckResult"];
 export type ConsoleSession = components["schemas"]["ConsoleSession"];
 export type ConsoleTranscriptEntry = components["schemas"]["ConsoleTranscriptEntry"];
+export type ResourceQuota = components["schemas"]["ResourceQuota"];
+export type QuotaStatus = components["schemas"]["QuotaStatus"];
 export type ActionGroup = components["schemas"]["ActionGroup"];
 export type IAMUser = components["schemas"]["IAMUser"];
 export type IAMGroup = components["schemas"]["IAMGroup"];
@@ -751,5 +753,17 @@ export class OpsDockClient {
   }
   listConsoleTranscript(sessionId: string) {
     return this.request<{ items: ConsoleTranscriptEntry[] }>(`/api/v1/console/sessions/${encodeURIComponent(sessionId)}/transcript`);
+  }
+  listQuotas() {
+    return this.request<{ items: ResourceQuota[] }>("/api/v1/quotas");
+  }
+  upsertQuota(body: { scopeType: "workspace" | "project" | "principal"; scopeId: string; resource: "targets" | "users" | "concurrent_jobs" | "concurrent_releases" | "release_blast_radius"; limitValue: number; reason?: string }) {
+    return this.request<ResourceQuota>("/api/v1/quotas", { method: "PUT", body: JSON.stringify(body) });
+  }
+  deleteQuota(id: string) {
+    return this.request<{ deleted: boolean }>(`/api/v1/quotas/${encodeURIComponent(id)}`, { method: "DELETE" });
+  }
+  getQuotaUsage() {
+    return this.request<{ items: QuotaStatus[] }>("/api/v1/quotas/usage");
   }
 }
