@@ -36,14 +36,22 @@ func (f *Factory) Descriptor() kernel.PluginDescriptor {
 		Permissions:  []string{"cloud.read", "cloud.write"},
 	}
 }
-func (f *Factory) ValidateConfig(map[string]any) error       { return nil }
-func (f *Factory) New(map[string]any) (kernel.Plugin, error) { return &plugin{}, nil }
+func (f *Factory) ValidateConfig(map[string]any) error { return nil }
+func (f *Factory) New(cfg map[string]any) (kernel.Plugin, error) {
+	region := "us-east-1"
+	if r, ok := cfg["region"].(string); ok && strings.TrimSpace(r) != "" {
+		region = strings.TrimSpace(r)
+	}
+	return &plugin{region: region}, nil
+}
 
 type ObjectStorageRegistrar interface {
 	RegisterObjectStorage(c ports.ObjectStorageClient)
 }
 
-type plugin struct{}
+type plugin struct {
+	region string
+}
 
 func (p *plugin) Register(_ context.Context, host kernel.PluginHost) error {
 	raw, ok := host.LookupService("cloudops.service")
@@ -51,7 +59,7 @@ func (p *plugin) Register(_ context.Context, host kernel.PluginHost) error {
 		return nil
 	}
 	if reg, ok := raw.(ObjectStorageRegistrar); ok {
-		reg.RegisterObjectStorage(NewClient())
+		reg.RegisterObjectStorage(NewClientWithRegion(p.region))
 	}
 	return nil
 }
@@ -67,9 +75,16 @@ type Client struct {
 }
 
 func NewClient() *Client {
+	return NewClientWithRegion("us-east-1")
+}
+
+func NewClientWithRegion(region string) *Client {
+	if strings.TrimSpace(region) == "" {
+		region = "us-east-1"
+	}
 	return &Client{
 		httpClient: &http.Client{Timeout: 10 * time.Second},
-		region:     "us-east-1",
+		region:     strings.TrimSpace(region),
 	}
 }
 
@@ -79,6 +94,14 @@ func (c *Client) doSigV4(ctx context.Context, method, endpoint, accessKey, secre
 	base := strings.TrimRight(strings.TrimSpace(endpoint), "/")
 	if !strings.HasPrefix(base, "http://") && !strings.HasPrefix(base, "https://") {
 		base = "http://" + base
+	}
+	region := c.region
+	if parsed, err := url.Parse(base); err == nil {
+		if qr := strings.TrimSpace(parsed.Query().Get("region")); qr != "" {
+			region = qr
+			parsed.RawQuery = ""
+			base = strings.TrimRight(parsed.String(), "/")
+		}
 	}
 	canonURI := encodeS3Path(path)
 	fullURL := base + canonURI
@@ -110,7 +133,7 @@ func (c *Client) doSigV4(ctx context.Context, method, endpoint, accessKey, secre
 		payloadHash,
 	}, "\n")
 
-	scope := fmt.Sprintf("%s/%s/s3/aws4_request", dateStamp, c.region)
+	scope := fmt.Sprintf("%s/%s/s3/aws4_request", dateStamp, region)
 	stringToSign := strings.Join([]string{
 		"AWS4-HMAC-SHA256",
 		amzDate,
@@ -118,7 +141,7 @@ func (c *Client) doSigV4(ctx context.Context, method, endpoint, accessKey, secre
 		sha256Hex([]byte(canonicalRequest)),
 	}, "\n")
 
-	signingKey := deriveSigningKey(secretKey, dateStamp, c.region, "s3")
+	signingKey := deriveSigningKey(secretKey, dateStamp, region, "s3")
 	signature := hex.EncodeToString(hmacSHA256(signingKey, stringToSign))
 	authHeader := fmt.Sprintf("AWS4-HMAC-SHA256 Credential=%s/%s, SignedHeaders=%s, Signature=%s",
 		accessKey, scope, signedHeaders, signature)

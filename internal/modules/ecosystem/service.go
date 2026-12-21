@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/google/uuid"
@@ -19,6 +20,10 @@ type Service struct {
 	ecoStore  ports.EcosystemStore
 	authz     kernel.Authorizer
 	audit     ports.AuditWriter
+
+	mu        sync.RWMutex
+	secrets   ports.SecretStore
+	mqBrokers map[string]ports.MQBrokerClient
 }
 
 func NewService(coreStore ports.Store, ecoStore ports.EcosystemStore, authz kernel.Authorizer, audit ports.AuditWriter) *Service {
@@ -27,7 +32,26 @@ func NewService(coreStore ports.Store, ecoStore ports.EcosystemStore, authz kern
 		ecoStore:  ecoStore,
 		authz:     authz,
 		audit:     audit,
+		mqBrokers: map[string]ports.MQBrokerClient{},
 	}
+}
+
+func (s *Service) SetSecretStore(sec ports.SecretStore) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.secrets = sec
+}
+
+func (s *Service) RegisterMQBroker(cli ports.MQBrokerClient) {
+	if cli == nil {
+		return
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.mqBrokers == nil {
+		s.mqBrokers = map[string]ports.MQBrokerClient{}
+	}
+	s.mqBrokers[strings.ToLower(strings.TrimSpace(cli.Broker()))] = cli
 }
 
 // --- OBS-08: Incident Response & Postmortem ---
@@ -173,6 +197,52 @@ func (s *Service) ListMQTopics(ctx context.Context, p kernel.Principal) ([]ports
 	return s.ecoStore.ListMQTopics(ctx, p.WorkspaceID)
 }
 
+// InspectMQBroker queries a live broker via its registered ports.MQBrokerClient adapter
+// and upserts discovered topics/queues and DLQ counts into the workspace inventory.
+func (s *Service) InspectMQBroker(ctx context.Context, p kernel.Principal, broker, brokerURL, authRef string) ([]ports.MQTopic, error) {
+	if err := kernel.EnforceAuthz(ctx, s.authz, kernel.AuthzRequest{
+		Principal: p, WorkspaceID: p.WorkspaceID, Action: "ecosystem.write", Resource: "mq_topic", ResourceID: broker,
+	}); err != nil {
+		return nil, err
+	}
+	s.mu.RLock()
+	cli := s.mqBrokers[strings.ToLower(strings.TrimSpace(broker))]
+	sec := s.secrets
+	s.mu.RUnlock()
+	if cli == nil {
+		return nil, kernel.NewError(kernel.ErrCodeCapabilityDisabled, "no MQ broker adapter registered for "+broker)
+	}
+	topics, err := cli.InspectTopics(ctx, brokerURL, authRef, sec)
+	if err != nil {
+		return nil, err
+	}
+	now := time.Now().UTC()
+	out := make([]ports.MQTopic, 0, len(topics))
+	for _, t := range topics {
+		t.WorkspaceID = p.WorkspaceID
+		if t.Broker == "" {
+			t.Broker = strings.ToLower(strings.TrimSpace(broker))
+		}
+		if t.ID == "" {
+			t.ID = "mq-" + uuid.NewString()[:8]
+		}
+		if t.ConsumerGroup == "" {
+			t.ConsumerGroup = "default"
+		}
+		t.UpdatedAt = now
+		if err := s.ecoStore.UpsertMQTopic(ctx, t); err != nil {
+			return nil, err
+		}
+		out = append(out, t)
+	}
+	_ = s.audit.Record(ctx, ports.AuditEvent{
+		WorkspaceID: p.WorkspaceID, ActorID: p.ID, Action: "mq.inspect",
+		Resource: "mq_topic", ResourceID: broker, Outcome: "ok",
+		DetailsJSON: fmt.Sprintf(`{"broker":%q,"discovered":%d}`, broker, len(out)),
+	})
+	return out, nil
+}
+
 func (s *Service) ReplayMQDLQ(ctx context.Context, p kernel.Principal, topicID string, offsetApproved, idempotencyAck bool) (ports.MQReplayResult, error) {
 	if err := kernel.EnforceAuthz(ctx, s.authz, kernel.AuthzRequest{
 		Principal: p, WorkspaceID: p.WorkspaceID, Action: "ecosystem.write", Resource: "mq_topic", ResourceID: topicID,
@@ -208,10 +278,38 @@ func (s *Service) ReplayMQDLQ(ctx context.Context, p kernel.Principal, topicID s
 			Message:          "MQ replay requires both offsetApproved=true and downstream idempotencyAck=true",
 		}, kernel.NewError(kernel.ErrCodeApprovalRequired, fmt.Sprintf("MQ replay of %d messages blocked until offsetApproved and idempotencyAck are confirmed", impact))
 	}
+	s.mu.RLock()
+	cli := s.mqBrokers[strings.ToLower(strings.TrimSpace(target.Broker))]
+	sec := s.secrets
+	s.mu.RUnlock()
+
+	msg := fmt.Sprintf("controlled replay of %d messages audited and dispatched", impact)
+	if cli != nil {
+		ev, err := cli.ReplayDLQ(ctx, *target, int(impact), sec)
+		if err != nil {
+			_ = s.audit.Record(ctx, ports.AuditEvent{
+				WorkspaceID: p.WorkspaceID, ActorID: p.ID, Action: "mq.replay",
+				Resource: "mq_topic", ResourceID: topicID, Outcome: "error",
+				Reason: err.Error(),
+			})
+			return ports.MQReplayResult{
+				TopicID:          topicID,
+				ImpactedMessages: impact,
+				OffsetApproved:   true,
+				IdempotencyAck:   true,
+				Status:           "failed",
+				Message:          err.Error(),
+			}, err
+		}
+		if strings.TrimSpace(ev) != "" {
+			msg = ev
+		}
+	}
+
 	_ = s.audit.Record(ctx, ports.AuditEvent{
 		WorkspaceID: p.WorkspaceID, ActorID: p.ID, Action: "mq.replay",
 		Resource: "mq_topic", ResourceID: topicID, Outcome: "ok",
-		DetailsJSON: fmt.Sprintf(`{"broker":%q,"topic":%q,"impacted":%d}`, target.Broker, target.Topic, impact),
+		DetailsJSON: fmt.Sprintf(`{"broker":%q,"topic":%q,"impacted":%d,"message":%q}`, target.Broker, target.Topic, impact, msg),
 	})
 	return ports.MQReplayResult{
 		TopicID:          topicID,
@@ -219,7 +317,7 @@ func (s *Service) ReplayMQDLQ(ctx context.Context, p kernel.Principal, topicID s
 		OffsetApproved:   true,
 		IdempotencyAck:   true,
 		Status:           "replayed",
-		Message:          fmt.Sprintf("controlled replay of %d messages audited and dispatched", impact),
+		Message:          msg,
 	}, nil
 }
 

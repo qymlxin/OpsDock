@@ -6,6 +6,7 @@ import (
 	"context"
 	"encoding/json"
 	"net/http"
+	"time"
 
 	"github.com/go-chi/chi/v5"
 
@@ -32,7 +33,7 @@ func (f *opsgovModuleFactory) Descriptor() kernel.PluginDescriptor {
 		Version:      "1.0.0",
 		Contract:     kernel.PluginContractV1,
 		Kind:         kernel.KindModule,
-		Roles:        []string{"api", "worker"},
+		Roles:        []string{"api", "worker", "scheduler"},
 		Capabilities: []string{"opsgov.lifecycle", "opsgov.ephemeral", "opsgov.cron", "opsgov.files", "opsgov.db_diag", "opsgov.api_contracts", "opsgov.k8s_maint"},
 		Permissions:  []string{"opsgov.read", "opsgov.write"},
 		UI: kernel.UIConfig{Contributions: []kernel.UIContribution{
@@ -90,6 +91,23 @@ func wireOpsGovApp(_ context.Context, app *App) error {
 			return nil, false
 		}
 		return raw.(*opsgov.Service), true
+	}
+
+	if app.Config.HasRole("scheduler") && app.Plugins.IsEnabled("opsgov") {
+		app.BackgroundLoops = append(app.BackgroundLoops, func(ctx context.Context) {
+			ticker := time.NewTicker(30 * time.Second)
+			defer ticker.Stop()
+			for {
+				select {
+				case <-ctx.Done():
+					return
+				case now := <-ticker.C:
+					if svc, ok := getSvc(); ok {
+						_, _ = svc.RunScheduledJobsOnce(ctx, now.UTC())
+					}
+				}
+			}
+		})
 	}
 
 	app.HTTP.AddRoutes(func(r chi.Router) {
