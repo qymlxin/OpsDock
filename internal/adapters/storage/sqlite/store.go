@@ -11,6 +11,7 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/pressly/goose/v3"
@@ -26,11 +27,14 @@ var migrationsFS embed.FS
 
 // Store implements ports.Store on top of pure-Go SQLite with WAL and exclusive directory lock.
 type Store struct {
-	mu       sync.Mutex // serializes short write transactions on single-writer SQLite
-	db       *sql.DB
-	dataDir  string
-	lockFile *os.File
+	mu        sync.Mutex // serializes short write transactions on single-writer SQLite
+	db        *sql.DB
+	dataDir   string
+	lockFile  *os.File
+	policyRev atomic.Uint64
 }
+
+func (s *Store) PolicyRevision() uint64 { return s.policyRev.Load() }
 
 // Open initializes the SQLite database with exclusive flock on dataDir/.opsdock.lock.
 func Open(dataDir string) (*Store, error) {
@@ -406,6 +410,9 @@ func (s *Store) AddPolicyRule(ctx context.Context, r ports.PolicyRule) error {
 	}
 	_, err := s.db.ExecContext(ctx, `INSERT OR REPLACE INTO policy_rules(id, workspace_id, subject, project_id, target_id, action, effect) VALUES(?,?,?,?,?,?,?)`,
 		r.ID, r.WorkspaceID, r.Subject, r.ProjectID, r.TargetID, r.Action, r.Effect)
+	if err == nil {
+		s.policyRev.Add(1)
+	}
 	return err
 }
 
@@ -428,5 +435,8 @@ func (s *Store) ListPolicyRules(ctx context.Context, workspaceID string) ([]port
 
 func (s *Store) DeletePolicyRule(ctx context.Context, workspaceID, id string) error {
 	_, err := s.db.ExecContext(ctx, `DELETE FROM policy_rules WHERE workspace_id=? AND id=?`, workspaceID, id)
+	if err == nil {
+		s.policyRev.Add(1)
+	}
 	return err
 }

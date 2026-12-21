@@ -441,6 +441,77 @@ type IacPlan struct {
 	CreatedAt         string  `json:"created_at"`
 }
 
+type IamAbacRule struct {
+	ID           string `json:"id"`
+	WorkspaceID  string `json:"workspace_id"`
+	Name         string `json:"name"`
+	Subject      string `json:"subject"`
+	Effect       string `json:"effect"`
+	Action       string `json:"action"`
+	Environment  string `json:"environment"`
+	IsProduction string `json:"is_production"`
+	Tier         string `json:"tier"`
+	Owner        string `json:"owner"`
+	CreatedBy    string `json:"created_by"`
+	CreatedAt    string `json:"created_at"`
+}
+
+type IamFieldMaskPolicy struct {
+	ID            string `json:"id"`
+	WorkspaceID   string `json:"workspace_id"`
+	RoleName      string `json:"role_name"`
+	TablePattern  string `json:"table_pattern"`
+	ColumnPattern string `json:"column_pattern"`
+	MaskMode      string `json:"mask_mode"`
+	Reason        string `json:"reason"`
+	UpdatedBy     string `json:"updated_by"`
+	UpdatedAt     string `json:"updated_at"`
+}
+
+type IamGroup struct {
+	ID            string `json:"id"`
+	WorkspaceID   string `json:"workspace_id"`
+	Name          string `json:"name"`
+	ParentGroupID string `json:"parent_group_id"`
+	Description   string `json:"description"`
+	ExternalID    string `json:"external_id"`
+	CreatedAt     string `json:"created_at"`
+}
+
+type IamGroupMember struct {
+	GroupID     string `json:"group_id"`
+	WorkspaceID string `json:"workspace_id"`
+	UserID      string `json:"user_id"`
+	AddedAt     string `json:"added_at"`
+}
+
+type IamToken struct {
+	ID                 string         `json:"id"`
+	WorkspaceID        string         `json:"workspace_id"`
+	Name               string         `json:"name"`
+	PrincipalID        string         `json:"principal_id"`
+	TokenType          string         `json:"token_type"`
+	TokenPrefix        string         `json:"token_prefix"`
+	TokenHash          string         `json:"token_hash"`
+	AllowedActionsJson string         `json:"allowed_actions_json"`
+	TargetScope        string         `json:"target_scope"`
+	ExpiresAt          string         `json:"expires_at"`
+	RevokedAt          sql.NullString `json:"revoked_at"`
+	CreatedBy          string         `json:"created_by"`
+	CreatedAt          string         `json:"created_at"`
+}
+
+type IamUser struct {
+	ID             string `json:"id"`
+	WorkspaceID    string `json:"workspace_id"`
+	Username       string `json:"username"`
+	Email          string `json:"email"`
+	DisplayName    string `json:"display_name"`
+	Status         string `json:"status"`
+	ExternalSource string `json:"external_source"`
+	CreatedAt      string `json:"created_at"`
+}
+
 type IdempotencyKey struct {
 	WorkspaceID  string `json:"workspace_id"`
 	ActorID      string `json:"actor_id"`
@@ -983,4 +1054,14 @@ type Workspace struct {
 	ID        string `json:"id"`
 	Name      string `json:"name"`
 	CreatedAt string `json:"created_at"`
+}
+
+type WorkspaceEditionOverride struct {
+	WorkspaceID string `json:"workspace_id"`
+	Edition     string `json:"edition"`
+	MaxTargets  int64  `json:"max_targets"`
+	MaxUsers    int64  `json:"max_users"`
+	Reason      string `json:"reason"`
+	UpdatedBy   string `json:"updated_by"`
+	UpdatedAt   string `json:"updated_at"`
 }
