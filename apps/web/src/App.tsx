@@ -22,6 +22,7 @@ import {
   ChevronDown,
   Database,
   FileCode2,
+  Gauge,
   Globe,
   HardDrive,
   History,
@@ -54,6 +55,7 @@ const LazyP3EdgeAutoPanel = React.lazy(() => import("./LazyP3EdgeAutoPanel"));
 const LazyEcosystemPanel = React.lazy(() => import("./LazyEcosystemPanel"));
 const LazyEditionPanel = React.lazy(() => import("./LazyEditionPanel"));
 const LazyRbacConsolePanel = React.lazy(() => import("./LazyRbacConsolePanel"));
+const LazyQuotaPanel = React.lazy(() => import("./LazyQuotaPanel"));
 
 const serviceFormSchema = z.object({
   id: z.string().min(1),
@@ -88,7 +90,8 @@ type Tab =
   | "edgeauto"
   | "ecosystem"
   | "edition"
-  | "rbacconsole";
+  | "rbacconsole"
+  | "quota";
 
 type NavGroupId = "delivery" | "infra" | "reliability" | "admin";
 
@@ -302,6 +305,7 @@ export function App() {
     { id: "access", group: "admin", label: t(locale, "nav.access"), keywords: "jit access grant breakglass emergency ttl", icon: <KeyRound size={14} />, visible: hasFeature(caps, "access.grants") },
     { id: "audit", group: "admin", label: t(locale, "nav.audit"), keywords: "audit logs security compliance trace", icon: <History size={14} />, visible: hasAction(caps, "audit.read") },
     { id: "edition", group: "admin", label: t(locale, "nav.edition"), keywords: "settings edition personal team enterprise switch manifest readiness", icon: <Sparkles size={14} />, visible: hasFeature(caps, "edition.control") && hasAction(caps, "admin.edition.read") },
+    { id: "quota", group: "admin", label: t(locale, "nav.quota"), keywords: "quota limit blast radius concurrency targets users", icon: <Gauge size={14} />, visible: hasFeature(caps, "quota.control") && hasAction(caps, "quota.read") },
     { id: "plugins", group: "admin", label: t(locale, "nav.plugins"), keywords: "plugins diagnostics drain lifecycle extensions", icon: <PlugZap size={14} />, visible: hasAction(caps, "admin.plugins.read") },
   ];
 
@@ -1551,6 +1555,11 @@ export function App() {
           {tab === "rbacconsole" && (
             <React.Suspense fallback={<div className="od-card">{t(locale, "p1.loading")}</div>}>
               <LazyRbacConsolePanel client={client} locale={locale} canWrite={hasAction(caps, "rbac.write")} />
+            </React.Suspense>
+          )}
+          {tab === "quota" && (
+            <React.Suspense fallback={<div className="od-card">{t(locale, "p1.loading")}</div>}>
+              <LazyQuotaPanel client={client} locale={locale} canWrite={hasAction(caps, "quota.write")} />
             </React.Suspense>
           )}
         </main>

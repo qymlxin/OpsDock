@@ -23,6 +23,12 @@ func NewService(core ports.Store, p1 ports.P1Store, authz kernel.Authorizer, aud
 	return &Service{coreStore: core, p1Store: p1, authz: authz, audit: audit}
 }
 
+func (s *Service) invalidateCache(workspaceID string) {
+	if inv, ok := s.authz.(kernel.AuthzCacheInvalidator); ok && workspaceID != "" {
+		inv.InvalidateWorkspace(workspaceID)
+	}
+}
+
 type GrantInput struct {
 	ProjectID   string        `json:"projectId"`
 	PrincipalID string        `json:"principalId"`
@@ -80,6 +86,7 @@ func (s *Service) Grant(ctx context.Context, granter kernel.Principal, in GrantI
 		_ = s.coreStore.DeletePolicyRule(ctx, granter.WorkspaceID, ruleID)
 		return ports.TempGrant{}, err
 	}
+	s.invalidateCache(granter.WorkspaceID)
 	actionName := "access.temp_grant"
 	if in.IsEmergency {
 		actionName = "access.break_glass"
@@ -111,6 +118,40 @@ func (s *Service) ReclaimExpired(ctx context.Context, workspaceID string, now ti
 			}
 		}
 	}
+	if reclaimed > 0 {
+		s.invalidateCache(workspaceID)
+	}
+	return reclaimed, nil
+}
+
+// ReclaimAllExpired sweeps expired active temporary grants across ALL workspaces and invalidates affected authz caches.
+func (s *Service) ReclaimAllExpired(ctx context.Context, now time.Time) (int, error) {
+	reaper, ok := s.p1Store.(ports.TempGrantReaperStore)
+	if !ok {
+		return s.ReclaimExpired(ctx, "default", now)
+	}
+	active, err := reaper.ListActiveTempGrants(ctx)
+	if err != nil {
+		return 0, err
+	}
+	reclaimed := 0
+	dirtyWS := map[string]bool{}
+	for _, g := range active {
+		if g.Status == "active" && !now.Before(g.ExpiresAt) {
+			if err := s.coreStore.DeletePolicyRule(ctx, g.WorkspaceID, g.PolicyRuleID); err == nil {
+				_ = s.p1Store.UpdateTempGrantStatus(ctx, g.WorkspaceID, g.ID, "expired")
+				_ = s.audit.Record(ctx, ports.AuditEvent{
+					WorkspaceID: g.WorkspaceID, ProjectID: g.ProjectID, TargetID: g.TargetID, ChangeID: g.ID, ActorID: "system-reclaimer",
+					Action: "access.temp_grant.expired", Resource: "temp_grant", ResourceID: g.ID, Outcome: "ok",
+				})
+				dirtyWS[g.WorkspaceID] = true
+				reclaimed++
+			}
+		}
+	}
+	for ws := range dirtyWS {
+		s.invalidateCache(ws)
+	}
 	return reclaimed, nil
 }
 
@@ -126,6 +167,7 @@ func (s *Service) Revoke(ctx context.Context, actor kernel.Principal, grantID st
 		if g.ID == grantID {
 			_ = s.coreStore.DeletePolicyRule(ctx, actor.WorkspaceID, g.PolicyRuleID)
 			_ = s.p1Store.UpdateTempGrantStatus(ctx, actor.WorkspaceID, g.ID, "revoked")
+			s.invalidateCache(actor.WorkspaceID)
 			_ = s.audit.Record(ctx, ports.AuditEvent{
 				WorkspaceID: actor.WorkspaceID, ProjectID: g.ProjectID, TargetID: g.TargetID, ChangeID: g.ID, ActorID: actor.ID,
 				Action: "access.temp_grant.revoked", Resource: "temp_grant", ResourceID: g.ID, Outcome: "ok",

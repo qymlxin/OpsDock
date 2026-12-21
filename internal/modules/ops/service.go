@@ -22,6 +22,13 @@ type Service struct {
 	audit     ports.AuditWriter
 	plugins   *kernel.Manager
 	executors map[string]ports.JobExecutor
+	quotas    ports.QuotaEnforcer
+}
+
+func (s *Service) SetQuotaEnforcer(q ports.QuotaEnforcer) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.quotas = q
 }
 
 func NewService(store ports.P1Store, authz kernel.Authorizer, audit ports.AuditWriter, plugins *kernel.Manager) *Service {
@@ -149,9 +156,24 @@ func (s *Service) RunBatchJob(ctx context.Context, p kernel.Principal, templateI
 	}
 	s.mu.RLock()
 	ex, ok := s.executors[jt.Executor]
+	quotas := s.quotas
 	s.mu.RUnlock()
 	if !ok || (s.plugins != nil && !s.plugins.IsEnabled(jt.Executor)) {
 		return ports.JobRun{}, kernel.NewError(kernel.ErrCodeCapabilityDisabled, fmt.Sprintf("job executor %q is disabled or unavailable", jt.Executor))
+	}
+	if quotas != nil {
+		if err := quotas.CheckQuota(ctx, ports.QuotaCheckRequest{
+			WorkspaceID: p.WorkspaceID, ProjectID: jt.ProjectID, PrincipalID: p.ID, Resource: "concurrent_jobs", Requested: 1,
+		}); err != nil {
+			return ports.JobRun{}, err
+		}
+	}
+
+	hostsByID := map[string]ports.Host{}
+	if allHosts, herr := s.store.ListHosts(ctx, p.WorkspaceID); herr == nil {
+		for _, h := range allHosts {
+			hostsByID[h.ID] = h
+		}
 	}
 
 	now := time.Now().UTC()
@@ -176,7 +198,25 @@ func (s *Service) RunBatchJob(ctx context.Context, p kernel.Principal, templateI
 	var outputs []string
 	finalStatus := "succeeded"
 	for _, hid := range hostIDs {
-		res, err := ex.Execute(ctx, run.OperationID+"-"+hid, ports.Target{ID: hid, Name: hid}, jt.ScriptBody, args)
+		tgt := ports.Target{ID: hid, Name: hid, WorkspaceID: p.WorkspaceID, ProjectID: jt.ProjectID, Facts: map[string]any{}}
+		if h, ok := hostsByID[hid]; ok {
+			if h.Name != "" {
+				tgt.Name = h.Name
+			}
+			port := h.SSHPort
+			if port <= 0 {
+				port = 22
+			}
+			if h.Address != "" {
+				tgt.Facts["sshAddr"] = fmt.Sprintf("%s:%d", h.Address, port)
+				tgt.Facts["address"] = h.Address
+				tgt.Facts["sshPort"] = port
+			}
+			for lk, lv := range h.Labels {
+				tgt.Facts[lk] = lv
+			}
+		}
+		res, err := ex.Execute(ctx, run.OperationID+"-"+hid, tgt, jt.ScriptBody, args)
 		if err != nil {
 			finalStatus = "failed"
 			outputs = append(outputs, fmt.Sprintf("%s: ERROR %v", hid, err))

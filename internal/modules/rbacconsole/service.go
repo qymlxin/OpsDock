@@ -13,11 +13,21 @@ import (
 )
 
 type Service struct {
-	core  ports.Store
-	store ports.RbacConsoleStore
-	iam   ports.EnterpriseIAMStore
-	authz kernel.Authorizer
-	audit ports.AuditWriter
+	core        ports.Store
+	store       ports.RbacConsoleStore
+	iam         ports.EnterpriseIAMStore
+	authz       kernel.Authorizer
+	audit       ports.AuditWriter
+	quotas      ports.QuotaEnforcer
+	jobExecutor func(id string) (ports.JobExecutor, bool)
+}
+
+func (s *Service) SetQuotaEnforcer(q ports.QuotaEnforcer) {
+	s.quotas = q
+}
+
+func (s *Service) SetJobExecutorLookup(fn func(id string) (ports.JobExecutor, bool)) {
+	s.jobExecutor = fn
 }
 
 func NewService(core ports.Store, store ports.RbacConsoleStore, authz kernel.Authorizer, audit ports.AuditWriter) *Service {
@@ -35,8 +45,8 @@ func builtinRoles(ws string) []ports.RBACRole {
 	return []ports.RBACRole{
 		{ID: ws + ":owner", WorkspaceID: ws, Name: "owner", Description: "Workspace full administrator", Actions: []string{"*"}, Builtin: true, CreatedAt: now},
 		{ID: ws + ":release_manager", WorkspaceID: ws, Name: "release_manager", Description: "Manage catalog, materials, templates & releases", Actions: []string{"catalog.read", "catalog.write", "target.read", "target.write", "material.read", "material.create", "material.version.create", "bundle.create", "template.read", "template.write", "release.read", "release.preview", "release.submit", "release.execute", "release.rollback"}, Builtin: true, CreatedAt: now},
-		{ID: ws + ":approver", WorkspaceID: ws, Name: "approver", Description: "Independent change reviewer and approver", Actions: []string{"catalog.read", "target.read", "release.read", "approval.read", "approval.decide"}, Builtin: true, CreatedAt: now},
-		{ID: ws + ":operator", WorkspaceID: ws, Name: "operator", Description: "On-call operations, read-only SQL & audited console", Actions: []string{"catalog.read", "target.read", "release.read", "release.rollback", "ops.host.read", "ops.job.execute", "db.query", "console.exec", "governance.topology"}, Builtin: true, CreatedAt: now},
+		{ID: ws + ":approver", WorkspaceID: ws, Name: "approver", Description: "Independent change reviewer and approver", Actions: []string{"catalog.read", "target.read", "release.read", "approval.read", "approval.decide", "db.ticket.approve"}, Builtin: true, CreatedAt: now},
+		{ID: ws + ":operator", WorkspaceID: ws, Name: "operator", Description: "On-call operations, read-only SQL & audited console", Actions: []string{"catalog.read", "target.read", "release.read", "release.rollback", "ops.host.read", "ops.job.execute", "db.query", "db.ticket.submit", "console.exec", "governance.topology"}, Builtin: true, CreatedAt: now},
 		{ID: ws + ":auditor", WorkspaceID: ws, Name: "auditor", Description: "Security & compliance read-only auditor", Actions: []string{"audit.read", "catalog.read", "target.read", "release.read", "approval.read", "ecosystem.read", "rbac.read"}, Builtin: true, CreatedAt: now},
 		{ID: ws + ":viewer", WorkspaceID: ws, Name: "viewer", Description: "Read-only observer", Actions: []string{"catalog.read", "target.read", "material.read", "release.read"}, Builtin: true, CreatedAt: now},
 	}

@@ -4395,13 +4395,149 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/quotas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 查询资源配额规则列表 */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description 配额规则列表 */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            items: components["schemas"]["ResourceQuota"][];
+                        };
+                    };
+                };
+            };
+        };
+        /** 创建或更新工作区/项目/主体资源配额 */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description 配额规则对象 */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ResourceQuota"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/quotas/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** 删除资源配额规则 */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description 删除结果 */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            deleted: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/quotas/usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 查询当前工作区资源配额水位与实时占用 */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description 配额水位列表 */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            items: components["schemas"]["QuotaStatus"][];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
         ErrorResponse: {
             /** @enum {string} */
-            code: "TYPE_UNAVAILABLE" | "SCHEMA_INVALID" | "VERSION_CONFLICT" | "DEPENDENCY_CYCLE" | "INCOMPATIBLE_TARGET" | "PLAN_STALE" | "CAPABILITY_DISABLED" | "RESULT_UNKNOWN" | "UNAUTHORIZED" | "FORBIDDEN" | "NOT_FOUND" | "CONFLICT" | "BAD_REQUEST" | "INTERNAL_ERROR" | "UPSTREAM_UNAVAILABLE" | "APPROVAL_REQUIRED" | "APPROVAL_STALE";
+            code: "TYPE_UNAVAILABLE" | "SCHEMA_INVALID" | "VERSION_CONFLICT" | "DEPENDENCY_CYCLE" | "INCOMPATIBLE_TARGET" | "PLAN_STALE" | "CAPABILITY_DISABLED" | "RESULT_UNKNOWN" | "UNAUTHORIZED" | "FORBIDDEN" | "NOT_FOUND" | "CONFLICT" | "BAD_REQUEST" | "INTERNAL_ERROR" | "UPSTREAM_UNAVAILABLE" | "APPROVAL_REQUIRED" | "APPROVAL_STALE" | "QUOTA_EXCEEDED" | "RATE_LIMITED";
             message: string;
             field?: string;
             binding?: string;
@@ -4433,6 +4569,7 @@ export interface components {
             features: string[];
             materialTypes: string[];
             ui?: components["schemas"]["UIContribution"][];
+            quotas?: components["schemas"]["QuotaStatus"][];
             events: {
                 sse: boolean;
                 polling: boolean;
@@ -5511,6 +5648,27 @@ export interface components {
             outcome: string;
             output: string;
             createdAt: string;
+        };
+        ResourceQuota: {
+            id: string;
+            workspaceId: string;
+            /** @enum {string} */
+            scopeType: "workspace" | "project" | "principal";
+            scopeId: string;
+            /** @enum {string} */
+            resource: "targets" | "users" | "concurrent_jobs" | "concurrent_releases" | "release_blast_radius";
+            limitValue: number;
+            reason?: string;
+            updatedBy: string;
+            updatedAt: string;
+        };
+        QuotaStatus: {
+            scopeType: string;
+            scopeId: string;
+            resource: string;
+            used: number;
+            limit: number;
+            exceeded: boolean;
         };
     };
     responses: never;

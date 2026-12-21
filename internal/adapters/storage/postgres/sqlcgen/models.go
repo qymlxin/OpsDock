@@ -414,6 +414,69 @@ type GitopsSyncState struct {
 	CheckedAt     time.Time `json:"checked_at"`
 }
 
+type GpuDevice struct {
+	ID              string    `json:"id"`
+	WorkspaceID     string    `json:"workspace_id"`
+	NodeName        string    `json:"node_name"`
+	Uuid            string    `json:"uuid"`
+	Model           string    `json:"model"`
+	VramMib         int64     `json:"vram_mib"`
+	CudaVersion     string    `json:"cuda_version"`
+	MigProfile      string    `json:"mig_profile"`
+	CollectorSource string    `json:"collector_source"`
+	HealthStatus    string    `json:"health_status"`
+	Cordoned        bool      `json:"cordoned"`
+	CordonReason    string    `json:"cordon_reason"`
+	LabelsJson      string    `json:"labels_json"`
+	UpdatedAt       time.Time `json:"updated_at"`
+}
+
+type GpuLease struct {
+	ID                  string    `json:"id"`
+	WorkspaceID         string    `json:"workspace_id"`
+	ProjectID           string    `json:"project_id"`
+	PrincipalID         string    `json:"principal_id"`
+	DeviceIdsJson       string    `json:"device_ids_json"`
+	Cards               int32     `json:"cards"`
+	VramMib             int64     `json:"vram_mib"`
+	MigProfile          string    `json:"mig_profile"`
+	MigSlices           int32     `json:"mig_slices"`
+	Priority            int32     `json:"priority"`
+	PreemptionProtected bool      `json:"preemption_protected"`
+	Status              string    `json:"status"`
+	Reason              string    `json:"reason"`
+	ExpiresAt           time.Time `json:"expires_at"`
+	CreatedAt           time.Time `json:"created_at"`
+	UpdatedAt           time.Time `json:"updated_at"`
+}
+
+type GpuQuota struct {
+	ID           string    `json:"id"`
+	WorkspaceID  string    `json:"workspace_id"`
+	ScopeType    string    `json:"scope_type"`
+	ScopeID      string    `json:"scope_id"`
+	MaxCards     int32     `json:"max_cards"`
+	MaxVramMib   int64     `json:"max_vram_mib"`
+	MaxMigSlices int32     `json:"max_mig_slices"`
+	UpdatedBy    string    `json:"updated_by"`
+	UpdatedAt    time.Time `json:"updated_at"`
+}
+
+type GpuTelemetrySample struct {
+	ID             string    `json:"id"`
+	WorkspaceID    string    `json:"workspace_id"`
+	DeviceUuid     string    `json:"device_uuid"`
+	NodeName       string    `json:"node_name"`
+	UtilizationPct float64   `json:"utilization_pct"`
+	MemoryUsedMib  int64     `json:"memory_used_mib"`
+	MemoryTotalMib int64     `json:"memory_total_mib"`
+	TemperatureC   float64   `json:"temperature_c"`
+	EccSbe         int64     `json:"ecc_sbe"`
+	EccDbe         int64     `json:"ecc_dbe"`
+	XidCode        int32     `json:"xid_code"`
+	SampledAt      time.Time `json:"sampled_at"`
+}
+
 type Host struct {
 	ID          string    `json:"id"`
 	WorkspaceID string    `json:"workspace_id"`
@@ -557,6 +620,18 @@ type Job struct {
 	LastError       string       `json:"last_error"`
 	CreatedAt       time.Time    `json:"created_at"`
 	UpdatedAt       time.Time    `json:"updated_at"`
+}
+
+type JobIdempotencyRecord struct {
+	IdempotencyKey string    `json:"idempotency_key"`
+	ExecutorID     string    `json:"executor_id"`
+	TargetID       string    `json:"target_id"`
+	Status         string    `json:"status"`
+	ExitCode       int32     `json:"exit_code"`
+	Evidence       string    `json:"evidence"`
+	ErrorMessage   string    `json:"error_message"`
+	CreatedAt      time.Time `json:"created_at"`
+	UpdatedAt      time.Time `json:"updated_at"`
 }
 
 type JobRun struct {
@@ -848,6 +923,18 @@ type ResourceLock struct {
 	ResourceKey string    `json:"resource_key"`
 	OwnerID     string    `json:"owner_id"`
 	ExpiresAt   time.Time `json:"expires_at"`
+}
+
+type ResourceQuota struct {
+	ID          string    `json:"id"`
+	WorkspaceID string    `json:"workspace_id"`
+	ScopeType   string    `json:"scope_type"`
+	ScopeID     string    `json:"scope_id"`
+	Resource    string    `json:"resource"`
+	LimitValue  int64     `json:"limit_value"`
+	Reason      string    `json:"reason"`
+	UpdatedBy   string    `json:"updated_by"`
+	UpdatedAt   time.Time `json:"updated_at"`
 }
 
 type ResourceRelation struct {
