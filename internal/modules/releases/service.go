@@ -915,7 +915,11 @@ func (s *Service) Submit(ctx context.Context, p kernel.Principal, in SubmitInput
 		Action: "release.submit", Resource: "release", ResourceID: rel.ID, Outcome: "ok",
 		DetailsJSON: fmt.Sprintf(`{"planId":%q,"planDigest":%q,"status":%q}`, plan.ID, plan.PlanDigest, relStatus),
 	})
-	return s.Get(ctx, p, rel.ID)
+	out, gerr := s.Get(ctx, p, rel.ID)
+	if gerr == nil && out.ApprovalID == "" && rel.ApprovalID != "" {
+		out.ApprovalID = rel.ApprovalID
+	}
+	return out, gerr
 }
 
 func (s *Service) enqueueExecuteJob(ctx context.Context, rel ports.Release, deployerID, injectFailure string, targetFaults map[string]string) error {
@@ -1055,7 +1059,11 @@ func (s *Service) Action(ctx context.Context, p kernel.Principal, releaseID stri
 		WorkspaceID: p.WorkspaceID, ProjectID: rel.ProjectID, ChangeID: rel.ID, TargetID: in.TargetID, ActorID: p.ID,
 		Action: "release.action." + in.Action, Resource: "release", ResourceID: rel.ID, Outcome: "ok",
 	})
-	return s.Get(ctx, p, rel.ID)
+	out, gerr := s.Get(ctx, p, rel.ID)
+	if gerr == nil && out.ApprovalID == "" && rel.ApprovalID != "" {
+		out.ApprovalID = rel.ApprovalID
+	}
+	return out, gerr
 }
 
 func (s *Service) primaryDeployerForPlan(ctx context.Context, wsID string, plan ports.ReleasePlan) string {
@@ -1146,7 +1154,11 @@ func (s *Service) RollbackTarget(ctx context.Context, p kernel.Principal, rel po
 		WorkspaceID: p.WorkspaceID, ProjectID: rel.ProjectID, ChangeID: rel.ID, TargetID: targetID, ActorID: p.ID,
 		Action: "release.rollback", Resource: "release", ResourceID: rel.ID, Outcome: "ok",
 	})
-	return s.Get(ctx, p, rel.ID)
+	out, gerr := s.Get(ctx, p, rel.ID)
+	if gerr == nil && out.ApprovalID == "" && rel.ApprovalID != "" {
+		out.ApprovalID = rel.ApprovalID
+	}
+	return out, gerr
 }
 
 // Reconcile inspects external target state for unknown/in-flight operations without blindly re-executing (ARC-10, ARC-30).
@@ -1201,7 +1213,11 @@ func (s *Service) Reconcile(ctx context.Context, p kernel.Principal, rel ports.R
 		nextStatus = ports.ReleasePartialFailure
 	}
 	_ = s.store.UpdateReleaseStatus(ctx, rel.WorkspaceID, rel.ID, rel.Version, nextStatus, rel.CurrentBatch)
-	return s.Get(ctx, p, rel.ID)
+	out, gerr := s.Get(ctx, p, rel.ID)
+	if gerr == nil && out.ApprovalID == "" && rel.ApprovalID != "" {
+		out.ApprovalID = rel.ApprovalID
+	}
+	return out, gerr
 }
 
 // RunWorkerOnce claims and processes one pending/expired release job with fencing-token safety (ARC-09, ARC-10, ARC-33).
