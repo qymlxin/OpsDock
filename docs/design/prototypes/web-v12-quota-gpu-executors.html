@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>OpsDock v1.2.0 · Governance Closure, Quotas, GPU Compute Ops &amp; Live Executors Prototype</title>
+<style>
+  :root {
+    --bg: #ffffff; --bg-sub: #fafafa; --surface: #ffffff; --muted-bg: #f4f4f5;
+    --border: #e4e4e7; --border-strong: #d4d4d8; --text: #18181b; --muted: #71717a;
+    --cta: #18181b; --cta-fg: #ffffff;
+    --ok: #16a34a; --warn: #d97706; --err: #dc2626;
+    --prod-bg: #fef2f2; --prod-bd: #fecaca; --prod-fg: #b91c1c;
+    --warn-bg: #fffbeb; --warn-bd: #fde68a; --warn-fg: #92400e;
+    --ok-bg: #f0fdf4; --ok-bd: #bbf7d0; --ok-fg: #15803d;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    --sans: "Inter", -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", sans-serif;
+  }
+  :root[data-theme="dark"] {
+    --bg: #08090a; --bg-sub: #111214; --surface: #111214; --muted-bg: #181a1f;
+    --border: rgba(255,255,255,0.09); --border-strong: rgba(255,255,255,0.16);
+    --text: #f7f8f8; --muted: #8a8f98; --cta: #f7f8f8; --cta-fg: #08090a;
+    --ok: #22c55e; --warn: #f59e0b; --err: #ef4444;
+    --prod-bg: rgba(239,68,68,0.12); --prod-bd: rgba(239,68,68,0.35); --prod-fg: #fca5a5;
+    --warn-bg: rgba(245,158,11,0.12); --warn-bd: rgba(245,158,11,0.35); --warn-fg: #fcd34d;
+    --ok-bg: rgba(34,197,94,0.12); --ok-bd: rgba(34,197,94,0.3); --ok-fg: #86efac;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: var(--sans); font-size: 13px; background: var(--bg); color: var(--text); -webkit-font-smoothing: antialiased; }
+  .layout { display: grid; grid-template-columns: 236px 1fr; min-height: 100vh; }
+  .side { background: var(--bg-sub); border-right: 1px solid var(--border); padding: 12px 10px; display: flex; flex-direction: column; gap: 11px; }
+  .brand { display: flex; align-items: center; justify-content: space-between; padding: 2px 6px; }
+  .brand-l { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 13.5px; }
+  .mark { width: 20px; height: 20px; border-radius: 5px; background: var(--cta); color: var(--cta-fg); display: grid; place-items: center; font-size: 11px; font-weight: 700; }
+  .kbd { font-family: var(--mono); font-size: 10.5px; padding: 1px 5px; border: 1px solid var(--border); border-radius: 4px; background: var(--surface); color: var(--muted); }
+  .grp-h { font-size: 10.5px; font-weight: 600; color: var(--muted); padding: 4px 8px; text-transform: uppercase; letter-spacing: 0.04em; display: flex; justify-content: space-between; }
+  .nav-item { display: flex; align-items: center; justify-content: space-between; padding: 6px 9px; border-radius: 7px; color: var(--muted); font-size: 12.5px; margin-bottom: 1px; cursor: pointer; border: 1px solid transparent; }
+  .nav-item:hover { background: var(--muted-bg); color: var(--text); }
+  .nav-item.active { background: var(--muted-bg); color: var(--text); font-weight: 500; border-color: var(--border); }
+  .nav-item.hidden { display: none; }
+
+  .main-wrap { display: flex; flex-direction: column; min-width: 0; }
+  .prod-banner { background: var(--prod-bg); border-bottom: 1px solid var(--prod-bd); color: var(--prod-fg); padding: 7px 20px; font-size: 12px; display: flex; justify-content: space-between; align-items: center; font-weight: 500; }
+  .header { height: 50px; border-bottom: 1px solid var(--border); padding: 0 20px; display: flex; align-items: center; justify-content: space-between; gap: 12px; background: var(--surface); }
+  .crumb { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+  .crumb span { color: var(--muted); }
+  .hdr-r { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .btn { padding: 5px 11px; border-radius: 7px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font-size: 12px; font-weight: 500; cursor: pointer; }
+  .btn:hover { background: var(--muted-bg); }
+  .btn-primary { background: var(--cta); color: var(--cta-fg); border-color: var(--cta); }
+  .btn-primary:hover { opacity: 0.9; background: var(--cta); }
+  .btn-danger { border-color: var(--prod-bd); color: var(--prod-fg); background: var(--prod-bg); }
+  .badge { display: inline-flex; align-items: center; gap: 5px; padding: 2px 7px; border-radius: 6px; border: 1px solid var(--border); background: var(--bg-sub); font-size: 11px; font-weight: 500; font-family: var(--mono); }
+  .badge-ok { background: var(--ok-bg); border-color: var(--ok-bd); color: var(--ok-fg); }
+  .badge-warn { background: var(--warn-bg); border-color: var(--warn-bd); color: var(--warn-fg); }
+  .badge-err { background: var(--prod-bg); border-color: var(--prod-bd); color: var(--prod-fg); }
+  .dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
+
+  .cap-bar { background: var(--bg-sub); border-bottom: 1px solid var(--border); padding: 7px 20px; display: flex; align-items: center; gap: 14px; font-size: 11.5px; color: var(--muted); flex-wrap: wrap; }
+  .cap-bar label { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; color: var(--text); }
+
+  .content { padding: 20px 24px; display: grid; gap: 16px; max-width: 1280px; }
+  .page-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; flex-wrap: wrap; }
+  .page-head h1 { margin: 0; font-size: 19px; font-weight: 600; letter-spacing: -0.02em; }
+  .page-head p { margin: 4px 0 0; color: var(--muted); font-size: 12.5px; }
+
+  .tab-bar { display: flex; gap: 6px; border-bottom: 1px solid var(--border); padding-bottom: 10px; flex-wrap: wrap; }
+  .tab { padding: 5px 12px; border-radius: 7px; border: 1px solid var(--border); background: var(--surface); color: var(--muted); font-size: 12px; font-weight: 500; cursor: pointer; }
+  .tab.active { background: var(--cta); color: var(--cta-fg); border-color: var(--cta); }
+
+  .kpi-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .kpi { border: 1px solid var(--border); border-radius: 9px; padding: 12px 14px; background: var(--surface); display: grid; gap: 4px; }
+  .kpi-l { font-size: 11.5px; color: var(--muted); }
+  .kpi-v { font-family: var(--mono); font-size: 20px; font-weight: 600; }
+  .kpi-s { font-size: 11px; color: var(--muted); }
+
+  .grid-2 { display: grid; grid-template-columns: 1.25fr 0.75fr; gap: 14px; }
+  .card { border: 1px solid var(--border); border-radius: 10px; padding: 15px; background: var(--surface); display: grid; gap: 11px; align-content: start; }
+  .card-h { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .card-h strong { font-size: 13.5px; font-weight: 600; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  th, td { text-align: left; padding: 8px 8px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+  th { color: var(--muted); font-weight: 500; font-size: 11.5px; background: var(--bg-sub); }
+  .mono { font-family: var(--mono); font-size: 11.5px; }
+  .prog { height: 6px; border-radius: 99px; background: var(--muted-bg); overflow: hidden; border: 1px solid var(--border); }
+  .prog-fill { height: 100%; background: var(--cta); }
+  .prog-fill.warn { background: var(--warn); }
+  .prog-fill.err { background: var(--err); }
+
+  .alert-box { border: 1px solid var(--prod-bd); background: var(--prod-bg); color: var(--prod-fg); border-radius: 8px; padding: 10px 12px; font-size: 12px; display: grid; gap: 4px; }
+  .warn-box { border: 1px solid var(--warn-bd); background: var(--warn-bg); color: var(--warn-fg); border-radius: 8px; padding: 10px 12px; font-size: 12px; display: grid; gap: 4px; }
+  .gate-row { display: flex; justify-content: space-between; align-items: center; padding: 9px 11px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg-sub); gap: 8px; }
+  .view { display: none; }
+  .view.active { display: grid; gap: 16px; }
+</style>
+</head>
+<body>
+<div class="layout">
+  <aside class="side">
+    <div class="brand">
+      <div class="brand-l"><span class="mark">O</span> OpsDock <span class="kbd">v1.2</span></div>
+      <span class="kbd">⌘K</span>
+    </div>
+
+    <div>
+      <div class="grp-h"><span data-i18n="g.delivery">交付与发布</span><span>DELIVERY</span></div>
+      <div class="nav-item" data-nav="releases"><span data-i18n="n.releases">发布部署</span><span class="badge badge-err">GATE</span></div>
+      <div class="nav-item"><span data-i18n="n.apps">应用与环境</span></div>
+      <div class="nav-item"><span data-i18n="n.artifacts">制品与配置</span></div>
+      <div class="nav-item"><span data-i18n="n.approvals">变更审批</span></div>
+    </div>
+
+    <div>
+      <div class="grp-h"><span data-i18n="g.infra">基础设施</span><span>INFRA</span></div>
+      <div class="nav-item active" data-nav="gpu" id="nav-gpu"><span data-i18n="n.gpu">GPU 算力运维</span><span class="mono">8</span></div>
+      <div class="nav-item" data-nav="executors"><span data-i18n="n.executors">主机与执行器</span><span class="badge badge-ok">LIVE</span></div>
+      <div class="nav-item"><span data-i18n="n.db">数据库工作台</span></div>
+    </div>
+
+    <div>
+      <div class="grp-h"><span data-i18n="g.sre">稳定性治理</span><span>SRE</span></div>
+      <div class="nav-item"><span data-i18n="n.sre">依赖拓扑与 SLO</span></div>
+      <div class="nav-item"><span data-i18n="n.cron">生命周期与定时</span></div>
+    </div>
+
+    <div>
+      <div class="grp-h"><span data-i18n="g.admin">安全与系统</span><span>ADMIN</span></div>
+      <div class="nav-item" data-nav="quota" id="nav-quota"><span data-i18n="n.quota">资源配额控制</span><span class="badge badge-warn">88%</span></div>
+      <div class="nav-item"><span data-i18n="n.rbac">权限与审计终端</span></div>
+      <div class="nav-item"><span data-i18n="n.access">临时授权与破窗</span></div>
+      <div class="nav-item"><span data-i18n="n.edition">系统设置与版本</span></div>
+    </div>
+  </aside>
+
+  <div class="main-wrap">
+    <div class="prod-banner">
+      <span data-i18n="prod.warn">⚠ 当前作用域包含生产目标 T-PROD-GPU-01（prod）— 发布将触发冻结窗、SLO 错误预算、多级审批与资源配额强门禁</span>
+      <span class="mono">WS: prod-platform · EDITION: ENTERPRISE</span>
+    </div>
+
+    <header class="header">
+      <div class="crumb">
+        <span>OpsDock</span><span>/</span><strong id="crumb-title">GPU 算力运维</strong>
+        <span class="badge">Standalone Ops · Zero AI</span>
+      </div>
+      <div class="hdr-r">
+        <button class="btn" id="btn-locale">EN / 中文</button>
+        <button class="btn" id="btn-theme">Dark / Light</button>
+        <button class="btn btn-danger" id="btn-sim-quota" data-i18n="btn.simQuota">模拟 QUOTA_EXCEEDED</button>
+      </div>
+    </header>
+
+    <!-- Capability-driven plugin visibility simulation bar -->
+    <div class="cap-bar">
+      <strong data-i18n="cap.sim">能力门控模拟 (/api/v1/capabilities):</strong>
+      <label><input type="checkbox" id="cap-quota" checked /> quota</label>
+      <label><input type="checkbox" id="cap-gpu-inv" checked /> gpu.inventory</label>
+      <label><input type="checkbox" id="cap-gpu-quota" checked /> gpu.quota</label>
+      <label><input type="checkbox" id="cap-gpu-tel" checked /> gpu.telemetry</label>
+      <span class="mono" id="cap-status">features: quota.control, gpu.inventory, gpu.quota, gpu.telemetry</span>
+    </div>
+
+    <main class="content">
+      <div id="quota-toast" class="alert-box" style="display:none;">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <strong>HTTP 422 · QUOTA_EXCEEDED（区分 429 RATE_LIMITED）</strong>
+          <button class="btn" onclick="document.getElementById('quota-toast').style.display='none'">×</button>
+        </div>
+        <div class="mono">{"code":"QUOTA_EXCEEDED","message":"workspace prod-platform max release blast radius exceeded (6 &gt; 4 targets)","retryable":false,"details":{"scope":"workspace","resource":"release.blast_radius","used":6,"limit":4}}</div>
+      </div>
+
+      <!-- VIEW 1: GPU COMPUTE OPS (gpu.inventory / gpu.quota / gpu.telemetry) -->
+      <section class="view active" id="view-gpu">
+        <div class="page-head">
+          <div>
+            <h1 data-i18n="gpu.title">GPU 算力运维中心（基础设施）</h1>
+            <p data-i18n="gpu.sub">插件族 gpu.inventory · gpu.quota · gpu.telemetry；支持 SSH nvidia-smi / DCGM HTTP / K8s 节点标签 / 离线沙箱。</p>
+          </div>
+          <div style="display:flex;gap:8px;">
+            <select class="btn" id="gpu-collector">
+              <option value="all">全部采集源 (4)</option>
+              <option value="ssh-nvidia-smi">SSH nvidia-smi</option>
+              <option value="dcgm-http">DCGM HTTP Exporter</option>
+              <option value="k8s-labels">K8s 节点标签 (via ports)</option>
+              <option value="sandbox">离线沙箱 (sandbox)</option>
+            </select>
+            <button class="btn btn-primary" data-i18n="gpu.sync">立即同步台账</button>
+          </div>
+        </div>
+
+        <div class="kpi-row">
+          <div class="kpi"><span class="kpi-l" data-i18n="gpu.k1">在线 GPU 卡数</span><span class="kpi-v">8 / 8</span><span class="kpi-s">A100-80GB ×4 · L40S ×4</span></div>
+          <div class="kpi"><span class="kpi-l" data-i18n="gpu.k2">已分配显存 (VRAM)</span><span class="kpi-v">416 / 512 GiB</span><span class="kpi-s">81.2% · 活跃 TTL 租约 3</span></div>
+          <div class="kpi"><span class="kpi-l" data-i18n="gpu.k3">故障 / 隔离卡</span><span class="kpi-v" style="color:var(--err);">1</span><span class="kpi-s">XID 79 · 已标记 Cordon</span></div>
+          <div class="kpi"><span class="kpi-l" data-i18n="gpu.k4">闲置卡 FinOps 建议</span><span class="kpi-v">2</span><span class="kpi-s">近 24h 利用率 &lt; 8%（仅建议，零自动释放）</span></div>
+        </div>
+
+        <div class="tab-bar">
+          <button class="tab active" data-gputab="inv" id="tab-gpu-inv">gpu.inventory · 算力台账</button>
+          <button class="tab" data-gputab="quota" id="tab-gpu-quota">gpu.quota · 配额与 TTL 租约</button>
+          <button class="tab" data-gputab="tel" id="tab-gpu-tel">gpu.telemetry · 遥测 / XID / FinOps</button>
+        </div>
+
+        <div class="card" id="gputab-inv">
+          <div class="card-h">
+            <strong>GPU 节点与显卡台账（CUDA / MIG / 健康状态）</strong>
+            <span class="badge">nvidia.com/gpu · MIG 3g.40gb · docker --gpus</span>
+          </div>
+          <table>
+            <thead><tr><th>节点 / 卡 UUID</th><th>型号</th><th>显存 VRAM</th><th>CUDA</th><th>MIG 配置</th><th>采集源</th><th>健康 / 隔离</th></tr></thead>
+            <tbody>
+              <tr><td class="mono">gpu-node-01 / GPU-a100-0</td><td>NVIDIA A100-SXM4</td><td class="mono">80 GiB</td><td class="mono">12.4</td><td class="mono">2×3g.40gb</td><td><span class="badge">k8s-labels</span></td><td><span class="badge badge-ok">healthy</span></td></tr>
+              <tr><td class="mono">gpu-node-01 / GPU-a100-1</td><td>NVIDIA A100-SXM4</td><td class="mono">80 GiB</td><td class="mono">12.4</td><td class="mono">disabled</td><td><span class="badge">dcgm-http</span></td><td><span class="badge badge-err">XID-79 · cordoned</span></td></tr>
+              <tr><td class="mono">gpu-node-02 / GPU-l40s-0</td><td>NVIDIA L40S</td><td class="mono">48 GiB</td><td class="mono">12.2</td><td class="mono">disabled</td><td><span class="badge">ssh-nvidia-smi</span></td><td><span class="badge badge-ok">healthy</span></td></tr>
+              <tr><td class="mono">edge-box-01 / GPU-sim-0</td><td>NVIDIA T4 (Sandbox)</td><td class="mono">16 GiB</td><td class="mono">11.8</td><td class="mono">disabled</td><td><span class="badge">sandbox</span></td><td><span class="badge badge-warn">idle (4%)</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="card" id="gputab-quota" style="display:none;">
+          <div class="card-h">
+            <strong>GPU 配额与 TTL 租约（自动回收 + 抢占保护）</strong>
+            <button class="btn btn-primary">+ 申请 GPU TTL 租约</button>
+          </div>
+          <div class="warn-box">
+            <strong>抢占保护守卫：</strong> 标记为 <code>preemptionProtected=true</code> 的生产推理租约禁止低优先级作业抢占；租约到期由 scheduler 自动回收并记入不可篡改审计日志。
+          </div>
+          <table>
+            <thead><tr><th>租约 ID</th><th>工作区 / 项目</th><th>配额申请</th><th>剩余 TTL</th><th>抢占保护</th><th>状态 / 操作</th></tr></thead>
+            <tbody>
+              <tr><td class="mono">lease-gpu-901</td><td>prod-platform / infer-v2</td><td class="mono">2 Cards · 160 GiB · MIG 3g.40gb</td><td class="mono">03h 42m</td><td><span class="badge badge-ok">protected</span></td><td><span class="badge badge-ok">active</span> <button class="btn">续期 +2h</button></td></tr>
+              <tr><td class="mono">lease-gpu-902</td><td>ml-eval / bench</td><td class="mono">1 Card · 48 GiB</td><td class="mono">00h 14m</td><td><span class="badge">preemptible</span></td><td><span class="badge badge-warn">expiring</span> <button class="btn btn-danger">立即回收</button></td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="card" id="gputab-tel" style="display:none;">
+          <div class="card-h">
+            <strong>GPU 遥测（利用率 / 温度 / ECC / XID）与闲置卡 FinOps 建议</strong>
+            <span class="badge">只读建议 · 零静默释放</span>
+          </div>
+          <table>
+            <thead><tr><th>设备</th><th>GPU 利用率</th><th>温度</th><th>ECC (SBE/DBE)</th><th>最近 XID</th><th>处置 / FinOps 建议</th></tr></thead>
+            <tbody>
+              <tr><td class="mono">GPU-a100-0</td><td class="mono">78%</td><td class="mono">67°C</td><td class="mono">0 / 0</td><td class="mono">-</td><td><span class="badge badge-ok">健康运行</span></td></tr>
+              <tr><td class="mono">GPU-a100-1</td><td class="mono">0%</td><td class="mono">49°C</td><td class="mono">14 / 3</td><td><span class="badge badge-err">XID 79</span></td><td><button class="btn btn-danger">已隔离 (Cordoned)</button></td></tr>
+              <tr><td class="mono">GPU-sim-0</td><td class="mono">4%</td><td class="mono">36°C</td><td class="mono">0 / 0</td><td class="mono">-</td><td><span class="badge badge-warn">FinOps: 连续闲置，建议回收租约</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- VIEW 2: RESOURCE QUOTA PLUGIN (quota, ADMIN) -->
+      <section class="view" id="view-quota">
+        <div class="page-head">
+          <div>
+            <h1 data-i18n="q.title">资源配额与爆炸半径控制（安全与系统）</h1>
+            <p data-i18n="q.sub">双库 quota 插件：工作区/项目/主体级配额、并发作业上限与单次发布最大目标数拦截，超限统一返回 QUOTA_EXCEEDED。</p>
+          </div>
+          <button class="btn btn-primary">+ 配置配额规则</button>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-h"><strong>配额策略与实时水位</strong><span class="badge">SQLite + PG16</span></div>
+            <table>
+              <thead><tr><th>作用域</th><th>资源指标</th><th>当前 / 上限</th><th>水位</th></tr></thead>
+              <tbody>
+                <tr><td class="mono">workspace:prod-platform</td><td>目标数量 (targets)</td><td class="mono">18 / 20</td><td><div class="prog"><div class="prog-fill warn" style="width:90%"></div></div></td></tr>
+                <tr><td class="mono">workspace:prod-platform</td><td>单次发布爆炸半径</td><td class="mono">max 4 targets</td><td><span class="badge badge-ok">enforced</span></td></tr>
+                <tr><td class="mono">project:order-core</td><td>并发作业上限 (jobs)</td><td class="mono">3 / 3</td><td><div class="prog"><div class="prog-fill err" style="width:100%"></div></div></td></tr>
+                <tr><td class="mono">principal:alice</td><td>并发发布数</td><td class="mono">1 / 2</td><td><div class="prog"><div class="prog-fill" style="width:50%"></div></div></td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="card">
+            <div class="card-h"><strong>错误码契约隔离</strong><span class="badge">OpenAPI v1</span></div>
+            <div class="gate-row">
+              <div><strong>QUOTA_EXCEEDED</strong><div class="mono" style="color:var(--muted);">HTTP 422 / 403 · retryable: false</div></div>
+              <span class="badge badge-err">配额超限</span>
+            </div>
+            <div class="gate-row">
+              <div><strong>RATE_LIMITED</strong><div class="mono" style="color:var(--muted);">HTTP 429 · retryable: true</div></div>
+              <span class="badge badge-warn">接口限流</span>
+            </div>
+            <div class="gate-row">
+              <div><strong>ActionCatalog ↔ Capabilities</strong><div class="mono" style="color:var(--muted);">单一权威动作目录，零键漂移</div></div>
+              <span class="badge badge-ok">unified</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 3: RELEASE GOVERNANCE HOOKS -->
+      <section class="view" id="view-releases">
+        <div class="page-head">
+          <div>
+            <h1>发布部署强治理闭环（ports Hook 联动）</h1>
+            <p>发布计划与提交强制过检：变更冻结窗、SLO 错误预算、多级审批策略、HPA 守卫、模型显存/CUDA 预检与资源配额。</p>
+          </div>
+          <button class="btn btn-primary">预检发布计划</button>
+        </div>
+        <div class="card">
+          <div class="card-h"><strong>T-PROD-GPU-01 发布前门禁链（5/6 通过 · 1 项拦截）</strong><span class="badge badge-err">BLOCKED</span></div>
+          <div class="gate-row"><div><strong>1. 变更冻结窗（ci.CheckFreezeWindow）</strong><div style="color:var(--muted);font-size:11.5px;">双十一封网窗口：prod 禁止常规发布</div></div><span class="badge badge-err">FROZEN</span></div>
+          <div class="gate-row"><div><strong>2. SLO 错误预算门禁（ecosystem.SLO）</strong><div style="color:var(--muted);font-size:11.5px;">剩余预算 42.5%，状态 normal</div></div><span class="badge badge-ok">PASS</span></div>
+          <div class="gate-row"><div><strong>3. 多级审批策略（governance.EvaluatePolicy）</strong><div style="color:var(--muted);font-size:11.5px;">prod 命中 multi_countersign（需 2 人会签，禁自批）</div></div><span class="badge badge-warn">2/2 QUORUM</span></div>
+          <div class="gate-row"><div><strong>4. HPA 副本控制权守卫（RUN-03）</strong><div style="color:var(--muted);font-size:11.5px;">hpaManaged=true，Deployment 省略 spec.replicas 避免覆盖</div></div><span class="badge badge-ok">HPA SAFE</span></div>
+          <div class="gate-row"><div><strong>5. 模型制品显存 / CUDA / 推理引擎预检（materials.model）</strong><div style="color:var(--muted);font-size:11.5px;">需 VRAM ≥ 40 GiB · CUDA ≥ 12.0 · vLLM 0.6 — 目标满足</div></div><span class="badge badge-ok">COMPATIBLE</span></div>
+          <div class="gate-row"><div><strong>6. 爆炸半径与工作区配额（quota）</strong><div style="color:var(--muted);font-size:11.5px;">本次目标 2 ≤ 上限 4</div></div><span class="badge badge-ok">WITHIN QUOTA</span></div>
+        </div>
+      </section>
+
+      <!-- VIEW 4: LIVE EXECUTORS DE-MOCKING -->
+      <section class="view" id="view-executors">
+        <div class="page-head">
+          <div>
+            <h1>执行器模式与安全状态（去模拟化 · Live + Sandbox）</h1>
+            <p>所有执行器保留可测试 sandbox 模式，并支持生产可控 live 真实执行与持久化幂等。</p>
+          </div>
+        </div>
+        <div class="card">
+          <table>
+            <thead><tr><th>执行器 / 适配器</th><th>运行模式</th><th>核心安全与真实能力</th><th>状态</th></tr></thead>
+            <tbody>
+              <tr><td class="mono">deploy.kubernetes</td><td><span class="badge badge-ok">live (per-target kubeconfig)</span></td><td>完整 Deployment/Service/ConfigMap 渲染、Live Diff、PDB 安全驱逐、nvidia.com/gpu &amp; MIG</td><td><span class="badge badge-ok">ready</span></td></tr>
+              <tr><td class="mono">deploy.docker / systemd / pm2</td><td><span class="badge">sandbox</span> / <span class="badge badge-ok">live</span></td><td>支持真实 CLI/daemon 执行与 --gpus 参数，默认 sandbox 兼容零依赖本地</td><td><span class="badge badge-ok">ready</span></td></tr>
+              <tr><td class="mono">job.ssh / job.shell</td><td><span class="badge badge-ok">live + persistent idempotency</span></td><td>SSH HostKey SHA-256 指纹校验、双库持久化幂等、shell 命令白名单/高危拦截</td><td><span class="badge badge-ok">verified</span></td></tr>
+              <tr><td class="mono">rbacconsole (audited terminal)</td><td><span class="badge badge-ok">bound to ports.JobExecutor</span></td><td>真实委托 JobExecutor 执行并写入不可篡改审计录屏</td><td><span class="badge badge-ok">wired</span></td></tr>
+              <tr><td class="mono">scheduler / self-heal / cloud / mq</td><td><span class="badge badge-ok">Cron + pluggable adapters</span></td><td>ScheduledJob 接入 Cron 循环；自愈/云/MQ 通过 ports 注入可插拔真实适配器</td><td><span class="badge badge-ok">wired</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+<script>
+  const navItems = document.querySelectorAll('.nav-item[data-nav]');
+  const views = { gpu: 'view-gpu', quota: 'view-quota', releases: 'view-releases', executors: 'view-executors' };
+  const titles = {
+    'zh-CN': { gpu: 'GPU 算力运维', quota: '资源配额控制', releases: '发布部署 · 治理闭环', executors: '主机与执行器' },
+    'en-US': { gpu: 'GPU Compute Ops', quota: 'Resource Quotas', releases: 'Deployments · Governance Gates', executors: 'Hosts & Live Executors' }
+  };
+  let locale = 'zh-CN', activeNav = 'gpu';
+  function switchNav(k) {
+    activeNav = k;
+    navItems.forEach(el => el.classList.toggle('active', el.dataset.nav === k));
+    Object.entries(views).forEach(([vk, id]) => document.getElementById(id).classList.toggle('active', vk === k));
+    document.getElementById('crumb-title').textContent = titles[locale][k];
+  }
+  navItems.forEach(el => el.addEventListener('click', () => switchNav(el.dataset.nav)));
+
+  document.querySelectorAll('.tab[data-gputab]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.tab[data-gputab]').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      ['inv', 'quota', 'tel'].forEach(t => {
+        document.getElementById('gputab-' + t).style.display = (btn.dataset.gputab === t) ? 'grid' : 'none';
+      });
+    });
+  });
+
+  document.getElementById('btn-theme').addEventListener('click', () => {
+    const r = document.documentElement;
+    r.setAttribute('data-theme', r.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+  });
+
+  document.getElementById('btn-sim-quota').addEventListener('click', () => {
+    document.getElementById('quota-toast').style.display = 'grid';
+  });
+
+  const i18nEn = {
+    'g.delivery': 'Delivery', 'g.infra': 'Infrastructure', 'g.sre': 'Reliability', 'g.admin': 'Security & System',
+    'n.releases': 'Deployments', 'n.apps': 'Applications & Environments', 'n.artifacts': 'Artifacts & Configs',
+    'n.approvals': 'Change Approvals', 'n.gpu': 'GPU Compute Ops', 'n.executors': 'Hosts & Executors',
+    'n.db': 'Database Workbench', 'n.sre': 'Topology & SLOs', 'n.cron': 'Lifecycle & Cron',
+    'n.quota': 'Resource Quotas', 'n.rbac': 'RBAC & Audited Console', 'n.access': 'Temp Grants', 'n.edition': 'System & Editions',
+    'prod.warn': '⚠ Scope includes production target T-PROD-GPU-01 (prod) — Freeze windows, SLO error budget, countersign & quota gates enforced',
+    'btn.simQuota': 'Simulate QUOTA_EXCEEDED', 'cap.sim': 'Capability Gating (/api/v1/capabilities):',
+    'gpu.title': 'GPU Compute Operations (Infrastructure)',
+    'gpu.sub': 'Plugin family gpu.inventory · gpu.quota · gpu.telemetry; SSH nvidia-smi, DCGM HTTP, K8s node labels via ports & offline sandbox.',
+    'gpu.sync': 'Sync Inventory', 'gpu.k1': 'Online GPUs', 'gpu.k2': 'Allocated VRAM', 'gpu.k3': 'Faulty / Cordoned', 'gpu.k4': 'Idle FinOps Hints',
+    'q.title': 'Resource Quotas & Blast-Radius Control (Admin)',
+    'q.sub': 'Dual-DB quota plugin: workspace/project/principal ceilings, job concurrency & release blast radius returning QUOTA_EXCEEDED.'
+  };
+  const i18nZh = {};
+  document.querySelectorAll('[data-i18n]').forEach(el => { i18nZh[el.dataset.i18n] = el.textContent; });
+  document.getElementById('btn-locale').addEventListener('click', () => {
+    locale = locale === 'zh-CN' ? 'en-US' : 'zh-CN';
+    const dict = locale === 'zh-CN' ? i18nZh : i18nEn;
+    document.querySelectorAll('[data-i18n]').forEach(el => { if (dict[el.dataset.i18n]) el.textContent = dict[el.dataset.i18n]; });
+    document.getElementById('crumb-title').textContent = titles[locale][activeNav];
+  });
+
+  function syncCaps() {
+    const q = document.getElementById('cap-quota').checked;
+    const gi = document.getElementById('cap-gpu-inv').checked;
+    const gq = document.getElementById('cap-gpu-quota').checked;
+    const gt = document.getElementById('cap-gpu-tel').checked;
+    document.getElementById('nav-quota').classList.toggle('hidden', !q);
+    document.getElementById('nav-gpu').classList.toggle('hidden', !(gi || gq || gt));
+    document.getElementById('tab-gpu-inv').style.display = gi ? '' : 'none';
+    document.getElementById('tab-gpu-quota').style.display = gq ? '' : 'none';
+    document.getElementById('tab-gpu-tel').style.display = gt ? '' : 'none';
+    const f = [];
+    if (q) f.push('quota.control');
+    if (gi) f.push('gpu.inventory');
+    if (gq) f.push('gpu.quota');
+    if (gt) f.push('gpu.telemetry');
+    document.getElementById('cap-status').textContent = 'features: ' + (f.length ? f.join(', ') : '(none)');
+  }
+  ['cap-quota', 'cap-gpu-inv', 'cap-gpu-quota', 'cap-gpu-tel'].forEach(id => document.getElementById(id).addEventListener('change', syncCaps));
+</script>
+</body>
+</html>

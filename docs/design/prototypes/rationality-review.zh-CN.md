@@ -70,6 +70,7 @@
 | 企业级官网与 VitePress 文档门户（初版） | `official-site-and-docs.html` | **已迭代替代** | 初版含青蓝渐变与发光卡片，已由零渐变极简设计系统 `opsdock-minimalist-system.html` 全面替代 |
 | **极简克制单色工程设计系统（官网 + 文档 + 软件全端 UI）** | `opsdock-minimalist-system.html` | **通过** | **彻底消除“AI 味”霓虹渐变与重阴影**：官网、文档与 OpsDock 软件全端统一至纯白 `#ffffff`（参考 Dimo）/ 纯黑 `#08090a`（参考 Orca）极简体系、居中 `500` 字重标题、1px 极细分割线、黑白高对比主按钮与可交互全宽 OpsDock 操作窗口演示（保留 `PROD` 安全红标与语义状态点） |
 | **持续交付（CD）平台信息架构与联动总览重构** | `web-cd-platform-ia.html` | **通过** | **彻底解决菜单割裂与概念不关联**：用标准 CD 术语替代“物料”“运维治理深化”“全生态治理”等内部代号，收口为 4 层清晰生命周期导航（`交付与发布 / 基础设施 / 稳定性治理 / 安全与系统`），移除顶栏内部调试版本串，首页升级为「应用与环境 → 制品与配置 → 变更审批 → 发布部署」四步联动交付总览与最近发布/环境状态看板 |
+| **Web v1.2.0 治理闭环、配额、GPU 算力运维与执行器去模拟化** | `web-v12-quota-gpu-executors.html` | **通过** | 严格沿用 Orca/Dimo 单色工程令牌与 4 层 CD 导航术语，不做冗余视觉修饰；`quota` 挂入「安全与系统」清晰区分 `QUOTA_EXCEEDED`（422/403 不可盲目重试）与 `429 RATE_LIMITED`；`gpu.inventory` / `gpu.quota` / `gpu.telemetry` 挂入「基础设施」并由 `/api/v1/capabilities` 动态门控分签，突出 TTL 抢占保护、XID 故障隔离与只读 FinOps 闲置建议（零自动释放）；集中展示发布 6 重强治理门禁与执行器 `live`/`sandbox` 状态 |
 
 ## 三、评审结论
 
