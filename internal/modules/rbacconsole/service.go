@@ -15,6 +15,7 @@ import (
 type Service struct {
 	core  ports.Store
 	store ports.RbacConsoleStore
+	iam   ports.EnterpriseIAMStore
 	authz kernel.Authorizer
 	audit ports.AuditWriter
 }
@@ -88,6 +89,31 @@ func (s *Service) UpsertRole(ctx context.Context, p kernel.Principal, name, desc
 	if err := s.store.UpsertRBACRole(ctx, role); err != nil {
 		return ports.RBACRole{}, err
 	}
+	// Re-sync existing bindings referencing this role so edited checkboxes take effect immediately!
+	if bindings, err := s.store.ListRBACBindings(ctx, p.WorkspaceID); err == nil {
+		existingRules, _ := s.core.ListPolicyRules(ctx, p.WorkspaceID)
+		for _, b := range bindings {
+			if b.RoleID == role.Name || b.RoleID == role.ID {
+				for _, r := range existingRules {
+					if strings.HasPrefix(r.ID, b.ID+"-act-") {
+						_ = s.core.DeletePolicyRule(ctx, p.WorkspaceID, r.ID)
+					}
+				}
+				for idx, act := range role.Actions {
+					_ = s.core.AddPolicyRule(ctx, ports.PolicyRule{
+						ID:          fmt.Sprintf("%s-act-%d", b.ID, idx),
+						WorkspaceID: p.WorkspaceID,
+						Subject:     b.Subject,
+						ProjectID:   b.ProjectID,
+						TargetID:    b.TargetID,
+						Action:      act,
+						Effect:      b.Effect,
+					})
+				}
+			}
+		}
+	}
+	s.invalidateCache(p.WorkspaceID)
 	s.recordAudit(ctx, p, "rbac.role.upsert", role.ID, "allow", fmt.Sprintf("actions=%d", len(actions)))
 	return role, nil
 }
@@ -162,6 +188,7 @@ func (s *Service) CreateBinding(ctx context.Context, p kernel.Principal, subject
 			Effect:      effect,
 		})
 	}
+	s.invalidateCache(p.WorkspaceID)
 	s.recordAudit(ctx, p, "rbac.binding.create", b.ID, "allow", fmt.Sprintf("sub=%s role=%s target=%s effect=%s", subject, matched.Name, targetID, effect))
 	return b, nil
 }
@@ -180,19 +207,25 @@ func (s *Service) DeleteBinding(ctx context.Context, p kernel.Principal, binding
 			_ = s.core.DeletePolicyRule(ctx, p.WorkspaceID, r.ID)
 		}
 	}
+	s.invalidateCache(p.WorkspaceID)
 	s.recordAudit(ctx, p, "rbac.binding.delete", bindingID, "allow", "deleted binding and synced casbin rules")
 	return nil
 }
 
 type PermissionCheckResult struct {
-	Subject  string `json:"subject"`
-	TargetID string `json:"targetId"`
-	Action   string `json:"action"`
-	Allowed  bool   `json:"allowed"`
-	Reason   string `json:"reason"`
+	Subject        string   `json:"subject"`
+	TargetID       string   `json:"targetId"`
+	Action         string   `json:"action"`
+	Allowed        bool     `json:"allowed"`
+	Reason         string   `json:"reason"`
+	ResolvedGroups []string `json:"resolvedGroups,omitempty"`
 }
 
 func (s *Service) SimulatePermission(ctx context.Context, p kernel.Principal, subject, projectID, targetID, action string) (PermissionCheckResult, error) {
+	return s.SimulatePermissionWithAttrs(ctx, p, subject, projectID, targetID, action, nil)
+}
+
+func (s *Service) SimulatePermissionWithAttrs(ctx context.Context, p kernel.Principal, subject, projectID, targetID, action string, attrs map[string]string) (PermissionCheckResult, error) {
 	if err := s.authorize(ctx, p, "rbac.read", ""); err != nil {
 		return PermissionCheckResult{}, err
 	}
@@ -211,16 +244,26 @@ func (s *Service) SimulatePermission(ctx context.Context, p kernel.Principal, su
 		ProjectID:   projectID,
 		TargetID:    targetID,
 		Action:      action,
+		Attributes:  attrs,
 	})
 	if err != nil {
 		return PermissionCheckResult{}, err
 	}
+	var resolvedGroups []string
+	if s.iam != nil {
+		if groups, err := s.iam.ListUserGroups(ctx, p.WorkspaceID, subject); err == nil {
+			for _, g := range groups {
+				resolvedGroups = append(resolvedGroups, g.Name)
+			}
+		}
+	}
 	return PermissionCheckResult{
-		Subject:  subject,
-		TargetID: targetID,
-		Action:   action,
-		Allowed:  dec.Allowed,
-		Reason:   dec.Reason,
+		Subject:        subject,
+		TargetID:       targetID,
+		Action:         action,
+		Allowed:        dec.Allowed,
+		Reason:         dec.Reason,
+		ResolvedGroups: resolvedGroups,
 	}, nil
 }
 
