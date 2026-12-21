@@ -125,6 +125,7 @@ jobs:
             -ldflags "-s -w -X example.com/opsdock/internal/kernel.Version=${RELEASE_VERSION}" \
             -o "apps/desktop/src-tauri/binaries/opsdock-${TRIPLE}" ./cmd/opsdock
           pnpm --filter @opsdock/desktop build
+          codesign --force --deep --sign - apps/desktop/src-tauri/target/release/bundle/macos/OpsDock.app
           mkdir -p dist/desktop
           tar -C apps/desktop/src-tauri/target/release/bundle/macos \
             -czf "dist/desktop/opsdock-desktop-${RELEASE_VERSION}-darwin-arm64.tar.gz" OpsDock.app
