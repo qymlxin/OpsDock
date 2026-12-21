@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/google/uuid"
@@ -20,10 +21,19 @@ type Service struct {
 	extStore ports.ExtendedStore
 	authz    kernel.Authorizer
 	audit    ports.AuditWriter
+
+	mu              sync.RWMutex
+	remediationExec ports.RemediationExecutor
 }
 
 func NewService(extStore ports.ExtendedStore, authz kernel.Authorizer, audit ports.AuditWriter) *Service {
 	return &Service{extStore: extStore, authz: authz, audit: audit}
+}
+
+func (s *Service) RegisterRemediationExecutor(exec ports.RemediationExecutor) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.remediationExec = exec
 }
 
 // --- RUN-13 & PLT-11: Edge & Offline Nodes ---
@@ -256,16 +266,41 @@ func (s *Service) TriggerRemediation(ctx context.Context, p kernel.Principal, ru
 	if err := s.extStore.UpsertRemediationRule(ctx, *rule); err != nil {
 		return ports.RemediationTriggerResult{}, err
 	}
+
+	s.mu.RLock()
+	exec := s.remediationExec
+	s.mu.RUnlock()
+	evidence := "runbook remediation executed"
+	if exec != nil {
+		ev, execErr := exec.ExecuteRemediation(ctx, *rule, rule.AlertFingerprint)
+		if execErr != nil {
+			_ = s.audit.Record(ctx, ports.AuditEvent{
+				WorkspaceID: p.WorkspaceID, ActorID: p.ID, Action: "remediation.execute",
+				Resource: "remediation_rule", ResourceID: rule.ID, Outcome: "error",
+				Reason: execErr.Error(),
+			})
+			return ports.RemediationTriggerResult{
+				RuleID:       rule.ID,
+				Executed:     false,
+				TriggerCount: rule.TriggerCount,
+				Reason:       "remediation executor failed: " + execErr.Error(),
+			}, nil
+		}
+		if strings.TrimSpace(ev) != "" {
+			evidence = ev
+		}
+	}
+
 	_ = s.audit.Record(ctx, ports.AuditEvent{
 		WorkspaceID: p.WorkspaceID, ActorID: p.ID, Action: "remediation.execute",
 		Resource: "remediation_rule", ResourceID: rule.ID, Outcome: "ok",
-		DetailsJSON: fmt.Sprintf(`{"runbookId":%q,"triggerCount":%d}`, rule.RunbookID, rule.TriggerCount),
+		DetailsJSON: fmt.Sprintf(`{"runbookId":%q,"triggerCount":%d,"evidence":%q}`, rule.RunbookID, rule.TriggerCount, evidence),
 	})
 	return ports.RemediationTriggerResult{
 		RuleID:       rule.ID,
 		Executed:     true,
 		TriggerCount: rule.TriggerCount,
-		Reason:       "runbook remediation executed",
+		Reason:       evidence,
 	}, nil
 }
 

@@ -23,16 +23,18 @@ type Service struct {
 	authz   kernel.Authorizer
 	audit   ports.AuditWriter
 
-	mu       sync.RWMutex
-	s3Client ports.ObjectStorageClient
+	mu        sync.RWMutex
+	s3Client  ports.ObjectStorageClient
+	providers map[string]ports.CloudProvider
 }
 
 func NewService(p2Store ports.P2Store, secrets ports.SecretStore, authz kernel.Authorizer, audit ports.AuditWriter) *Service {
 	return &Service{
-		p2Store: p2Store,
-		secrets: secrets,
-		authz:   authz,
-		audit:   audit,
+		p2Store:   p2Store,
+		secrets:   secrets,
+		authz:     authz,
+		audit:     audit,
+		providers: map[string]ports.CloudProvider{},
 	}
 }
 
@@ -40,6 +42,18 @@ func (s *Service) RegisterObjectStorage(c ports.ObjectStorageClient) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.s3Client = c
+}
+
+func (s *Service) RegisterCloudProvider(p ports.CloudProvider) {
+	if p == nil {
+		return
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.providers == nil {
+		s.providers = map[string]ports.CloudProvider{}
+	}
+	s.providers[strings.ToLower(strings.TrimSpace(p.Provider()))] = p
 }
 
 // --- CLD-01: Read-Only-by-Default Cloud Accounts ---
@@ -119,6 +133,66 @@ func (s *Service) ListCloudAssets(ctx context.Context, p kernel.Principal) ([]po
 		return nil, err
 	}
 	return s.p2Store.ListCloudAssets(ctx, p.WorkspaceID)
+}
+
+// SyncCloudAccountAssets discovers real assets through the registered ports.CloudProvider adapter
+// for the target cloud account and persists them into the workspace asset inventory.
+func (s *Service) SyncCloudAccountAssets(ctx context.Context, p kernel.Principal, accountID string) ([]ports.CloudAsset, error) {
+	if err := kernel.EnforceAuthz(ctx, s.authz, kernel.AuthzRequest{
+		Principal: p, WorkspaceID: p.WorkspaceID, Action: "cloud.write", Resource: "cloud_account", ResourceID: accountID,
+	}); err != nil {
+		return nil, err
+	}
+	accounts, err := s.p2Store.ListCloudAccounts(ctx, p.WorkspaceID)
+	if err != nil {
+		return nil, err
+	}
+	var acc *ports.CloudAccount
+	for i := range accounts {
+		if accounts[i].ID == accountID {
+			acc = &accounts[i]
+			break
+		}
+	}
+	if acc == nil {
+		return nil, kernel.NewError(kernel.ErrCodeNotFound, "cloud account not found")
+	}
+	s.mu.RLock()
+	prov, ok := s.providers[strings.ToLower(strings.TrimSpace(acc.Provider))]
+	if !ok {
+		prov, ok = s.providers["*"]
+	}
+	s.mu.RUnlock()
+	if !ok || prov == nil {
+		return nil, kernel.NewError(kernel.ErrCodeCapabilityDisabled, "no cloud provider adapter registered for "+acc.Provider)
+	}
+	discovered, err := prov.DiscoverAssets(ctx, *acc, s.secrets)
+	if err != nil {
+		return nil, err
+	}
+	now := time.Now().UTC()
+	out := make([]ports.CloudAsset, 0, len(discovered))
+	for _, asset := range discovered {
+		asset.WorkspaceID = p.WorkspaceID
+		asset.AccountID = acc.ID
+		if asset.ID == "" {
+			asset.ID = "asset-" + uuid.NewString()[:8]
+		}
+		if asset.Region == "" {
+			asset.Region = acc.Region
+		}
+		asset.UpdatedAt = now
+		if err := s.p2Store.UpsertCloudAsset(ctx, asset); err != nil {
+			return nil, err
+		}
+		out = append(out, asset)
+	}
+	_ = s.audit.Record(ctx, ports.AuditEvent{
+		WorkspaceID: p.WorkspaceID, ActorID: p.ID, Action: "cloud.account.sync",
+		Resource: "cloud_account", ResourceID: acc.ID, Outcome: "ok",
+		DetailsJSON: fmt.Sprintf(`{"provider":%q,"discovered":%d}`, acc.Provider, len(out)),
+	})
+	return out, nil
 }
 
 // BuildCostAllocationReport aggregates monthly spend by project, surfaces unallocated cost,

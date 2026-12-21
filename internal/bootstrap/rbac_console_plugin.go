@@ -11,6 +11,7 @@ import (
 
 	"example.com/opsdock/internal/adapters/httpapi"
 	"example.com/opsdock/internal/kernel"
+	"example.com/opsdock/internal/modules/ops"
 	"example.com/opsdock/internal/modules/rbacconsole"
 	"example.com/opsdock/internal/ports"
 )
@@ -64,6 +65,16 @@ func (p *rbacConsolePlugin) Drain(context.Context) error  { return nil }
 func (p *rbacConsolePlugin) Stop(context.Context) error   { return nil }
 
 func wireRbacConsoleApp(_ context.Context, app *App) error {
+	if raw, ok := app.Ports.Lookup("rbacconsole.service"); ok && app.Plugins.IsEnabled("rbacconsole") {
+		raw.(*rbacconsole.Service).SetJobExecutorLookup(func(id string) (ports.JobExecutor, bool) {
+			opsRaw, ok := app.Ports.Lookup("ops.service")
+			if !ok || !app.Plugins.IsEnabled("ops") {
+				return nil, false
+			}
+			return opsRaw.(*ops.Service).Executor(id)
+		})
+	}
+
 	getSvc := func() (*rbacconsole.Service, bool) {
 		if !app.Plugins.IsEnabled("rbacconsole") {
 			return nil, false
