@@ -77,6 +77,7 @@ type ReadinessInput struct {
 
 type Service struct {
 	store          ports.EditionStore
+	iam            ports.EnterpriseIAMStore
 	authz          kernel.Authorizer
 	audit          ports.AuditWriter
 	plugins        *kernel.Manager
@@ -490,8 +491,8 @@ func (s *Service) BuildReadinessReport(ctx context.Context, p kernel.Principal, 
 	if in.DBHealthy {
 		checks = append(checks, ReadinessCheck{
 			ID: "storage", TitleZh: "存储引擎与迁移", TitleEn: "Storage & Migrations", Status: "pass",
-			DetailZh: fmt.Sprintf("驱动 %s 健康，Goose v8 迁移已就绪", in.StorageDriver),
-			DetailEn: fmt.Sprintf("Driver %s healthy, Goose v8 migrations applied", in.StorageDriver),
+			DetailZh: fmt.Sprintf("驱动 %s 健康，Goose v9 企业级 IAM/ABAC 迁移已就绪", in.StorageDriver),
+			DetailEn: fmt.Sprintf("Driver %s healthy, Goose v9 Enterprise IAM/ABAC migrations applied", in.StorageDriver),
 		})
 	} else {
 		score -= 40

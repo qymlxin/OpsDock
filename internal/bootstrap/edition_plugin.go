@@ -53,6 +53,9 @@ func (p *editionPlugin) Register(_ context.Context, host kernel.PluginHost) erro
 	mgr, _ := mgrRaw.(*kernel.Manager)
 	cfgEd := host.Config().Edition
 	svc := edition.NewService(edStore, authzRaw.(kernel.Authorizer), auditRaw.(ports.AuditWriter), mgr, cfgEd)
+	if iamStore, ok := stRaw.(ports.EnterpriseIAMStore); ok {
+		svc.SetIAMStore(iamStore)
+	}
 	return host.RegisterService("edition.service", svc)
 }
 func (p *editionPlugin) Start(context.Context) error  { return nil }
@@ -199,6 +202,87 @@ func wireEditionApp(ctx context.Context, app *App) error {
 				return
 			}
 			httpapi.WriteJSON(w, http.StatusOK, rep)
+		})
+
+		// --- v1.1.0 Workspace-Scoped Edition Overrides & Unified System Settings Self-Check ---
+		r.Get("/edition/workspaces", func(w http.ResponseWriter, req *http.Request) {
+			svc, ok := getSvc()
+			if !ok {
+				httpapi.WriteError(w, req, kernel.NewError(kernel.ErrCodeCapabilityDisabled, "edition plugin disabled"))
+				return
+			}
+			p, _ := kernel.PrincipalFromContext(req.Context())
+			items, err := svc.ListWorkspaceOverrides(req.Context(), p)
+			if err != nil {
+				httpapi.WriteError(w, req, err)
+				return
+			}
+			httpapi.WriteJSON(w, http.StatusOK, map[string]any{"items": items})
+		})
+
+		r.Put("/edition/workspaces/{ws}", func(w http.ResponseWriter, req *http.Request) {
+			svc, ok := getSvc()
+			if !ok {
+				httpapi.WriteError(w, req, kernel.NewError(kernel.ErrCodeCapabilityDisabled, "edition plugin disabled"))
+				return
+			}
+			p, _ := kernel.PrincipalFromContext(req.Context())
+			var body ports.WorkspaceEditionOverride
+			if err := json.NewDecoder(req.Body).Decode(&body); err != nil {
+				httpapi.WriteError(w, req, kernel.NewError(kernel.ErrCodeBadRequest, "invalid json"))
+				return
+			}
+			body.WorkspaceID = chi.URLParam(req, "ws")
+			ov, err := svc.UpsertWorkspaceOverride(req.Context(), p, body)
+			if err != nil {
+				httpapi.WriteError(w, req, err)
+				return
+			}
+			httpapi.WriteJSON(w, http.StatusOK, ov)
+		})
+
+		r.Delete("/edition/workspaces/{ws}", func(w http.ResponseWriter, req *http.Request) {
+			svc, ok := getSvc()
+			if !ok {
+				httpapi.WriteError(w, req, kernel.NewError(kernel.ErrCodeCapabilityDisabled, "edition plugin disabled"))
+				return
+			}
+			p, _ := kernel.PrincipalFromContext(req.Context())
+			if err := svc.DeleteWorkspaceOverride(req.Context(), p, chi.URLParam(req, "ws")); err != nil {
+				httpapi.WriteError(w, req, err)
+				return
+			}
+			httpapi.WriteJSON(w, http.StatusOK, map[string]any{"deleted": true})
+		})
+
+		r.Get("/system/settings/check", func(w http.ResponseWriter, req *http.Request) {
+			p, _ := kernel.PrincipalFromContext(req.Context())
+			if err := kernel.EnforceAuthz(req.Context(), app.Authz, kernel.AuthzRequest{
+				Principal:   p,
+				WorkspaceID: p.WorkspaceID,
+				Action:      "admin.edition.read",
+			}); err != nil {
+				httpapi.WriteError(w, req, err)
+				return
+			}
+			dbOK := app.Store.Ping(req.Context()) == nil
+			activeEd := app.Config.Edition
+			if svc, ok := getSvc(); ok {
+				activeEd = svc.EffectiveEditionForWorkspace(req.Context(), p.WorkspaceID)
+			}
+			httpapi.WriteJSON(w, http.StatusOK, map[string]any{
+				"version":          kernel.Version,
+				"profile":          app.Config.Profile,
+				"edition":          activeEd,
+				"workspaceId":      p.WorkspaceID,
+				"storageDriver":    app.Config.Storage.Driver,
+				"dbHealthy":        dbOK,
+				"identityProvider": app.Config.Identity.Provider,
+				"enabledPlugins":   len(app.Config.Plugins.Enabled),
+				"extraPlugins":     app.Config.Plugins.Extra,
+				"disabledPlugins":  app.Config.Plugins.Disable,
+				"authzCache":       app.Authz.Stats(),
+			})
 		})
 	})
 	return nil
