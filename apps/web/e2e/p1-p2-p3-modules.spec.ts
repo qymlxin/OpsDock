@@ -79,9 +79,12 @@ test("Full P1 / P2 / P3 lazy module navigation, onboarding, Demo Seeder, Cmd+K &
       await expect(page.getByText(expectedText).first()).toBeVisible({ timeout: 10_000 });
     }
 
-    // 5. Verify Visual RBAC Matrix, Live Permission Check & Controlled Audited Console (v0.10.0)
+    // 5. Verify v1.1 Enterprise IAM Checkbox Role Matrix, Bindings, ABAC, Scoped PAT & Audited Console
     await page.getByTestId("nav-rbacconsole").click();
     await expect(page.getByTestId("rbac-console-panel")).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByTestId("rbac-checkbox-matrix")).toBeVisible({ timeout: 10_000 });
+    await page.getByTestId("rbac-save-role-btn").click();
+    await expect(page.getByTestId("iam-feedback-msg")).toContainText("staging_deployer", { timeout: 10_000 });
     await page.getByTestId("rbac-bind-btn").click();
     await expect(page.getByText("alice").first()).toBeVisible({ timeout: 10_000 });
     await page.getByTestId("rbac-sim-btn").click();
@@ -94,10 +97,24 @@ test("Full P1 / P2 / P3 lazy module navigation, onboarding, Demo Seeder, Cmd+K &
     await page.getByTestId("console-exec-btn").click();
     await expect(page.getByTestId("console-transcript")).toContainText("BLOCKED_DANGEROUS_COMMAND");
 
-    // 6. Verify Tiered Edition Switchboard (Enterprise -> Personal hides Ecosystem, Override restores it) & Readiness Scorecard
+    // 5b. Verify ABAC Policies & Scoped PAT tabs (v1.1.0)
+    await page.getByTestId("iam-tab-abac").click();
+    await expect(page.getByTestId("iam-abac-panel")).toBeVisible();
+    await page.getByTestId("abac-create-btn").click();
+    await expect(page.getByText("deny-prod-submit").first()).toBeVisible({ timeout: 10_000 });
+
+    await page.getByTestId("iam-tab-tokens").click();
+    await expect(page.getByTestId("iam-tokens-panel")).toBeVisible();
+    await page.getByTestId("pat-mint-btn").click();
+    await expect(page.getByTestId("pat-plaintext-banner")).toContainText("opd_pat_", { timeout: 10_000 });
+
+    // 6. Verify Tiered Edition Switchboard, Workspace Edition Overrides & System Self-Check
     await page.getByTestId("header-edition-pill").click();
     await expect(page.getByTestId("edition-panel")).toBeVisible({ timeout: 10_000 });
     await expect(page.getByTestId("readiness-scorecard")).toBeVisible();
+    await expect(page.getByTestId("system-settings-selfcheck")).toBeVisible({ timeout: 10_000 });
+    await page.getByTestId("ws-override-save-btn").click();
+    await expect(page.getByText("sandbox-dev").first()).toBeVisible({ timeout: 10_000 });
     await page.getByTestId("edition-switch-personal").click();
     await expect(page.getByTestId("header-edition-pill")).toContainText("PERSONAL", { timeout: 10_000 });
     await expect(page.getByTestId("nav-ecosystem")).toBeHidden();
