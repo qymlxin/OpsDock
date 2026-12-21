@@ -173,6 +173,10 @@ pub fn store_credential_isolated(dir: &PathBuf, instance_key: &str, token: &str)
             .map_err(|e| e.to_string())?;
         f.write_all(token.as_bytes()).map_err(|e| e.to_string())?;
     }
+    #[cfg(not(unix))]
+    {
+        std::fs::write(&path, token.as_bytes()).map_err(|e| e.to_string())?;
+    }
     Ok(())
 }
 
