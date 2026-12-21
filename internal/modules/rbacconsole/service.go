@@ -371,9 +371,49 @@ func (s *Service) ExecCommand(ctx context.Context, p kernel.Principal, sessionID
 		return entry, nil
 	}
 
-	// Controlled diagnostic inspection execution (reads live target metadata if registered)
+	// Delegate audited command execution to a real ports.JobExecutor when registered (v1.2 de-mocking)
+	tgt, tgtErr := s.core.GetTarget(ctx, p.WorkspaceID, sess.TargetID)
+	if s.jobExecutor != nil {
+		preferred := "job.shell"
+		if tgtErr == nil && tgt.Facts != nil {
+			if exID, ok := tgt.Facts["consoleExecutor"].(string); ok && exID != "" {
+				preferred = exID
+			} else if addr, ok := tgt.Facts["sshAddr"].(string); ok && addr != "" {
+				preferred = "job.ssh"
+			}
+		}
+		ex, ok := s.jobExecutor(preferred)
+		if !ok && preferred != "job.shell" {
+			ex, ok = s.jobExecutor("job.shell")
+		}
+		if ok {
+			execTarget := tgt
+			if tgtErr != nil {
+				execTarget = ports.Target{ID: sess.TargetID, Name: sess.TargetID, WorkspaceID: p.WorkspaceID}
+			}
+			opID := fmt.Sprintf("console-%s-%d", sessionID, seq)
+			res, execErr := ex.Execute(ctx, opID, execTarget, command, nil)
+			if execErr != nil {
+				entry.Outcome = "failed"
+				entry.Output = fmt.Sprintf("[EXEC_ERROR:%s] %s", ex.ID(), execErr.Error())
+			} else if res.Status == "unknown" {
+				entry.Outcome = "unknown"
+				entry.Output = fmt.Sprintf("[RESULT_UNKNOWN:%s] %s", ex.ID(), res.Evidence)
+			} else {
+				entry.Outcome = "executed"
+				entry.Output = fmt.Sprintf("[%s] %s", ex.ID(), res.Evidence)
+			}
+			if err := s.store.AppendConsoleTranscript(ctx, entry); err != nil {
+				return ports.ConsoleTranscriptEntry{}, err
+			}
+			s.recordAudit(ctx, p, "console.exec", sessionID, "allow", fmt.Sprintf("target=%s executor=%s seq=%d outcome=%s", sess.TargetID, ex.ID(), seq, entry.Outcome))
+			return entry, nil
+		}
+	}
+
+	// Fallback when no job executor plugin (ops/job.shell/job.ssh) is enabled in minimal setups
 	tgtSummary := fmt.Sprintf("target=%s (ad-hoc diagnostic context)", sess.TargetID)
-	if tgt, err := s.core.GetTarget(ctx, p.WorkspaceID, sess.TargetID); err == nil {
+	if tgtErr == nil {
 		tgtSummary = fmt.Sprintf("target=%s env=%s deployer=%s rev=%d prod=%v", tgt.ID, tgt.Environment, tgt.Deployer, tgt.BindingRevision, tgt.IsProduction)
 	}
 	entry.Outcome = "executed"
