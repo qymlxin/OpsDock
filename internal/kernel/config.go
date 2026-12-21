@@ -52,7 +52,9 @@ type JobsConfig struct {
 }
 
 type PluginsConfig struct {
-	Enabled  []string                  `yaml:"enabled" json:"enabled"`
+	Enabled  []string                  `yaml:"enabled,omitempty" json:"enabled"`
+	Extra    []string                  `yaml:"extra,omitempty" json:"extra,omitempty"`
+	Disable  []string                  `yaml:"disable,omitempty" json:"disable,omitempty"`
 	Settings map[string]map[string]any `yaml:"settings,omitempty" json:"settings,omitempty"`
 }
 
@@ -99,6 +101,23 @@ func LoadConfig(path string, overrides CLIOverrides) (Config, error) {
 
 	applyEnvOverrides(&cfg)
 	applyCLIOverrides(&cfg, overrides)
+
+	if len(cfg.Roles) == 0 && cfg.Edition != "" {
+		cfg.Roles = []string{"api", "scheduler", "worker"}
+	}
+	if cfg.HTTP.Listen == "" && cfg.Edition != "" {
+		if cfg.Profile == "local" {
+			cfg.HTTP.Listen = "127.0.0.1:8080"
+		} else {
+			cfg.HTTP.Listen = "0.0.0.0:8080"
+		}
+	}
+	if len(cfg.Plugins.Enabled) == 0 && cfg.Edition != "" {
+		cfg.Plugins.Enabled = ExpandEditionPlugins(cfg.Edition, cfg.Profile)
+	}
+	if len(cfg.Plugins.Extra) > 0 || len(cfg.Plugins.Disable) > 0 {
+		cfg.Plugins.Enabled = mergePluginLists(cfg.Plugins.Enabled, cfg.Plugins.Extra, cfg.Plugins.Disable)
+	}
 
 	if cfg.InstanceID == "" {
 		if cfg.Profile == "local" {
@@ -167,6 +186,12 @@ func applyEnvOverrides(cfg *Config) {
 	}
 	if v := os.Getenv("OPSDOCK_PLUGINS_ENABLED"); v != "" {
 		cfg.Plugins.Enabled = splitCSV(v)
+	}
+	if v := os.Getenv("OPSDOCK_PLUGINS_EXTRA"); v != "" {
+		cfg.Plugins.Extra = splitCSV(v)
+	}
+	if v := os.Getenv("OPSDOCK_PLUGINS_DISABLE"); v != "" {
+		cfg.Plugins.Disable = splitCSV(v)
 	}
 	if v := os.Getenv("OPSDOCK_SANDBOX_STATE_DIR"); v != "" {
 		cfg.Sandbox.StateDir = v
@@ -291,6 +316,76 @@ func (c Config) HasPlugin(id string) bool {
 		}
 	}
 	return false
+}
+
+// ExpandEditionPlugins returns the canonical plugin ID set for a declarative edition tier.
+// When profile == "server", sandbox-only plugins (such as approval.sandbox) are omitted automatically.
+func ExpandEditionPlugins(edition, profile string) []string {
+	personal := []string{
+		"edition", "catalog", "materials", "templates", "releases",
+		"artifact.oci", "config.yaml", "template.docker",
+		"deploy.sandbox", "deploy.docker", "deploy.systemd", "deploy.pm2",
+		"ops", "job.shell", "ci.builtin",
+	}
+	teamExtra := []string{
+		"approvals", "template.kubernetes", "db.migration",
+		"database", "datasource.sqlite", "datasource.postgres",
+		"access", "gateway", "governance", "insights", "datasource.redis",
+		"opsgov", "rbacconsole",
+	}
+	enterpriseExtra := []string{
+		"example.model", "cloudops", "cloud.s3", "edgeauto", "ecosystem",
+	}
+
+	var base []string
+	switch strings.ToLower(strings.TrimSpace(edition)) {
+	case "personal":
+		base = append(base, personal...)
+	case "team":
+		base = append(base, personal...)
+		base = append(base, teamExtra...)
+		if profile != "server" {
+			base = append(base, "approval.sandbox")
+		}
+	case "enterprise":
+		base = append(base, personal...)
+		base = append(base, teamExtra...)
+		base = append(base, enterpriseExtra...)
+		if profile != "server" {
+			base = append(base, "approval.sandbox")
+		}
+	}
+	return base
+}
+
+func mergePluginLists(base, extra, disable []string) []string {
+	disabled := make(map[string]struct{}, len(disable))
+	for _, d := range disable {
+		if t := strings.TrimSpace(d); t != "" {
+			disabled[t] = struct{}{}
+		}
+	}
+	seen := make(map[string]struct{}, len(base)+len(extra))
+	out := make([]string, 0, len(base)+len(extra))
+	add := func(items []string) {
+		for _, item := range items {
+			t := strings.TrimSpace(item)
+			if t == "" {
+				continue
+			}
+			if _, drop := disabled[t]; drop {
+				continue
+			}
+			if _, ok := seen[t]; ok {
+				continue
+			}
+			seen[t] = struct{}{}
+			out = append(out, t)
+		}
+	}
+	add(base)
+	add(extra)
+	return out
 }
 
 // Redacted returns a secret-safe copy suitable for logs and `opsdock config check` output.
