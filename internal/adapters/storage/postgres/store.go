@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	_ "github.com/jackc/pgx/v5/stdlib"
@@ -25,9 +26,12 @@ const migrateAdvisoryLockID int64 = 7249182734
 
 // Store implements ports.Store on PostgreSQL using pgx/v5 stdlib, advisory-locked migrations, and SKIP LOCKED job claims.
 type Store struct {
-	db  *sql.DB
-	dsn string
+	db        *sql.DB
+	dsn       string
+	policyRev atomic.Uint64
 }
+
+func (s *Store) PolicyRevision() uint64 { return s.policyRev.Load() }
 
 func Open(ctx context.Context, dsn string) (*Store, error) {
 	db, err := sql.Open("pgx", dsn)
@@ -344,6 +348,9 @@ func (s *Store) AddPolicyRule(ctx context.Context, r ports.PolicyRule) error {
 		VALUES($1,$2,$3,$4,$5,$6,$7)
 		ON CONFLICT (id) DO UPDATE SET subject=EXCLUDED.subject, project_id=EXCLUDED.project_id, target_id=EXCLUDED.target_id, action=EXCLUDED.action, effect=EXCLUDED.effect`,
 		r.ID, r.WorkspaceID, r.Subject, r.ProjectID, r.TargetID, r.Action, r.Effect)
+	if err == nil {
+		s.policyRev.Add(1)
+	}
 	return err
 }
 
@@ -366,5 +373,8 @@ func (s *Store) ListPolicyRules(ctx context.Context, workspaceID string) ([]port
 
 func (s *Store) DeletePolicyRule(ctx context.Context, workspaceID, id string) error {
 	_, err := s.db.ExecContext(ctx, `DELETE FROM policy_rules WHERE workspace_id=$1 AND id=$2`, workspaceID, id)
+	if err == nil {
+		s.policyRev.Add(1)
+	}
 	return err
 }
