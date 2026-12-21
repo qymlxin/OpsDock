@@ -27,6 +27,7 @@ type Service struct {
 	mu           sync.Mutex
 	cfg          kernel.Config
 	store        ports.Store
+	iamStore     ports.EnterpriseIAMStore
 	pairingCode  string
 	pairingUsed  bool
 	pairingFile  string
@@ -38,12 +39,22 @@ func NewService(cfg kernel.Config, store ports.Store) (*Service, error) {
 		cfg:   cfg,
 		store: store,
 	}
+	if iam, ok := store.(ports.EnterpriseIAMStore); ok {
+		s.iamStore = iam
+	}
 	if cfg.Identity.Provider == "local-pairing" {
 		if err := s.initPairingToken(); err != nil {
 			return nil, err
 		}
 	}
 	return s, nil
+}
+
+// SetIAMStore attaches an EnterpriseIAMStore for scoped PAT / service account authentication.
+func (s *Service) SetIAMStore(iam ports.EnterpriseIAMStore) {
+	s.mu.Lock()
+	s.iamStore = iam
+	s.mu.Unlock()
 }
 
 func (s *Service) initPairingToken() error {
@@ -143,6 +154,34 @@ func (s *Service) Authenticate(ctx context.Context, token string) (kernel.Princi
 	token = strings.TrimSpace(token)
 	if token == "" {
 		return kernel.Principal{}, kernel.NewError(kernel.ErrCodeUnauthorized, "missing session token")
+	}
+	// If token is a scoped PAT / Service Account token (opd_pat_...), authenticate via SHA-256 hash.
+	if strings.HasPrefix(token, "opd_pat_") {
+		s.mu.Lock()
+		iam := s.iamStore
+		s.mu.Unlock()
+		if iam != nil {
+			tok, err := iam.GetIAMTokenByHash(ctx, HashToken(token))
+			if err != nil {
+				return kernel.Principal{}, kernel.NewError(kernel.ErrCodeUnauthorized, "invalid personal access token")
+			}
+			if tok.RevokedAt != nil {
+				return kernel.Principal{}, kernel.NewError(kernel.ErrCodeUnauthorized, "personal access token revoked")
+			}
+			if !tok.ExpiresAt.IsZero() && time.Now().UTC().After(tok.ExpiresAt) {
+				return kernel.Principal{}, kernel.NewError(kernel.ErrCodeUnauthorized, "personal access token expired")
+			}
+			return kernel.Principal{
+				ID:               tok.PrincipalID,
+				WorkspaceID:      tok.WorkspaceID,
+				Name:             tok.Name,
+				Source:           tok.TokenType,
+				IsAdmin:          false,
+				TokenID:          tok.ID,
+				AllowedActions:   tok.AllowedActions,
+				AllowedTargetPfx: tok.TargetScope,
+			}, nil
+		}
 	}
 	// If token is a 3-part JWT and OIDC is configured, verify RS256 JWT directly.
 	if strings.Count(token, ".") == 2 {
