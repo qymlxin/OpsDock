@@ -67,7 +67,8 @@
 | Web 分级版本控制面（v0.9） | `web-edition-control.html` | **通过** | 个人/团队/企业三级对比卡、三态功能开关覆写、JSON 清单热更新、服务端 403 门控与 Pre-GA 就绪度评分卡 |
 | Web 可视化 RBAC 与审计控制台（v0.10） | `web-rbac-console.html` | **通过** | 6 大标准角色 + 自定义角色实时同步 Casbin、即时权限验算器、高危命令阻断横幅与不可篡改录屏 |
 | **Web 企业级 IAM、ABAC、PAT 与极简配置（v1.1）** | `web-enterprise-iam.html` | **通过** | **修复原手填动作串缺陷**：升级为分组复选框权限矩阵；展示 Casbin 缓存命中与版本号、嵌套组继承、显式拒绝优先 ABAC 规则构建器、明文仅显示一次的作用域 PAT、目录同步预演、工作区级版本覆写与 10 行声明式配置自检 |
-| 企业级官网与 VitePress 文档门户 | `official-site-and-docs.html` | **通过** | 深浅双色工程风视觉、交互式工作台 Hero 演示、核心指标条、Bento 架构网格、三级版本对比与双语本地 `⌘K` 文档搜索 |
+| 企业级官网与 VitePress 文档门户（初版） | `official-site-and-docs.html` | **已迭代替代** | 初版含青蓝渐变与发光卡片，已由零渐变极简设计系统 `opsdock-minimalist-system.html` 全面替代 |
+| **极简克制单色工程设计系统（官网 + 文档 + 软件全端 UI）** | `opsdock-minimalist-system.html` | **通过** | **彻底消除“AI 味”霓虹渐变与重阴影**：官网、文档与 OpsDock 软件全端统一至纯白 `#ffffff`（参考 Dimo）/ 纯黑 `#08090a`（参考 Orca）极简体系、居中 `500` 字重标题、1px 极细分割线、黑白高对比主按钮与可交互全宽 OpsDock 操作窗口演示（保留 `PROD` 安全红标与语义状态点） |
 
 ## 三、评审结论
 

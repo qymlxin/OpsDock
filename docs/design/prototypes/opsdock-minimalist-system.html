@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>OpsDock · Minimalist Design System Prototype (Orca &amp; Dimo Inspired)</title>
+<style>
+  :root {
+    --bg: #ffffff;
+    --bg-subtle: #fafafa;
+    --surface: #ffffff;
+    --surface-muted: #f4f4f5;
+    --border: #e4e4e7;
+    --border-strong: #d4d4d8;
+    --text: #18181b;
+    --muted: #71717a;
+    --btn-primary-bg: #18181b;
+    --btn-primary-text: #ffffff;
+    --ok: #16a34a;
+    --warn: #d97706;
+    --danger: #dc2626;
+    --prod-bg: #fef2f2;
+    --prod-border: #fecaca;
+    --prod-text: #b91c1c;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    --sans: "Inter", -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Segoe UI", sans-serif;
+  }
+  :root[data-theme="dark"] {
+    --bg: #08090a;
+    --bg-subtle: #0e1012;
+    --surface: #111214;
+    --surface-muted: #18191c;
+    --border: rgba(255, 255, 255, 0.09);
+    --border-strong: rgba(255, 255, 255, 0.16);
+    --text: #f7f8f8;
+    --muted: #8a8f98;
+    --btn-primary-bg: #f7f8f8;
+    --btn-primary-text: #08090a;
+    --ok: #22c55e;
+    --warn: #f59e0b;
+    --danger: #ef4444;
+    --prod-bg: rgba(239, 68, 68, 0.12);
+    --prod-border: rgba(239, 68, 68, 0.35);
+    --prod-text: #fca5a5;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: var(--sans); background: var(--bg); color: var(--text); -webkit-font-smoothing: antialiased; }
+  .nav { position: sticky; top: 0; z-index: 20; height: 56px; border-bottom: 1px solid var(--border); background: var(--bg); display: flex; align-items: center; justify-content: space-between; padding: 0 28px; }
+  .brand { display: flex; align-items: center; gap: 9px; font-weight: 600; font-size: 14px; letter-spacing: -0.01em; }
+  .mark { width: 22px; height: 22px; border-radius: 6px; background: var(--btn-primary-bg); color: var(--btn-primary-text); display: grid; place-items: center; font-size: 12px; font-weight: 700; }
+  .nav-links { display: flex; gap: 22px; font-size: 13px; color: var(--muted); }
+  .nav-right { display: flex; gap: 8px; align-items: center; }
+  .btn { display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; border-radius: 8px; font-size: 13px; font-weight: 500; border: 1px solid var(--border); background: var(--surface); color: var(--text); cursor: pointer; text-decoration: none; }
+  .btn:hover { background: var(--surface-muted); }
+  .btn-primary { background: var(--btn-primary-bg); color: var(--btn-primary-text); border-color: var(--btn-primary-bg); }
+  .btn-primary:hover { opacity: 0.9; background: var(--btn-primary-bg); }
+
+  .hero { max-width: 1120px; margin: 0 auto; padding: 64px 24px 56px; text-align: center; }
+  .release-pill { display: inline-flex; align-items: center; gap: 8px; padding: 4px 12px 4px 6px; border-radius: 999px; border: 1px solid var(--border); background: var(--bg-subtle); font-size: 12px; color: var(--muted); margin-bottom: 24px; }
+  .release-tag { padding: 2px 7px; border-radius: 999px; background: var(--surface-muted); color: var(--text); font-weight: 600; font-size: 11px; }
+  h1 { margin: 0 auto 18px; max-width: 820px; font-size: clamp(40px, 5.2vw, 66px); font-weight: 500; letter-spacing: -0.032em; line-height: 1.06; color: var(--text); }
+  .sub { margin: 0 auto 28px; max-width: 580px; font-size: 16px; line-height: 1.6; color: var(--muted); font-weight: 400; }
+  .cta-row { display: flex; justify-content: center; gap: 10px; margin-bottom: 12px; }
+  .cta-note { font-size: 12px; color: var(--muted); margin-bottom: 28px; }
+  .formula { display: inline-flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: center; font-size: 13px; color: var(--muted); margin-bottom: 36px; }
+  .formula strong { color: var(--text); font-weight: 600; }
+
+  .pill-tabs { display: inline-flex; gap: 4px; padding: 4px; border-radius: 10px; border: 1px solid var(--border); background: var(--bg-subtle); margin-bottom: 20px; flex-wrap: wrap; justify-content: center; }
+  .pill-tab { border: 0; background: transparent; color: var(--muted); padding: 6px 13px; border-radius: 7px; font-size: 12.5px; font-weight: 500; cursor: pointer; }
+  .pill-tab.active { background: var(--surface); color: var(--text); box-shadow: 0 1px 2px rgba(0,0,0,0.06); border: 1px solid var(--border); }
+
+  /* Realistic OpsDock Application Window (also defines the software UI style!) */
+  .app-window { text-align: left; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); overflow: hidden; box-shadow: 0 24px 60px rgba(0,0,0,0.08); }
+  :root[data-theme="dark"] .app-window { box-shadow: 0 24px 64px rgba(0,0,0,0.55); }
+  .win-bar { height: 42px; padding: 0 14px; border-bottom: 1px solid var(--border); background: var(--bg-subtle); display: flex; align-items: center; justify-content: space-between; font-size: 12px; }
+  .dots { display: flex; gap: 6px; }
+  .dots i { width: 10px; height: 10px; border-radius: 50%; background: var(--border-strong); display: block; }
+  .win-body { display: grid; grid-template-columns: 210px 1fr; min-height: 410px; }
+  .win-side { border-right: 1px solid var(--border); background: var(--bg-subtle); padding: 12px 10px; display: grid; gap: 12px; align-content: start; }
+  .side-lbl { font-size: 10.5px; font-weight: 600; color: var(--muted); padding: 0 8px; text-transform: uppercase; letter-spacing: 0.04em; }
+  .side-item { padding: 6px 8px; border-radius: 6px; font-size: 12.5px; color: var(--muted); display: flex; align-items: center; justify-content: space-between; }
+  .side-item.active { background: var(--surface-muted); color: var(--text); font-weight: 500; }
+  .win-main { padding: 18px 20px; display: grid; gap: 14px; align-content: start; }
+  .prod-bar { padding: 7px 11px; border-radius: 7px; border: 1px solid var(--prod-border); background: var(--prod-bg); color: var(--prod-text); font-size: 12px; font-weight: 500; display: flex; justify-content: space-between; }
+  .card { border: 1px solid var(--border); border-radius: 9px; padding: 14px; background: var(--surface); display: grid; gap: 10px; }
+  .mono { font-family: var(--mono); font-size: 11.5px; }
+  .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 6px; }
+  .dot-ok { background: var(--ok); }
+  .dot-warn { background: var(--warn); }
+  .dot-err { background: var(--danger); }
+  .diff-row { font-family: var(--mono); font-size: 11.5px; padding: 6px 10px; border-radius: 6px; background: var(--bg-subtle); border: 1px solid var(--border); display: grid; gap: 4px; }
+  .badge { display: inline-flex; align-items: center; padding: 2px 7px; border-radius: 5px; font-size: 11px; font-weight: 500; border: 1px solid var(--border); background: var(--bg-subtle); color: var(--text); }
+</style>
+</head>
+<body>
+  <header class="nav">
+    <div class="brand"><span class="mark">O</span> OpsDock</div>
+    <nav class="nav-links"><span>Guide</span><span>Editions</span><span>Operations</span><span>Changelog</span></nav>
+    <div class="nav-right">
+      <button class="btn" onclick="toggleTheme()">Light / Dark</button>
+      <a class="btn btn-primary" href="#window">Download v1.1.0</a>
+    </div>
+  </header>
+
+  <main class="hero">
+    <div class="release-pill"><span class="release-tag">v1.1.0</span> Enterprise IAM, Epoch-Cached Casbin &amp; 10-Line Declarative YAML →</div>
+    <h1>One control plane for every release</h1>
+    <p class="sub">Zero-dependency SQLite locally, multi-replica PostgreSQL 16 in production. Immutable release diffs, fine-grained RBAC/ABAC, and guarded operations in a single binary.</p>
+    <div class="cta-row">
+      <a class="btn btn-primary" href="#window">Download for macOS</a>
+      <a class="btn" href="#window">Read Documentation</a>
+    </div>
+    <div class="cta-note">Also for Linux · Windows · Docker · Kubernetes Helm</div>
+    <div class="formula">
+      <strong>OpsDock</strong> = <span>Immutable Diff</span> + <span>RBAC / ABAC</span> + <span>Audited Console</span> + <span>10-Line YAML</span>
+    </div>
+
+    <div class="pill-tabs" id="demo-tabs">
+      <button class="pill-tab active" data-pane="diff">Release Diff &amp; Rollback</button>
+      <button class="pill-tab" data-pane="iam">Checkbox RBAC &amp; ABAC</button>
+      <button class="pill-tab" data-pane="console">Guarded Console</button>
+      <button class="pill-tab" data-pane="yaml">10-Line YAML</button>
+    </div>
+
+    <section class="app-window" id="window">
+      <div class="win-bar">
+        <div class="dots"><i></i><i></i><i></i></div>
+        <div class="mono" style="color:var(--muted);">opsdock-enterprise · workspace: prod-fin · edition: enterprise</div>
+        <div class="badge"><span class="dot dot-ok"></span>Healthy · Goose v9</div>
+      </div>
+      <div class="win-body">
+        <aside class="win-side">
+          <div>
+            <div class="side-lbl">Delivery</div>
+            <div class="side-item active" id="nav-diff">Releases &amp; Diff</div>
+            <div class="side-item">Services &amp; Targets</div>
+            <div class="side-item">Immutable Materials</div>
+            <div class="side-item">Approvals</div>
+          </div>
+          <div>
+            <div class="side-lbl">Security &amp; IAM</div>
+            <div class="side-item" id="nav-iam">RBAC &amp; ABAC Matrix</div>
+            <div class="side-item" id="nav-console">Audited Console</div>
+            <div class="side-item" id="nav-yaml">Editions &amp; Config</div>
+          </div>
+        </aside>
+
+        <div class="win-main" id="pane-diff">
+          <div class="prod-bar">
+            <span>Production Target Active: T-PROD-A (Kubernetes · cn-east)</span>
+            <span class="mono">planDigest: sha256:9f3a…4c21 (frozen)</span>
+          </div>
+          <div class="card">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <strong style="font-size:13.5px;">Dual-Target Release Plan · order-api</strong>
+              <div style="display:flex;gap:6px;">
+                <span class="badge">Single-Target Rollback Ready</span>
+                <button class="btn btn-primary" style="padding:4px 10px;font-size:12px;">Submit for Approval</button>
+              </div>
+            </div>
+            <div class="diff-row">
+              <div><span class="dot dot-ok"></span><strong>T-STG-A</strong> · staging · canary 10% → 100%</div>
+              <div style="color:var(--muted);">- image: ghcr.io/acme/order-api@sha256:41a0...991b</div>
+              <div style="color:var(--ok);">+ image: ghcr.io/acme/order-api@sha256:88f2...c301</div>
+            </div>
+            <div class="diff-row">
+              <div><span class="dot dot-warn"></span><strong>T-PROD-A</strong> · production · requires 2 distinct approvers (no self-approval)</div>
+              <div style="color:var(--muted);">changedRoles: [app-image, config-yaml] · irreversible: none</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="win-main" id="pane-iam" style="display:none;">
+          <div class="card">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <strong style="font-size:13.5px;">Enterprise IAM · Nested Groups + Explicit-Deny ABAC</strong>
+              <span class="badge"><span class="dot dot-ok"></span>Casbin Cache 99.4% HIT · epoch 42</span>
+            </div>
+            <div class="diff-row">
+              <div><span class="dot dot-ok"></span><strong>ALLOW</strong> · alice → release.submit on T-STG-A (inherited group: pay-team → eng-dept)</div>
+              <div><span class="dot dot-err"></span><strong>DENY</strong> · alice → release.submit on T-PROD-A (ABAC rule: env=prod &amp;&amp; isProduction=true)</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="win-main" id="pane-console" style="display:none;">
+          <div class="card">
+            <strong style="font-size:13.5px;">Controlled Audited Console · Immutable Transcript</strong>
+            <div class="diff-row">
+              <div>$ status --service order-api</div>
+              <div style="color:var(--ok);">[OK] target=T-PROD-A env=prod rev=14 · audited_seq=1</div>
+              <div style="margin-top:6px;">$ rm -rf /</div>
+              <div style="color:var(--danger);">[BLOCKED_DANGEROUS_COMMAND] matched safety guardrail — logged to audit</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="win-main" id="pane-yaml" style="display:none;">
+          <div class="card">
+            <strong style="font-size:13.5px;">10-Line Declarative Config (Auto-Expands 34 Plugins)</strong>
+            <pre class="diff-row" style="margin:0;white-space:pre;">schemaVersion: 1
+profile: server
+edition: enterprise      # Auto-expands canonical plugins
+storage:
+  driver: postgres
+  dsnRef: "env:OPSDOCK_PG_DSN"
+identity:
+  provider: oidc
+plugins:
+  disable: ["deploy.pm2"]</pre>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    function toggleTheme() {
+      const root = document.documentElement;
+      root.dataset.theme = root.dataset.theme === "dark" ? "light" : "dark";
+    }
+    document.querySelectorAll("#demo-tabs .pill-tab").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("#demo-tabs .pill-tab").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        const p = btn.dataset.pane;
+        ["diff", "iam", "console", "yaml"].forEach(id => {
+          document.getElementById("pane-" + id).style.display = id === p ? "grid" : "none";
+          document.getElementById("nav-" + id).classList.toggle("active", id === p);
+        });
+      });
+    });
+  </script>
+</body>
+</html>

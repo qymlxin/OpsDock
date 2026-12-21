@@ -21,7 +21,8 @@
 | [`web-edition-control.html`](web-edition-control.html) | Web Tiered Editions & Pre-GA Readiness (v0.9) | `Personal` / `Team` / `Enterprise` live edition selector, dynamic feature manifest switchboard (`inherit`/`enabled`/`disabled`), JSON manifest hot-update import/export, RBAC + server 403 gating & production readiness scorecard | `apps/web/src/LazyEditionPanel.tsx` |
 | [`web-rbac-console.html`](web-rbac-console.html) | Web Visual RBAC Matrix & Audited Console (v0.10) | Visual role catalog & principal-role bindings synced live with Casbin, effective-permission simulator, controlled operations console with dangerous-command blocker & immutable transcript audit | `apps/web/src/LazyRbacConsolePanel.tsx` |
 | [`web-enterprise-iam.html`](web-enterprise-iam.html) | Web Enterprise IAM, ABAC, Scoped PAT & Simplified Settings (v1.1) | Grouped visual checkbox role permission matrix (replaces manual action strings), hierarchical users & nested groups, ABAC attribute policy builder (`env=prod` deny overrides allow), scoped PATs (`opd_pat_...` shown once, SHA-256 hashed), LDAP/SAML/Feishu/DingTalk directory sync dry-run, role-based SQL masking, workspace edition overrides & 10-line declarative config self-check | `apps/web/src/LazyRbacConsolePanel.tsx`, `apps/web/src/LazyEditionPanel.tsx` |
-| [`official-site-and-docs.html`](official-site-and-docs.html) | Official Enterprise Website & VitePress Docs Portal | Orca/Dimo-inspired dark-first + crisp-light official homepage with interactive Hero Workbench preview, 5-metric proof bar, Bento architecture grid, 3-tier edition showcase (`Personal`/`Team`/`Enterprise`), tabbed installer & bilingual VitePress online docs | `apps/docs/` |
+| [`official-site-and-docs.html`](official-site-and-docs.html) | Official Enterprise Website & VitePress Docs Portal | Initial dark/light official homepage prototype | `apps/docs/` |
+| [`opsdock-minimalist-system.html`](opsdock-minimalist-system.html) | Minimalist Monochrome Design System (Site + Docs + App UI) | Orca/Dimo-inspired zero-gradient high-contrast monochrome system: centered medium-weight editorial hero, interactive 6-tab OpsDock window, pure white `#ffffff` / obsidian `#08090a` dual themes, crisp `1px` hairlines & surgical semantic status indicators | `packages/ui/src/styles.css`, `apps/web/`, `apps/docs/` |
 | [`desktop-shell.html`](desktop-shell.html) | Desktop Tauri 2 Shell (M4) | Local Sidecar vs Remote multi-instance switcher, same-ID target (`T-DEMO-A`) epoch isolation simulator, single-instance lock badge, owned-sidecar-only exit confirmation | `apps/desktop/src-tauri/` |
 | [`mobile-app.html`](mobile-app.html) | Mobile React Native App (M5) | Phone viewport prototype: bilingual toggle, phone loopback URL guard, offline read-only lock (zero auto-submit), background-resume auth revocation lock screen, unknown schema widget degradation | `apps/mobile/src/App.tsx` |
 | [`rationality-review.md`](rationality-review.md) | Full-Client Rationality Review | Information hierarchy, high-risk friction, capability gating, bilingual i18n, degradation & offline safety sign-off | All clients |
@@ -59,7 +60,9 @@ open docs/design/prototypes/mobile-app.html
 ![Web RBAC & Console Prototype](previews/web-rbac-console.png)
 ![Web v1.1 Enterprise IAM & ABAC Prototype](previews/web-enterprise-iam.png)
 
-### Official Website & VitePress Docs Portal
+### Official Website, Minimalist Monochrome Design System & VitePress Docs
+![Minimalist Design System Light](previews/opsdock-minimalist-system.png)
+![Minimalist Design System Dark](previews/opsdock-minimalist-system-dark.png)
 ![Official Website & Docs Prototype](previews/official-site-and-docs.png)
 
 ### Desktop Tauri 2 Shell
