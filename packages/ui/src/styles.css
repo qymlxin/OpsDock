@@ -43,6 +43,7 @@
 }
 
 * { box-sizing: border-box; }
+input[type="checkbox"], input[type="radio"] { accent-color: var(--od-accent); }
 body {
   margin: 0;
   font-family: "Inter", -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Segoe UI", sans-serif;
