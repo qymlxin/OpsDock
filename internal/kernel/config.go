@@ -335,6 +335,7 @@ func ExpandEditionPlugins(edition, profile string) []string {
 	}
 	enterpriseExtra := []string{
 		"example.model", "cloudops", "cloud.s3", "edgeauto", "ecosystem",
+		"gpu.inventory", "gpu.quota", "gpu.telemetry",
 	}
 
 	var base []string

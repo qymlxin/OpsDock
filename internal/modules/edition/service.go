@@ -162,6 +162,10 @@ func DefaultCatalog() []ports.FeatureCatalogItem {
 		mk("cloudops.center", "cloudops", "governance", TierEnterprise, "多云成本 FinOps、S3 与策略预演", "Multi-Cloud FinOps, S3 & Policy Dry-Run", "默认只读多云成本分摊、零自动删除风险扫描、SigV4 S3/MinIO、特性开关与 IAM 预演", "Read-only cloud FinOps, zero-auto-delete risk scan, SigV4 S3, flags & IAM dry-run"),
 		mk("edgeauto.center", "edgeauto", "ecosystem", TierEnterprise, "边缘离线发布、自愈熔断与容灾", "Edge Rollout, Self-Heal, IaC & DR", "边缘弱网同步、自愈超限转人工、IaC 销毁备份门禁与跨区容灾演练", "Offline edge sync, circuit-breaker self-heal, IaC backup gate & DR drills"),
 		mk("ecosystem.center", "ecosystem", "ecosystem", TierEnterprise, "全生态治理（SLO/MQ/GitOps/审计导出）", "Full Ecosystem (SLO/MQ/GitOps/Export)", "SLO 错误预算限流、事故复盘、MQ 死信重放、Nacos/ArgoCD、OS 补丁、CI 配额与带痕审计导出", "SLO budgets, incidents, MQ replay, Nacos/ArgoCD, OS patching, CI quotas & audited export"),
+		mk("material.model", "example.model", "ops", TierEnterprise, "推理模型制品与显存/CUDA 预检", "Inference Model Artifact & VRAM/CUDA Preflight", "模型制品显存、CUDA 版本、MIG 与推理引擎兼容性预检（原地演进）", "Model artifact VRAM, CUDA version, MIG & inference engine compatibility preflight"),
+		mk("gpu.inventory", "gpu.inventory", "ops", TierEnterprise, "GPU 算力台账（SSH/DCGM/K8s/沙箱）", "GPU Compute Inventory", "多源采集 GPU 节点/卡/VRAM/CUDA/MIG/健康与故障隔离台账", "Multi-source GPU node/card/VRAM/CUDA/MIG/health & cordon inventory"),
+		mk("gpu.quota", "gpu.quota", "ops", TierEnterprise, "GPU 配额与 TTL 租约控制", "GPU Quotas & TTL Leases", "卡数/显存/MIG 配额、TTL 租约申请续期、到期自动回收与抢占保护", "Card/VRAM/MIG quotas, TTL lease lifecycle, auto-reclaim & preemption lock"),
+		mk("gpu.telemetry", "gpu.telemetry", "ops", TierEnterprise, "GPU 遥测（ECC/XID）与 FinOps 建议", "GPU Telemetry (ECC/XID) & FinOps", "利用率/温度/ECC/XID 故障检测隔离与闲置卡 FinOps 降本建议", "Utilization/temp/ECC/XID fault isolation & idle GPU FinOps advice"),
 	}
 }
 
