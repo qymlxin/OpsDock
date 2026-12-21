@@ -20,6 +20,7 @@ import {
   Boxes,
   CheckSquare,
   ChevronDown,
+  Cpu,
   Database,
   FileCode2,
   Gauge,
@@ -56,6 +57,7 @@ const LazyEcosystemPanel = React.lazy(() => import("./LazyEcosystemPanel"));
 const LazyEditionPanel = React.lazy(() => import("./LazyEditionPanel"));
 const LazyRbacConsolePanel = React.lazy(() => import("./LazyRbacConsolePanel"));
 const LazyQuotaPanel = React.lazy(() => import("./LazyQuotaPanel"));
+const LazyGpuComputePanel = React.lazy(() => import("./LazyGpuComputePanel"));
 
 const serviceFormSchema = z.object({
   id: z.string().min(1),
@@ -91,7 +93,8 @@ type Tab =
   | "ecosystem"
   | "edition"
   | "rbacconsole"
-  | "quota";
+  | "quota"
+  | "gpu";
 
 type NavGroupId = "delivery" | "infra" | "reliability" | "admin";
 
@@ -292,6 +295,7 @@ export function App() {
     { id: "insights", group: "delivery", label: t(locale, "nav.insights"), keywords: "dora delivery insights release train multiarch redis", icon: <Workflow size={14} />, visible: hasFeature(caps, "insights.center") },
     // 2. Infrastructure & Runtime
     { id: "ops", group: "infra", label: t(locale, "nav.ops"), keywords: "hosts ssh jobs batch", icon: <HardDrive size={14} />, visible: hasFeature(caps, "ops.hosts") },
+    { id: "gpu", group: "infra", label: t(locale, "nav.gpu"), keywords: "gpu cuda vram mig dcgm nvidia lease telemetry finops", icon: <Cpu size={14} />, visible: hasFeature(caps, "gpu.inventory") || hasFeature(caps, "gpu.quota") || hasFeature(caps, "gpu.telemetry") },
     { id: "gateway", group: "infra", label: t(locale, "nav.gateway"), keywords: "traffic gateway nginx canary route domain", icon: <Globe size={14} />, visible: hasFeature(caps, "gateway.routes") },
     { id: "db", group: "infra", label: t(locale, "nav.db"), keywords: "sql database console query mask ticket", icon: <Database size={14} />, visible: hasFeature(caps, "db.workbench") },
     { id: "cloudops", group: "infra", label: t(locale, "nav.cloudops"), keywords: "cloud finops cost s3 minio feature flags runbook", icon: <Globe size={14} />, visible: hasFeature(caps, "cloudops.center") },
@@ -1560,6 +1564,17 @@ export function App() {
           {tab === "quota" && (
             <React.Suspense fallback={<div className="od-card">{t(locale, "p1.loading")}</div>}>
               <LazyQuotaPanel client={client} locale={locale} canWrite={hasAction(caps, "quota.write")} />
+            </React.Suspense>
+          )}
+          {tab === "gpu" && (
+            <React.Suspense fallback={<div className="od-card">{t(locale, "p1.loading")}</div>}>
+              <LazyGpuComputePanel
+                client={client}
+                locale={locale}
+                hasInventory={hasFeature(caps, "gpu.inventory")}
+                hasQuota={hasFeature(caps, "gpu.quota")}
+                hasTelemetry={hasFeature(caps, "gpu.telemetry")}
+              />
             </React.Suspense>
           )}
         </main>
