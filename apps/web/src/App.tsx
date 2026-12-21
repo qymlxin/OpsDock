@@ -641,10 +641,121 @@ export function App() {
           </div>
         )}
 
-        <main style={{ padding: 16, display: "grid", gap: 14, alignContent: "start" }}>
+        <main style={{ padding: "18px 22px", display: "grid", gap: 16, alignContent: "start", maxWidth: 1380, width: "100%" }}>
           {tab === "workbench" && (
-            <div style={{ display: "grid", gap: 14 }}>
-              {showOnboarding ? (
+            <div style={{ display: "grid", gap: 16 }}>
+              {/* Page Title + Primary CD Actions */}
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", gap: 12, flexWrap: "wrap" }}>
+                <div>
+                  <h1 style={{ margin: 0, fontSize: 19, fontWeight: 600, letterSpacing: "-0.02em" }}>
+                    {t(locale, "wb.overview.title")}
+                  </h1>
+                  <div style={{ color: "var(--od-text-muted)", fontSize: 12.5, marginTop: 3 }}>
+                    {t(locale, "wb.overview.subtitle")}
+                  </div>
+                </div>
+                <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+                  {!showOnboarding && (
+                    <button type="button" className="od-btn" onClick={() => setShowOnboarding(true)}>
+                      <Sparkles size={13} /> {t(locale, "wb.onboarding.show")}
+                    </button>
+                  )}
+                  {hasFeature(caps, "release.timeline") && (
+                    <button
+                      type="button"
+                      className="od-btn od-btn-primary"
+                      data-testid="overview-new-deploy-btn"
+                      onClick={() => setTab("releases")}
+                    >
+                      {t(locale, "wb.overview.deployBtn")}
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {/* Connected 4-Stage CD Pipeline Ribbon */}
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 10 }} data-testid="cd-pipeline-ribbon">
+                <button
+                  type="button"
+                  className="od-card"
+                  style={{ textAlign: "left", cursor: "pointer", display: "grid", gap: 6, alignContent: "start" }}
+                  onClick={() => setTab("services")}
+                >
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                    <span className="od-mono" style={{ fontSize: 10.5, color: "var(--od-text-muted)" }}>{t(locale, "wb.overview.step1")}</span>
+                    <span style={{ color: "var(--od-text-muted)" }}>→</span>
+                  </div>
+                  <div style={{ display: "flex", alignItems: "baseline", gap: 6 }}>
+                    <span className="od-mono" style={{ fontSize: 22, fontWeight: 600 }} data-testid="kpi-services">{services.length}</span>
+                    <span style={{ color: "var(--od-text-muted)", fontSize: 12 }}>/</span>
+                    <span className="od-mono" style={{ fontSize: 16, fontWeight: 500, color: "var(--od-text-muted)" }} data-testid="kpi-targets">{targets.length}</span>
+                  </div>
+                  <div style={{ fontWeight: 600, fontSize: 13 }}>{t(locale, "wb.overview.step1Name")}</div>
+                  <div style={{ fontSize: 11.5, color: "var(--od-text-muted)" }}>{t(locale, "wb.overview.step1Desc")}</div>
+                </button>
+
+                <button
+                  type="button"
+                  className="od-card"
+                  style={{ textAlign: "left", cursor: "pointer", display: "grid", gap: 6, alignContent: "start" }}
+                  onClick={() => setTab("materials")}
+                >
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                    <span className="od-mono" style={{ fontSize: 10.5, color: "var(--od-text-muted)" }}>{t(locale, "wb.overview.step2")}</span>
+                    <span style={{ color: "var(--od-text-muted)" }}>→</span>
+                  </div>
+                  <div style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
+                    <span className="od-mono" style={{ fontSize: 22, fontWeight: 600 }}>{materials.length}</span>
+                    <span className="od-badge od-mono" data-testid="kpi-material-types">{caps?.materialTypes.length ?? 0}</span>
+                  </div>
+                  <div style={{ fontWeight: 600, fontSize: 13 }}>{t(locale, "wb.overview.step2Name")}</div>
+                  <div style={{ fontSize: 11.5, color: "var(--od-text-muted)" }}>{t(locale, "wb.overview.step2Desc")}</div>
+                </button>
+
+                <button
+                  type="button"
+                  className="od-card"
+                  style={{
+                    textAlign: "left",
+                    cursor: "pointer",
+                    display: "grid",
+                    gap: 6,
+                    alignContent: "start",
+                    borderColor: pendingApprovalCount > 0 ? "var(--od-warning)" : undefined,
+                  }}
+                  onClick={() => setTab("approvals")}
+                >
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                    <span className="od-mono" style={{ fontSize: 10.5, color: "var(--od-text-muted)" }}>{t(locale, "wb.overview.step3")}</span>
+                    <span style={{ color: "var(--od-text-muted)" }}>→</span>
+                  </div>
+                  <div className="od-mono" style={{ fontSize: 22, fontWeight: 600, color: pendingApprovalCount > 0 ? "var(--od-warning)" : undefined }}>
+                    {pendingApprovalCount}
+                  </div>
+                  <div style={{ fontWeight: 600, fontSize: 13 }}>{t(locale, "wb.overview.step3Name")}</div>
+                  <div style={{ fontSize: 11.5, color: "var(--od-text-muted)" }}>{t(locale, "wb.overview.step3Desc")}</div>
+                </button>
+
+                <button
+                  type="button"
+                  className="od-card"
+                  style={{ textAlign: "left", cursor: "pointer", display: "grid", gap: 6, alignContent: "start" }}
+                  onClick={() => setTab("releases")}
+                >
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                    <span className="od-mono" style={{ fontSize: 10.5, color: "var(--od-text-muted)" }}>{t(locale, "wb.overview.step4")}</span>
+                    <span style={{ color: "var(--od-success)" }}>✓</span>
+                  </div>
+                  <div className="od-mono" style={{ fontSize: 22, fontWeight: 600 }} data-testid="kpi-releases">
+                    {releases.length}
+                  </div>
+                  <div style={{ fontWeight: 600, fontSize: 13 }}>{t(locale, "wb.overview.step4Name")}</div>
+                  <div style={{ fontSize: 11.5, color: "var(--od-text-muted)" }}>{t(locale, "wb.overview.step4Desc")}</div>
+                </button>
+              </div>
+
+              {/* Quick-Start Onboarding Guide (when visible) */}
+              {showOnboarding && (
                 <OnboardingCard
                   locale={locale}
                   serviceCount={services.length}
@@ -657,47 +768,108 @@ export function App() {
                   onNavigate={(nextTab) => setTab(nextTab)}
                   onDismiss={() => setShowOnboarding(false)}
                 />
-              ) : (
-                <div style={{ display: "flex", justifyContent: "flex-end" }}>
-                  <button type="button" className="od-btn od-btn-soft" onClick={() => setShowOnboarding(true)}>
-                    <Sparkles size={13} /> {t(locale, "wb.onboarding.show")}
-                  </button>
-                </div>
               )}
 
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))", gap: 12 }}>
-                <div className="od-card">
-                  <div style={{ color: "var(--od-text-muted)", fontSize: 12 }}>{t(locale, "wb.kpi.services")}</div>
-                  <div style={{ fontSize: 24, fontWeight: 700, marginTop: 4 }} data-testid="kpi-services">
-                    {services.length}
+              {/* Live CD Workspace: Recent Deployments + Environment Status */}
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(380px, 1fr))", gap: 14 }}>
+                <div className="od-card" style={{ display: "grid", gap: 10, alignContent: "start" }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                    <strong>{t(locale, "wb.overview.recentReleases")}</strong>
+                    {hasFeature(caps, "release.timeline") && (
+                      <button type="button" className="od-btn" onClick={() => setTab("releases")}>
+                        {t(locale, "wb.overview.viewAll")}
+                      </button>
+                    )}
                   </div>
+                  {releases.length === 0 ? (
+                    <EmptyState title={t(locale, "empty.noData")} description={t(locale, "wb.overview.noReleases")} />
+                  ) : (
+                    <table className="od-table">
+                      <thead>
+                        <tr>
+                          <th>{t(locale, "rel.colId")}</th>
+                          <th>{t(locale, "rel.colService")}</th>
+                          <th>{t(locale, "rel.colStatus")}</th>
+                          <th>{t(locale, "rel.colDigest")}</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {releases.slice(0, 5).map((rel) => (
+                          <tr
+                            key={rel.id}
+                            style={{ cursor: "pointer" }}
+                            onClick={() => {
+                              setSelectedReleaseId(rel.id);
+                              setTab("releases");
+                            }}
+                          >
+                            <td className="od-mono">{rel.id}</td>
+                            <td style={{ fontWeight: 500 }}>{rel.serviceId}</td>
+                            <td><StatusBadge status={rel.status} /></td>
+                            <td className="od-mono" style={{ color: "var(--od-text-muted)" }}>{(rel.planDigest || "").slice(0, 14)}…</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  )}
                 </div>
-                <div className="od-card">
-                  <div style={{ color: "var(--od-text-muted)", fontSize: 12 }}>{t(locale, "wb.kpi.targets")}</div>
-                  <div style={{ fontSize: 24, fontWeight: 700, marginTop: 4 }} data-testid="kpi-targets">
-                    {targets.length}
+
+                <div className="od-card" style={{ display: "grid", gap: 10, alignContent: "start" }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                    <strong>{t(locale, "wb.overview.envHealth")} ({targets.length})</strong>
+                    <button type="button" className="od-btn" onClick={() => setTab("services")}>
+                      {t(locale, "wb.overview.manageEnvs")}
+                    </button>
                   </div>
-                </div>
-                <div className="od-card">
-                  <div style={{ color: "var(--od-text-muted)", fontSize: 12 }}>{t(locale, "wb.kpi.releases")}</div>
-                  <div style={{ fontSize: 24, fontWeight: 700, marginTop: 4 }} data-testid="kpi-releases">
-                    {releases.length}
-                  </div>
-                </div>
-                <div className="od-card">
-                  <div style={{ color: "var(--od-text-muted)", fontSize: 12 }}>{t(locale, "wb.kpi.materialTypes")}</div>
-                  <div style={{ fontSize: 24, fontWeight: 700, marginTop: 4 }} data-testid="kpi-material-types">
-                    {caps?.materialTypes.length ?? 0}
-                  </div>
+                  {targets.length === 0 ? (
+                    <EmptyState title={t(locale, "empty.noData")} description={t(locale, "wb.overview.noEnvs")} />
+                  ) : (
+                    <div style={{ display: "grid", gap: 8 }}>
+                      {targets.slice(0, 6).map((tgt) => {
+                        const prod = tgt.isProduction || tgt.environment === "prod";
+                        return (
+                          <div
+                            key={tgt.id}
+                            style={{
+                              display: "flex",
+                              justifyContent: "space-between",
+                              alignItems: "center",
+                              gap: 8,
+                              padding: "9px 11px",
+                              borderRadius: 8,
+                              border: `1px solid ${prod ? "var(--od-prod-border)" : "var(--od-border)"}`,
+                              background: prod ? "var(--od-prod-bg)" : "var(--od-surface-muted)",
+                              cursor: "pointer",
+                            }}
+                            onClick={() => store.setTargetId(tgt.id)}
+                          >
+                            <div>
+                              <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                                <strong className="od-mono" style={{ color: prod ? "var(--od-prod-text)" : undefined }}>{tgt.id}</strong>
+                                <EnvironmentBadge env={tgt.environment} isProduction={tgt.isProduction} />
+                              </div>
+                              <div className="od-mono" style={{ fontSize: 11, color: prod ? "var(--od-prod-text)" : "var(--od-text-muted)", marginTop: 2 }}>
+                                deployer={tgt.deployer} · rev={tgt.bindingRevision}
+                              </div>
+                            </div>
+                            <span className={`od-badge ${prod ? "od-badge-prod" : "od-badge-ok"}`}>
+                              {prod ? t(locale, "topbar.prodGuard") : "READY"}
+                            </span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
                 </div>
               </div>
 
+              {/* Quiet Instance Diagnostics Drawer */}
               <div className="od-card">
                 <details>
-                  <summary style={{ cursor: "pointer", fontWeight: 600, display: "flex", alignItems: "center", gap: 6 }}>
+                  <summary style={{ cursor: "pointer", fontWeight: 500, fontSize: 12.5, color: "var(--od-text-muted)", display: "flex", alignItems: "center", gap: 6 }}>
                     <ChevronDown size={14} />
                     <span>
-                      {t(locale, "wb.capsSummary")} · {(caps?.actions ?? []).length} {t(locale, "wb.capsCountSuffix")}
+                      {t(locale, "wb.capsSummary")} · {(caps?.actions ?? []).length} {t(locale, "wb.capsCountSuffix")} · rev {caps?.revision || "-"}
                     </span>
                   </summary>
                   <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 10 }}>
