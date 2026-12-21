@@ -17,12 +17,15 @@ const (
 
 // Principal represents the authenticated actor in a request or job context.
 type Principal struct {
-	ID          string   `json:"id"`
-	WorkspaceID string   `json:"workspaceId"`
-	Name        string   `json:"name"`
-	Roles       []string `json:"roles"`
-	Source      string   `json:"source"` // local-pairing, oidc, test-identity, system-worker
-	IsAdmin     bool     `json:"isAdmin"`
+	ID               string   `json:"id"`
+	WorkspaceID      string   `json:"workspaceId"`
+	Name             string   `json:"name"`
+	Roles            []string `json:"roles"`
+	Source           string   `json:"source"` // local-pairing, oidc, pat, service_account, test-identity, system-worker
+	IsAdmin          bool     `json:"isAdmin"`
+	TokenID          string   `json:"tokenId,omitempty"`
+	AllowedActions   []string `json:"allowedActions,omitempty"`
+	AllowedTargetPfx string   `json:"allowedTargetPfx,omitempty"`
 }
 
 func NewRequestID() string {
@@ -88,6 +91,7 @@ type AuthzRequest struct {
 	ResourceID  string
 	ApprovalID  string
 	TaskID      string
+	Attributes  map[string]string
 }
 
 // AuthzDecision is returned by the authorization hook.
@@ -99,6 +103,11 @@ type AuthzDecision struct {
 // Authorizer is the mandatory platform authorization boundary checked by kernel and modules.
 type Authorizer interface {
 	Authorize(ctx context.Context, req AuthzRequest) (AuthzDecision, error)
+}
+
+// AuthzCacheInvalidator is optionally implemented by Authorizer engines with per-workspace caching.
+type AuthzCacheInvalidator interface {
+	InvalidateWorkspace(workspaceID string)
 }
 
 // EnforceAuthz is the non-bypassable execution check helper. Default-deny when authorizer is nil.
