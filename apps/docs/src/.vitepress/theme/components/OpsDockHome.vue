@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
-import { withBase } from "vitepress";
+import { useData, withBase } from "vitepress";
 
 const props = defineProps<{ lang?: "en" | "zh" }>();
-const isZh = computed(() => props.lang === "zh");
+const { lang } = useData();
+const isZh = computed(() => props.lang === "zh" || lang.value.toLowerCase().startsWith("zh"));
 
 type DemoTab = "diff" | "iam" | "console" | "yaml" | "pat" | "editions";
 const activeDemo = ref<DemoTab>("diff");
@@ -27,7 +28,7 @@ const copy = computed(() =>
     ? {
         releaseTag: "v1.1.0",
         releaseText: "企业级 IAM、Epoch 缓存 Casbin、真 ABAC 与 10 行声明式配置",
-        title: "一个内核，掌控每一次生产发布",
+        title: "一个内核，掌控每次生产发布",
         sub: "本机零依赖 SQLite，生产多副本 PostgreSQL 16。将不可变 Diff 发布、细粒度 RBAC/ABAC 与受控审计运维凝聚在同一个二进制中。",
         ctaDownload: "下载 v1.1.0",
         ctaDocs: "阅读在线文档",

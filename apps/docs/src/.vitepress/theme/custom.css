@@ -170,11 +170,12 @@
 
 .od-hero-title {
   margin: 0 auto 20px;
-  max-width: 860px;
-  font-size: clamp(40px, 5.4vw, 68px);
-  line-height: 1.06;
+  max-width: 960px;
+  font-size: clamp(38px, 5vw, 64px);
+  line-height: 1.08;
   font-weight: 500;
   letter-spacing: -0.032em;
+  text-wrap: balance;
   color: var(--od-text);
 }
 
