@@ -6,12 +6,12 @@ export default defineConfig({
   base,
   title: "OpsDock",
   description: "One Core. Endless Possibilities. Plugin-driven unified operations & release control plane.",
-  appearance: "dark",
+  appearance: true,
   cleanUrls: true,
   lastUpdated: true,
   head: [
     ["link", { rel: "icon", type: "image/svg+xml", href: `${base}logo.svg` }],
-    ["meta", { name: "theme-color", content: "#060911" }],
+    ["meta", { name: "theme-color", content: "#08090a" }],
   ],
   themeConfig: {
     logo: "/logo.svg",
