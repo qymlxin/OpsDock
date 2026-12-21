@@ -846,7 +846,7 @@ export function App() {
                             <div>
                               <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
                                 <strong className="od-mono" style={{ color: prod ? "var(--od-prod-text)" : undefined }}>{tgt.id}</strong>
-                                <EnvironmentBadge env={tgt.environment} isProduction={tgt.isProduction} />
+                                <EnvironmentBadge env={tgt.environment} isProduction={tgt.isProduction} locale={locale} />
                               </div>
                               <div className="od-mono" style={{ fontSize: 11, color: prod ? "var(--od-prod-text)" : "var(--od-text-muted)", marginTop: 2 }}>
                                 deployer={tgt.deployer} · rev={tgt.bindingRevision}

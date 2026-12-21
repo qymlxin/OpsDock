@@ -12,7 +12,7 @@ export function normalizeLocale(input?: string | null): Locale {
 
 export const MESSAGES = {
   "zh-CN": {
-    "app.title": "OpsDock",
+    "app.title": "OpsDock · 运维坞",
     "app.shortTitle": "OpsDock",
     "app.tagline": "持续交付与运维控制面 · 请连接实例完成认证",
     "login.instanceUrl": "实例地址",
