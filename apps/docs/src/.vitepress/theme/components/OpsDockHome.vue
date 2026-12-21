@@ -24,14 +24,14 @@ async function copyText(key: string, text: string) {
 const copy = computed(() =>
   isZh.value
     ? {
-        badge: "v1.0.0 正式版（GA） · 个人版 · 团队版 · 企业版",
+        badge: "v1.1.0 正式版（GA） · 个人版 · 团队版 · 企业版",
         titleA: "一个内核，",
         titleB: "无限可能。",
         subtitle:
           "插件化、本地与服务端同构的企业级运维与发布控制面。个人电脑零外部依赖 SQLite 即开即用，企业集群平滑扩展 PostgreSQL 16 多副本，提供冻结发布摘要、可视化 RBAC 与受控审计护栏。",
         ctaStart: "五分钟快速开始 →",
         ctaStartHref: withBase("/zh/guide/quick-start"),
-        ctaDownload: "下载 v1.0.0 正式版",
+        ctaDownload: "下载 v1.1.0 正式版",
         ctaDocs: "浏览在线文档",
         ctaDocsHref: withBase("/zh/guide/introduction"),
         stageTabs: [
@@ -130,21 +130,21 @@ const copy = computed(() =>
           { id: "helm", label: "Kubernetes Helm" },
         ] as const,
         installCmds: {
-          desktop: `# 从 GitHub Releases v1.0.0 下载原生 Tauri 2 桌面安装包（内置 Go Sidecar）：
-# • macOS arm64:  opsdock-desktop-v1.0.0-darwin-arm64.tar.gz
-# • Linux amd64:  opsdock-desktop-v1.0.0-linux-amd64.deb
-# • Windows x64:  opsdock-desktop-v1.0.0-windows-amd64-setup.exe
-open https://github.com/qymlxin/OpsDock/releases/tag/v1.0.0`,
+          desktop: `# 从 GitHub Releases v1.1.0 下载原生 Tauri 2 桌面安装包（内置 Go Sidecar）：
+# • macOS arm64:  opsdock-desktop-v1.1.0-darwin-arm64.tar.gz
+# • Linux amd64:  opsdock-desktop-v1.1.0-linux-amd64.deb
+# • Windows x64:  opsdock-desktop-v1.1.0-windows-amd64-setup.exe
+open https://github.com/qymlxin/OpsDock/releases/tag/v1.1.0`,
           cli: `# 验证配置并启动个人版 / 企业版控制面
 ./opsdock edition show --config configs/editions/enterprise.yaml
 ./opsdock start --config configs/editions/enterprise.yaml --listen 127.0.0.1:8080`,
           docker: `# 拉取官方多架构镜像（linux/amd64 + linux/arm64）并一键启动
-docker pull ghcr.io/qymlxin/opsdock:v1.0.0
+docker pull ghcr.io/qymlxin/opsdock:v1.1.0
 docker compose -f deploy/docker-compose.prod.yml up -d`,
           helm: `# 部署至 Kubernetes 集群（PostgreSQL 16 多副本 api / scheduler / worker）
 helm upgrade --install opsdock ./deploy/helm/opsdock \\
   --namespace opsdock --create-namespace \\
-  --set image.tag=v1.0.0`,
+  --set image.tag=v1.1.0`,
         },
         portalTitle: "企业级在线指南与开发者文档",
         portalSub: "覆盖从上手使用、生产部署、安全合规到插件二次开发与 OpenAPI 契约的全套文档。",
@@ -178,14 +178,14 @@ helm upgrade --install opsdock ./deploy/helm/opsdock \\
         copiedLabel: "已复制",
       }
     : {
-        badge: "v1.0.0 General Availability · Personal · Team · Enterprise",
+        badge: "v1.1.0 General Availability · Personal · Team · Enterprise",
         titleA: "One Core.",
         titleB: "Endless Possibilities.",
         subtitle:
           "A plugin-driven, local-to-cluster isomorphic operations & release control plane. Start zero-dependency on one laptop with SQLite or scale multi-replica PostgreSQL 16 across enterprises—with frozen plan digests, visual RBAC, and audited guardrails.",
         ctaStart: "Quick Start Guide →",
         ctaStartHref: withBase("/guide/quick-start"),
-        ctaDownload: "Download v1.0.0",
+        ctaDownload: "Download v1.1.0",
         ctaDocs: "Explore Docs",
         ctaDocsHref: withBase("/guide/introduction"),
         stageTabs: [
@@ -284,21 +284,21 @@ helm upgrade --install opsdock ./deploy/helm/opsdock \\
           { id: "helm", label: "Kubernetes Helm" },
         ] as const,
         installCmds: {
-          desktop: `# Download native Tauri 2 desktop installers (with embedded Go sidecar) from v1.0.0:
-# • macOS arm64:  opsdock-desktop-v1.0.0-darwin-arm64.tar.gz
-# • Linux amd64:  opsdock-desktop-v1.0.0-linux-amd64.deb
-# • Windows x64:  opsdock-desktop-v1.0.0-windows-amd64-setup.exe
-open https://github.com/qymlxin/OpsDock/releases/tag/v1.0.0`,
+          desktop: `# Download native Tauri 2 desktop installers (with embedded Go sidecar) from v1.1.0:
+# • macOS arm64:  opsdock-desktop-v1.1.0-darwin-arm64.tar.gz
+# • Linux amd64:  opsdock-desktop-v1.1.0-linux-amd64.deb
+# • Windows x64:  opsdock-desktop-v1.1.0-windows-amd64-setup.exe
+open https://github.com/qymlxin/OpsDock/releases/tag/v1.1.0`,
           cli: `# Inspect active tier manifest & start OpsDock locally
 ./opsdock edition show --config configs/editions/enterprise.yaml
 ./opsdock start --config configs/editions/enterprise.yaml --listen 127.0.0.1:8080`,
           docker: `# Pull multi-arch GHCR image (linux/amd64 + linux/arm64) & launch production stack
-docker pull ghcr.io/qymlxin/opsdock:v1.0.0
+docker pull ghcr.io/qymlxin/opsdock:v1.1.0
 docker compose -f deploy/docker-compose.prod.yml up -d`,
           helm: `# Deploy multi-replica control plane onto Kubernetes (PostgreSQL 16)
 helm upgrade --install opsdock ./deploy/helm/opsdock \\
   --namespace opsdock --create-namespace \\
-  --set image.tag=v1.0.0`,
+  --set image.tag=v1.1.0`,
         },
         portalTitle: "Enterprise Online Guides & Developer Documentation",
         portalSub: "Comprehensive manuals for operators, security architects, and plugin contributors.",
@@ -348,7 +348,7 @@ helm upgrade --install opsdock ./deploy/helm/opsdock \\
         <p class="od-hero-sub">{{ copy.subtitle }}</p>
         <div class="od-cta-row">
           <a class="od-cta-primary" :href="copy.ctaStartHref">{{ copy.ctaStart }}</a>
-          <a class="od-cta-secondary" href="https://github.com/qymlxin/OpsDock/releases/tag/v1.0.0" target="_blank" rel="noreferrer">
+          <a class="od-cta-secondary" href="https://github.com/qymlxin/OpsDock/releases/tag/v1.1.0" target="_blank" rel="noreferrer">
             {{ copy.ctaDownload }}
           </a>
           <a class="od-cta-secondary" :href="copy.ctaDocsHref">{{ copy.ctaDocs }}</a>

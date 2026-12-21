@@ -2,6 +2,12 @@
 
 全部正式版本均发布在 [GitHub Releases](https://github.com/qymlxin/OpsDock/releases)，提供全平台二进制、Tauri 2 原生桌面安装包、SHA-256 校验文件及 GHCR 多架构容器镜像。
 
+## `v1.1.0` — 企业级 IAM、Epoch 缓存 Casbin、真 ABAC、作用域 PAT 与 10 行声明式配置
+
+- **Epoch 缓存 Casbin 引擎**：按工作区缓存策略引擎 + 单调版本号 0ms 瞬时失效 + 5s 跨副本兜底 TTL，彻底消除每次请求查库重建瓶颈。
+- **企业级 IAM（Goose v9 双库）**：用户与嵌套用户组递归继承、显式拒绝优先 ABAC 属性策略（`env=prod`）、明文仅展示一次的 SHA-256 作用域 PAT（`opd_pat_...`）、LDAP/SAML/飞书/钉钉目录同步预演与应用、分角色 SQL 敏感列脱敏。
+- **10 行声明式配置与矩阵升级**：`edition:` 自动展开插件 + `plugins.extra`/`disable` 增量覆写、工作区级版本覆写、分组复选框角色矩阵与统一系统自检。
+
 ## `v1.0.0` — 首个正式生产可用大版本（GA）
 
 - **GA 契约冻结**：正式冻结 OpenAPI `v1`、`@opsdock/sdk`、Go Plugin SDK `v1`、YAML v1 配置规范以及 Goose v1–v8 双库增量迁移。

@@ -2,6 +2,12 @@
 
 All notable releases are published on [GitHub Releases](https://github.com/qymlxin/OpsDock/releases) with full-platform binaries, Tauri 2 desktop installers, SHA-256 checksums, and multi-arch GHCR container images.
 
+## `v1.1.0` — Enterprise IAM, Epoch-Cached Casbin, True ABAC, Scoped PATs & 10-Line Config
+
+- **Epoch-Cached Casbin Engine**: Per-workspace cached enforcer with monotonic epoch + store revision instant invalidation and 5s cross-replica safety TTL.
+- **Enterprise IAM (Goose v9 Dual-DB)**: Hierarchical users & nested groups (`alice → pay-team → eng-dept`), explicit-deny-wins ABAC rules (`env=prod`), show-once SHA-256 scoped PATs (`opd_pat_...`), LDAP/SAML/Feishu/DingTalk directory sync dry-run/apply, and role-based SQL column masking.
+- **10-Line Declarative Edition Config**: `edition: personal | team | enterprise` auto-expands canonical plugins + `plugins.extra`/`disable` overrides, workspace-scoped edition overrides, grouped checkbox role matrix, and unified system self-check.
+
 ## `v1.0.0` — General Availability (GA)
 
 - **GA Contract Freeze**: Froze OpenAPI `v1`, `@opsdock/sdk`, Go Plugin SDK `v1`, YAML v1 config schema, and forward-only Goose v1–v8 dual-DB migrations.

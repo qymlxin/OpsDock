@@ -10,7 +10,22 @@ OpsDock ships from a **single unified binary** supporting three cleanly separate
 | **Team** | `configs/editions/team.yaml` | PostgreSQL 16 (`server`) | Everything in Personal + 10 collaborative modules: Multi-Stage Approvals & Feishu/DingTalk OA, Kubernetes Deployer, Prometheus/Grafana Links, Masked SQL Workbench & Tickets, Temp Grants & Break-Glass, Gateway Canary, Topology & Alerts, DORA / Trains / Redis, Extended OpsGov, **Visual RBAC & Audited Console** |
 | **Enterprise** | `configs/editions/enterprise.yaml` | PostgreSQL 16 HA (`server`) | Everything in Team + 3 enterprise governance suites: Multi-Cloud FinOps & SigV4 S3, Edge Offline & Self-Healing / IaC / DR, Full Appendix A Ecosystem (SLO Budgets, Incidents/Traces, MQ Replay, Nacos/GitOps, OS Patching, CI Quotas, Rotation & Audited Export) |
 
-## Starting with a Specific Edition
+## Starting with a Specific Edition (10-Line Declarative YAML in `v1.1.0`)
+
+Setting `edition: personal | team | enterprise` automatically expands the canonical plugin set (and automatically omits `approval.sandbox` in `profile: server`). Use `plugins.extra` / `plugins.disable` for concise overrides:
+
+```yaml
+schemaVersion: 1
+profile: server
+edition: enterprise      # Auto-expands canonical enterprise plugins
+storage:
+  driver: postgres
+  dsnRef: "env:OPSDOCK_PG_DSN"
+identity:
+  provider: oidc
+plugins:
+  disable: ["deploy.pm2"] # Optional concise opt-out
+```
 
 ```bash
 # Inspect effective feature count for any preset
@@ -19,6 +34,8 @@ OpsDock ships from a **single unified binary** supporting three cleanly separate
 # Override edition via CLI flag or environment variable
 OPSDOCK_EDITION=team ./opsdock start --config configs/editions/team.yaml
 ```
+
+> **Multi-Tenant Workspace Overrides (`v1.1.0`)**: Override the active edition and target/user quotas per workspace via `PUT /api/v1/edition/workspaces/{ws}` and inspect live declarative expansion & Casbin cache health via `GET /api/v1/system/settings/check`.
 
 ## Runtime Switching, Per-Feature Overrides & Manifest Hot-Updates
 

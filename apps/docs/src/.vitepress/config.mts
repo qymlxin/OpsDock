@@ -48,11 +48,11 @@ export default defineConfig({
           { text: "Operations", link: "/operations/deployment", activeMatch: "/operations/" },
           { text: "Developer", link: "/developer/architecture", activeMatch: "/developer/" },
           {
-            text: "v1.0.0",
+            text: "v1.1.0",
             items: [
               { text: "Roadmap", link: "/roadmap" },
               { text: "Changelog", link: "/changelog" },
-              { text: "GitHub Releases", link: "https://github.com/qymlxin/OpsDock/releases/tag/v1.0.0" },
+              { text: "GitHub Releases", link: "https://github.com/qymlxin/OpsDock/releases/tag/v1.1.0" },
             ],
           },
         ],
@@ -123,11 +123,11 @@ export default defineConfig({
           { text: "生产运维", link: "/zh/operations/deployment", activeMatch: "/zh/operations/" },
           { text: "开发文档", link: "/zh/developer/architecture", activeMatch: "/zh/developer/" },
           {
-            text: "v1.0.0",
+            text: "v1.1.0",
             items: [
               { text: "版本路线图", link: "/zh/roadmap" },
               { text: "更新日志", link: "/zh/changelog" },
-              { text: "GitHub Releases", link: "https://github.com/qymlxin/OpsDock/releases/tag/v1.0.0" },
+              { text: "GitHub Releases", link: "https://github.com/qymlxin/OpsDock/releases/tag/v1.1.0" },
             ],
           },
         ],
