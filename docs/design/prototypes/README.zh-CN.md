@@ -23,6 +23,7 @@
 | [`web-enterprise-iam.html`](web-enterprise-iam.html) | Web 企业级 IAM、ABAC、作用域 PAT 与极简配置中心（v1.1） | 分组可视化复选框角色矩阵（替代手填动作串）、用户与嵌套组织架构、ABAC 属性规则构建器（`env=prod` 显式拒绝优先）、作用域 PAT（明文仅展示一次 + SHA-256）、LDAP/SAML/飞书/钉钉目录同步预演、分角色 SQL 脱敏策略、工作区级版本覆写与 10 行声明式配置自检 | `apps/web/src/LazyRbacConsolePanel.tsx`、`apps/web/src/LazyEditionPanel.tsx` |
 | [`official-site-and-docs.html`](official-site-and-docs.html) | 企业级官方网站与 VitePress 在线文档门户 | 初版官网与在线文档门户原型 | `apps/docs/` |
 | [`opsdock-minimalist-system.html`](opsdock-minimalist-system.html) | 极简克制单色工程设计系统（官网 + 文档 + 软件全端 UI） | 深度参考 `orca.dev`（极简黑 `#08090a`）与 `dimo-ai.com`（极简白 `#ffffff`）：彻底去除霓虹渐变与发光“AI 味”，采用居中 `500` 字重排版、1px 极细描边、黑白高对比主按钮、交互式完整 OpsDock 应用窗口演示与克制语义状态色 | `packages/ui/src/styles.css`、`apps/web/`、`apps/docs/` |
+| [`web-cd-platform-ia.html`](web-cd-platform-ia.html) | 持续交付（CD）平台信息架构、术语体系与联动总览重构 | 彻底清除“物料”“运维治理深化”“全生态治理”等内部里程碑与 ERP 命名，重构为面向工程师的 4 层 CD 导航（`交付与发布 / 基础设施 / 稳定性治理 / 安全与系统`）、清爽面包屑顶栏、以及「应用与环境 → 制品与配置 → 变更审批 → 发布部署」四步联动交付总览 | `packages/client-core/src/i18n.ts`、`apps/web/src/App.tsx`、`apps/web/src/Lazy*.tsx` |
 | [`desktop-shell.html`](desktop-shell.html) | Desktop Tauri 2 桌面壳（M4） | 本机 Sidecar 模式 vs 远端多实例连接切换、同名目标 `T-DEMO-A` 跨实例 Epoch 隔离提示、单实例锁状态、退出仅回收自有进程确认提示 | `apps/desktop/src-tauri/` |
 | [`mobile-app.html`](mobile-app.html) | Mobile React Native 移动端（M5） | 手机视口交互原型：禁止手机回环地址校验、同 `releaseId`/`planDigest` 查看、审批操作、断网只读锁止（零离线自动提交）、后台恢复撤权即时锁屏、未知专用控件只读降级 | `apps/mobile/src/App.tsx` |
 | [`rationality-review.md`](rationality-review.md) | 全端界面合理性评审报告 | 信息层级、防误操作摩擦设计、能力门控一致性、降级与离线安全、三端一致性逐项核验 | 全部前端与移动端 |
@@ -68,7 +69,8 @@ open docs/design/prototypes/mobile-app.html
 ![Web RBAC & Console Prototype](previews/web-rbac-console.png)
 ![Web v1.1 Enterprise IAM & ABAC Prototype](previews/web-enterprise-iam.png)
 
-### 企业级官网、极简克制设计系统与 VitePress 在线文档
+### 企业级官网、极简克制设计系统与 CD 平台信息架构
+![CD 平台信息架构与总览原型](previews/web-cd-platform-ia.png)
 ![极简设计系统浅色预览](previews/opsdock-minimalist-system.png)
 ![极简设计系统深色预览](previews/opsdock-minimalist-system-dark.png)
 ![Official Website & Docs Prototype](previews/official-site-and-docs.png)

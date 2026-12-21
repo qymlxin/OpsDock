@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>OpsDock · CD Platform Information Architecture &amp; Connected Overview Prototype</title>
+<style>
+  :root {
+    --bg: #ffffff; --bg-sub: #fafafa; --surface: #ffffff; --muted-bg: #f4f4f5;
+    --border: #e4e4e7; --border-strong: #d4d4d8; --text: #18181b; --muted: #71717a;
+    --cta: #18181b; --cta-fg: #ffffff;
+    --ok: #16a34a; --warn: #d97706; --err: #dc2626;
+    --prod-bg: #fef2f2; --prod-bd: #fecaca; --prod-fg: #b91c1c;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    --sans: "Inter", -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: var(--sans); font-size: 13px; background: var(--bg); color: var(--text); -webkit-font-smoothing: antialiased; }
+  .layout { display: grid; grid-template-columns: 232px 1fr; min-height: 100vh; }
+  .side { background: var(--bg-sub); border-right: 1px solid var(--border); padding: 12px 10px; display: flex; flex-direction: column; gap: 12px; }
+  .brand { display: flex; align-items: center; justify-content: space-between; padding: 2px 6px; }
+  .brand-l { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 13.5px; }
+  .mark { width: 20px; height: 20px; border-radius: 5px; background: var(--cta); color: var(--cta-fg); display: grid; place-items: center; font-size: 11px; font-weight: 700; }
+  .search { display: flex; justify-content: space-between; align-items: center; padding: 6px 9px; border: 1px solid var(--border); border-radius: 7px; background: var(--surface); color: var(--muted); font-size: 12px; }
+  .kbd { font-family: var(--mono); font-size: 10.5px; padding: 1px 5px; border: 1px solid var(--border); border-radius: 4px; background: var(--bg-sub); }
+  .grp-h { font-size: 10.5px; font-weight: 600; color: var(--muted); padding: 4px 8px; text-transform: uppercase; letter-spacing: 0.04em; display: flex; justify-content: space-between; }
+  .nav-item { display: flex; align-items: center; justify-content: space-between; padding: 6px 9px; border-radius: 7px; color: var(--muted); font-size: 12.5px; margin-bottom: 1px; }
+  .nav-item.active { background: var(--muted-bg); color: var(--text); font-weight: 500; border: 1px solid var(--border); }
+  .pill-cnt { font-family: var(--mono); font-size: 10.5px; padding: 1px 6px; border-radius: 99px; background: var(--prod-bg); color: var(--prod-fg); border: 1px solid var(--prod-bd); font-weight: 600; }
+
+  .main-wrap { display: flex; flex-direction: column; min-width: 0; }
+  .header { height: 50px; border-bottom: 1px solid var(--border); padding: 0 20px; display: flex; align-items: center; justify-content: space-between; gap: 12px; background: var(--surface); }
+  .crumb { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+  .crumb span { color: var(--muted); }
+  .crumb strong { font-weight: 600; }
+  .hdr-r { display: flex; align-items: center; gap: 8px; }
+  .select { padding: 5px 10px; border: 1px solid var(--border); border-radius: 7px; background: var(--surface); font-size: 12px; color: var(--text); }
+  .btn { padding: 6px 12px; border-radius: 7px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font-size: 12px; font-weight: 500; cursor: pointer; }
+  .btn-primary { background: var(--cta); color: var(--cta-fg); border-color: var(--cta); }
+  .badge { display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px; border-radius: 6px; border: 1px solid var(--border); background: var(--bg-sub); font-size: 11px; font-weight: 500; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
+
+  .content { padding: 20px 24px; display: grid; gap: 18px; max-width: 1260px; }
+  .page-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; }
+  .page-head h1 { margin: 0; font-size: 20px; font-weight: 600; letter-spacing: -0.02em; }
+  .page-head p { margin: 4px 0 0; color: var(--muted); font-size: 12.5px; }
+
+  /* Connected 4-Stage CD Pipeline Ribbon */
+  .pipeline { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .stage { border: 1px solid var(--border); border-radius: 10px; padding: 14px 15px; background: var(--surface); display: grid; gap: 6px; position: relative; }
+  .stage-top { display: flex; justify-content: space-between; align-items: center; }
+  .stage-num { font-family: var(--mono); font-size: 11px; color: var(--muted); }
+  .stage-val { font-family: var(--mono); font-size: 22px; font-weight: 600; letter-spacing: -0.02em; }
+  .stage-name { font-weight: 600; font-size: 13px; }
+  .stage-desc { font-size: 11.5px; color: var(--muted); }
+
+  .grid-main { display: grid; grid-template-columns: 1.35fr 0.85fr; gap: 16px; }
+  .card { border: 1px solid var(--border); border-radius: 10px; padding: 16px; background: var(--surface); display: grid; gap: 12px; align-content: start; }
+  .card-h { display: flex; justify-content: space-between; align-items: center; }
+  .card-h strong { font-size: 13.5px; font-weight: 600; }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  th, td { text-align: left; padding: 9px 8px; border-bottom: 1px solid var(--border); }
+  th { color: var(--muted); font-weight: 500; font-size: 11.5px; background: var(--bg-sub); }
+  .mono { font-family: var(--mono); font-size: 11.5px; }
+  .env-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg-sub); }
+</style>
+</head>
+<body>
+<div class="layout">
+  <aside class="side">
+    <div class="brand">
+      <div class="brand-l"><span class="mark">O</span> OpsDock</div>
+      <span class="kbd">«</span>
+    </div>
+    <div class="search"><span>搜索应用、环境或操作…</span><span class="kbd">⌘K</span></div>
+
+    <div>
+      <div class="grp-h"><span>交付与发布</span><span>DELIVERY</span></div>
+      <div class="nav-item active"><span>交付总览</span></div>
+      <div class="nav-item"><span>应用与环境</span><span class="mono">2</span></div>
+      <div class="nav-item"><span>制品与配置</span><span class="mono">3</span></div>
+      <div class="nav-item"><span>构建与流水线</span></div>
+      <div class="nav-item"><span>发布部署</span><span class="mono">4</span></div>
+      <div class="nav-item"><span>变更审批</span><span class="pill-cnt">1</span></div>
+      <div class="nav-item"><span>交付效能与列车</span></div>
+    </div>
+
+    <div>
+      <div class="grp-h"><span>基础设施</span><span>INFRA</span></div>
+      <div class="nav-item"><span>主机与批量作业</span></div>
+      <div class="nav-item"><span>流量与网关</span></div>
+      <div class="nav-item"><span>数据库工作台</span></div>
+      <div class="nav-item"><span>多云与对象存储</span></div>
+      <div class="nav-item"><span>边缘集群与容灾</span></div>
+    </div>
+
+    <div>
+      <div class="grp-h"><span>稳定性治理</span><span>SRE</span></div>
+      <div class="nav-item"><span>依赖拓扑与告警</span></div>
+      <div class="nav-item"><span>SRE 与 GitOps</span></div>
+      <div class="nav-item"><span>生命周期与定时</span></div>
+    </div>
+
+    <div>
+      <div class="grp-h"><span>安全与系统</span><span>ADMIN</span></div>
+      <div class="nav-item"><span>权限与审计终端</span></div>
+      <div class="nav-item"><span>临时授权与破窗</span></div>
+      <div class="nav-item"><span>操作审计</span></div>
+      <div class="nav-item"><span>系统设置与版本</span></div>
+      <div class="nav-item"><span>插件与扩展</span></div>
+    </div>
+  </aside>
+
+  <div class="main-wrap">
+    <header class="header">
+      <div class="crumb">
+        <span>OpsDock</span><span>/</span><strong>交付总览</strong>
+        <span style="margin-left:10px;">环境作用域</span>
+        <select class="select"><option>全部环境 (2)</option><option>T-STG-A (staging)</option><option>T-PROD-A (prod)</option></select>
+      </div>
+      <div class="hdr-r">
+        <span class="badge"><span class="dot" style="background:var(--ok);"></span>opsdock-enterprise · local</span>
+        <span class="badge">ENTERPRISE</span>
+        <button class="btn">刷新</button>
+      </div>
+    </header>
+
+    <main class="content">
+      <div class="page-head">
+        <div>
+          <h1>持续交付总览</h1>
+          <p>按「应用与环境 → 制品与配置 → 变更审批 → 发布部署」闭环管理每次生产变更。</p>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <button class="btn">填充演示数据</button>
+          <button class="btn btn-primary">发起发布部署 →</button>
+        </div>
+      </div>
+
+      <!-- Connected 4-Stage CD Pipeline Ribbon -->
+      <section class="pipeline">
+        <div class="stage">
+          <div class="stage-top"><span class="stage-num">STEP 01 · 应用与环境</span><span class="mono" style="color:var(--muted);">→</span></div>
+          <div class="stage-val">2 / 2</div>
+          <div class="stage-name">服务与目标环境</div>
+          <div class="stage-desc">管理应用元数据、staging 与 prod 生产环境守卫</div>
+        </div>
+        <div class="stage">
+          <div class="stage-top"><span class="stage-num">STEP 02 · 制品与配置</span><span class="mono" style="color:var(--muted);">→</span></div>
+          <div class="stage-val">3</div>
+          <div class="stage-name">不可变镜像与配置</div>
+          <div class="stage-desc">OCI 镜像摘要与 YAML 配置 SHA-256 冻结</div>
+        </div>
+        <div class="stage">
+          <div class="stage-top"><span class="stage-num">STEP 03 · 变更审批</span><span class="mono" style="color:var(--muted);">→</span></div>
+          <div class="stage-val">1</div>
+          <div class="stage-name">待办独立审批</div>
+          <div class="stage-desc">强制禁自批、绑定 planDigest 防篡改</div>
+        </div>
+        <div class="stage">
+          <div class="stage-top"><span class="stage-num">STEP 04 · 发布部署</span><span class="mono" style="color:var(--ok);">✓</span></div>
+          <div class="stage-val">4</div>
+          <div class="stage-name">变更发布与回退</div>
+          <div class="stage-desc">双目标 Diff 预检、分批灰度与单目标精准回退</div>
+        </div>
+      </section>
+
+      <section class="grid-main">
+        <div class="card">
+          <div class="card-h">
+            <strong>最近发布记录</strong>
+            <button class="btn" style="padding:4px 9px;">查看全部 →</button>
+          </div>
+          <table>
+            <thead><tr><th>发布单</th><th>应用</th><th>状态</th><th>计划摘要</th><th>操作</th></tr></thead>
+            <tbody>
+              <tr>
+                <td class="mono">rel-9f4a12</td>
+                <td><strong>order-api</strong></td>
+                <td><span class="badge"><span class="dot" style="background:var(--ok);"></span>succeeded</span></td>
+                <td class="mono">sha256:8a21c0…</td>
+                <td><button class="btn" style="padding:3px 8px;">详情 / 回退</button></td>
+              </tr>
+              <tr>
+                <td class="mono">rel-7c2b09</td>
+                <td><strong>payment-svc</strong></td>
+                <td><span class="badge"><span class="dot" style="background:var(--warn);"></span>pending_approval</span></td>
+                <td class="mono">sha256:4d19ef…</td>
+                <td><button class="btn" style="padding:3px 8px;">前往审批</button></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="card">
+          <div class="card-h">
+            <strong>部署环境状态</strong>
+            <button class="btn" style="padding:4px 9px;">管理环境 →</button>
+          </div>
+          <div class="env-row">
+            <div>
+              <strong>T-STG-A</strong> <span class="badge">staging</span>
+              <div class="mono" style="color:var(--muted);margin-top:2px;">deployer: sandbox · rev 3</div>
+            </div>
+            <span class="badge"><span class="dot" style="background:var(--ok);"></span>就绪</span>
+          </div>
+          <div class="env-row" style="border-color:var(--prod-bd);background:var(--prod-bg);">
+            <div>
+              <strong style="color:var(--prod-fg);">T-PROD-A</strong> <span class="badge" style="border-color:var(--prod-bd);color:var(--prod-fg);">PROD</span>
+              <div class="mono" style="color:var(--prod-fg);opacity:0.85;margin-top:2px;">deployer: k8s · rev 14 · 独立审批守卫</div>
+            </div>
+            <span class="badge" style="border-color:var(--prod-bd);color:var(--prod-fg);">受保护</span>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+</body>
+</html>
