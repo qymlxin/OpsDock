@@ -2,6 +2,12 @@
 
 全部正式版本均发布在 [GitHub Releases](https://github.com/qymlxin/OpsDock/releases)，提供全平台二进制、Tauri 2 原生桌面安装包、SHA-256 校验文件及 GHCR 多架构容器镜像。
 
+## `v1.2.0` — 独立运维治理闭环、资源配额、GPU 算力运维与执行器去模拟化
+
+- **治理闭环与双库 `quota` 插件（Goose v10）**：`releases` 经 `internal/ports` Hook 强制联动冻结窗、SLO 错误预算、多级审批会签/拒绝与 HPA 副本守卫；分角色动态 SQL 脱敏与工单 RBAC；工作区/项目/主体级配额插件与独立错误码 `QUOTA_EXCEEDED`（HTTP `422`）；临时授权即时清缓存与跨工作区自动回收；统一 `ActionCatalog`。
+- **GPU 算力运维插件族（`gpu.*`）**：新增 `gpu.inventory`（SSH `nvidia-smi`、纯 HTTP DCGM、经 `ports` 复用 K8s 节点标签与离线沙箱）、`gpu.quota`（卡数/显存/MIG 配额、TTL 租约与抢占保护）、`gpu.telemetry`（利用率/温度/ECC/XID 监测、故障隔离与闲置 FinOps 建议）、`example.model` 原地演进显存/CUDA/推理引擎预检，以及 K8s `nvidia.com/gpu`/MIG 与 Docker `--gpus`。
+- **执行器去模拟化与真实适配器**：多集群 per-target K8s kubeconfig、真实 Live Diff、真回滚与 PDB 安全驱逐；Docker/systemd/PM2 可选 `live` 模式；`job.ssh` HostKey SHA-256 指纹与双库跨重启持久化幂等；受控 `job.shell` 与审计终端对接真实 `JobExecutor`；`ScheduledJob` Cron 循环与自愈/多云/RabbitMQ/Kafka 可插拔真实适配器。*定位独立运维与资源控制平台，本版本暂不接入 AI。*
+
 ## `v1.1.0` — 企业级 IAM、Epoch 缓存 Casbin、真 ABAC、作用域 PAT 与 10 行声明式配置
 
 - **Epoch 缓存 Casbin 引擎**：按工作区缓存策略引擎 + 单调版本号 0ms 瞬时失效 + 5s 跨副本兜底 TTL，彻底消除每次请求查库重建瓶颈。

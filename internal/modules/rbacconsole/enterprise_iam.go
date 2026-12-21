@@ -13,37 +13,12 @@ import (
 	"example.com/opsdock/internal/ports"
 )
 
-// ActionGroup organizes permission keys for the visual checkbox role matrix.
-type ActionGroup struct {
-	ID      string   `json:"id"`
-	TitleZh string   `json:"titleZh"`
-	TitleEn string   `json:"titleEn"`
-	Actions []string `json:"actions"`
-}
+// ActionGroup aliases the canonical ports.ActionGroup shared with capabilities.
+type ActionGroup = ports.ActionGroup
 
+// ActionCatalog returns the single canonical grouped action catalog shared with /api/v1/capabilities.
 func ActionCatalog() []ActionGroup {
-	return []ActionGroup{
-		{
-			ID: "catalog", TitleZh: "目录、目标与物料", TitleEn: "Catalog, Targets & Materials",
-			Actions: []string{"catalog.read", "catalog.write", "target.read", "target.write", "material.read", "material.create", "material.version.create", "bundle.create", "template.read", "template.write"},
-		},
-		{
-			ID: "releases", TitleZh: "发布与多级审批", TitleEn: "Releases & Approvals",
-			Actions: []string{"release.read", "release.preview", "release.submit", "release.execute", "release.rollback", "approval.read", "approval.decide"},
-		},
-		{
-			ID: "ops", TitleZh: "主机、数据库与网关", TitleEn: "Hosts, Database & Gateway",
-			Actions: []string{"ops.host.read", "ops.job.execute", "db.query", "db.ticket.submit", "gateway.write", "console.exec"},
-		},
-		{
-			ID: "governance", TitleZh: "治理、可观测与生态", TitleEn: "Governance, Insights & Ecosystem",
-			Actions: []string{"governance.topology", "insights.read", "cloudops.read", "edgeauto.read", "ecosystem.read", "audit.read"},
-		},
-		{
-			ID: "iam", TitleZh: "企业 IAM、版本与系统管理", TitleEn: "Enterprise IAM, Editions & Admin",
-			Actions: []string{"rbac.read", "rbac.write", "iam.manage", "admin.edition.read", "admin.edition.write"},
-		},
-	}
+	return ports.CanonicalActionGroups()
 }
 
 func (s *Service) SetIAMStore(iam ports.EnterpriseIAMStore) {
@@ -91,6 +66,24 @@ func (s *Service) UpsertUser(ctx context.Context, p kernel.Principal, username, 
 	}
 	if source == "" {
 		source = "local"
+	}
+	if s.quotas != nil {
+		// Only check user quota when creating a brand-new user (not updating an existing user).
+		existing, _ := s.iam.ListIAMUsers(ctx, p.WorkspaceID)
+		isNew := true
+		for _, eu := range existing {
+			if eu.ID == p.WorkspaceID+":user:"+username || eu.Username == username {
+				isNew = false
+				break
+			}
+		}
+		if isNew {
+			if err := s.quotas.CheckQuota(ctx, ports.QuotaCheckRequest{
+				WorkspaceID: p.WorkspaceID, PrincipalID: p.ID, Resource: "users", Requested: 1,
+			}); err != nil {
+				return ports.IAMUser{}, err
+			}
+		}
 	}
 	u := ports.IAMUser{
 		ID:             p.WorkspaceID + ":user:" + username,

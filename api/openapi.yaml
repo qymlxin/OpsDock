@@ -39,6 +39,8 @@ components:
             - UPSTREAM_UNAVAILABLE
             - APPROVAL_REQUIRED
             - APPROVAL_STALE
+            - QUOTA_EXCEEDED
+            - RATE_LIMITED
         message: { type: string }
         field: { type: string }
         binding: { type: string }
@@ -76,6 +78,7 @@ components:
         features: { type: array, items: { type: string } }
         materialTypes: { type: array, items: { type: string } }
         ui: { type: array, items: { $ref: '#/components/schemas/UIContribution' } }
+        quotas: { type: array, items: { $ref: '#/components/schemas/QuotaStatus' } }
         events:
           type: object
           required: [sse, polling]
@@ -1346,6 +1349,107 @@ components:
         outcome: { type: string }
         output: { type: string }
         createdAt: { type: string }
+    ResourceQuota:
+      type: object
+      required: [id, workspaceId, scopeType, scopeId, resource, limitValue, updatedBy, updatedAt]
+      properties:
+        id: { type: string }
+        workspaceId: { type: string }
+        scopeType: { type: string, enum: [workspace, project, principal] }
+        scopeId: { type: string }
+        resource: { type: string, enum: [targets, users, concurrent_jobs, concurrent_releases, release_blast_radius] }
+        limitValue: { type: integer }
+        reason: { type: string }
+        updatedBy: { type: string }
+        updatedAt: { type: string }
+    QuotaStatus:
+      type: object
+      required: [scopeType, scopeId, resource, used, limit, exceeded]
+      properties:
+        scopeType: { type: string }
+        scopeId: { type: string }
+        resource: { type: string }
+        used: { type: integer }
+        limit: { type: integer }
+        exceeded: { type: boolean }
+    GPUDevice:
+      type: object
+      required: [id, workspaceId, nodeName, uuid, model, vramMiB, collectorSource, healthStatus, cordoned, updatedAt]
+      properties:
+        id: { type: string }
+        workspaceId: { type: string }
+        nodeName: { type: string }
+        uuid: { type: string }
+        model: { type: string }
+        vramMiB: { type: integer }
+        cudaVersion: { type: string }
+        migProfile: { type: string }
+        collectorSource: { type: string }
+        healthStatus: { type: string }
+        cordoned: { type: boolean }
+        cordonReason: { type: string }
+        labels: { type: object, additionalProperties: { type: string } }
+        updatedAt: { type: string }
+    GPUQuota:
+      type: object
+      required: [id, workspaceId, scopeType, scopeId, maxCards, maxVramMiB, maxMigSlices, updatedBy, updatedAt]
+      properties:
+        id: { type: string }
+        workspaceId: { type: string }
+        scopeType: { type: string, enum: [workspace, project] }
+        scopeId: { type: string }
+        maxCards: { type: integer }
+        maxVramMiB: { type: integer }
+        maxMigSlices: { type: integer }
+        updatedBy: { type: string }
+        updatedAt: { type: string }
+    GPULease:
+      type: object
+      required: [id, workspaceId, projectId, principalId, deviceIds, cards, vramMiB, migSlices, priority, preemptionProtected, status, expiresAt, createdAt, updatedAt]
+      properties:
+        id: { type: string }
+        workspaceId: { type: string }
+        projectId: { type: string }
+        principalId: { type: string }
+        deviceIds: { type: array, items: { type: string } }
+        cards: { type: integer }
+        vramMiB: { type: integer }
+        migProfile: { type: string }
+        migSlices: { type: integer }
+        priority: { type: integer }
+        preemptionProtected: { type: boolean }
+        status: { type: string }
+        reason: { type: string }
+        expiresAt: { type: string }
+        createdAt: { type: string }
+        updatedAt: { type: string }
+    GPUTelemetrySample:
+      type: object
+      required: [id, workspaceId, deviceUuid, nodeName, utilizationPct, memoryUsedMiB, memoryTotalMiB, temperatureC, eccSbe, eccDbe, xidCode, sampledAt]
+      properties:
+        id: { type: string }
+        workspaceId: { type: string }
+        deviceUuid: { type: string }
+        nodeName: { type: string }
+        utilizationPct: { type: number }
+        memoryUsedMiB: { type: integer }
+        memoryTotalMiB: { type: integer }
+        temperatureC: { type: number }
+        eccSbe: { type: integer }
+        eccDbe: { type: integer }
+        xidCode: { type: integer }
+        sampledAt: { type: string }
+    GPUFinOpsRecommendation:
+      type: object
+      required: [deviceUuid, nodeName, model, avgUtilPct, suggestionCode, messageZh, messageEn]
+      properties:
+        deviceUuid: { type: string }
+        nodeName: { type: string }
+        model: { type: string }
+        avgUtilPct: { type: number }
+        suggestionCode: { type: string }
+        messageZh: { type: string }
+        messageEn: { type: string }
 paths:
   /health/ready:
     get:
@@ -3014,3 +3118,234 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/SystemSettingsCheck' }
+  /api/v1/quotas:
+    get:
+      security: [{ bearerAuth: [] }]
+      summary: 查询资源配额规则列表
+      responses:
+        "200":
+          description: 配额规则列表
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/ResourceQuota' } }
+    put:
+      security: [{ bearerAuth: [] }]
+      summary: 创建或更新工作区/项目/主体资源配额
+      responses:
+        "200":
+          description: 配额规则对象
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ResourceQuota' }
+  /api/v1/quotas/{id}:
+    delete:
+      security: [{ bearerAuth: [] }]
+      summary: 删除资源配额规则
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: 删除结果
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [deleted]
+                properties:
+                  deleted: { type: boolean }
+  /api/v1/quotas/usage:
+    get:
+      security: [{ bearerAuth: [] }]
+      summary: 查询当前工作区资源配额水位与实时占用
+      responses:
+        "200":
+          description: 配额水位列表
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/QuotaStatus' } }
+  /api/v1/gpu/devices:
+    get:
+      security: [{ bearerAuth: [] }]
+      summary: 查询 GPU 算力节点与显卡台账
+      responses:
+        "200":
+          description: GPU 设备列表
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/GPUDevice' } }
+  /api/v1/gpu/devices/sync:
+    post:
+      security: [{ bearerAuth: [] }]
+      summary: 多源同步 GPU 台账（SSH nvidia-smi / DCGM HTTP / K8s 节点标签 / 沙箱）
+      responses:
+        "200":
+          description: 同步后的 GPU 设备列表
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/GPUDevice' } }
+  /api/v1/gpu/devices/{uuid}/cordon:
+    post:
+      security: [{ bearerAuth: [] }]
+      summary: 隔离或解除隔离故障 GPU 显卡
+      parameters:
+        - name: uuid
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: 隔离状态结果
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [cordoned]
+                properties:
+                  cordoned: { type: boolean }
+  /api/v1/gpu/quotas:
+    get:
+      security: [{ bearerAuth: [] }]
+      summary: 查询 GPU 卡数/显存/MIG 配额列表
+      responses:
+        "200":
+          description: GPU 配额列表
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/GPUQuota' } }
+    put:
+      security: [{ bearerAuth: [] }]
+      summary: 配置工作区或项目级 GPU 配额
+      responses:
+        "200":
+          description: GPU 配额对象
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/GPUQuota' }
+  /api/v1/gpu/leases:
+    get:
+      security: [{ bearerAuth: [] }]
+      summary: 查询 GPU TTL 租约列表
+      responses:
+        "200":
+          description: GPU 租约列表
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/GPULease' } }
+    post:
+      security: [{ bearerAuth: [] }]
+      summary: 申请带 TTL 与抢占保护的 GPU 租约
+      responses:
+        "201":
+          description: 创建的 GPU 租约
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/GPULease' }
+  /api/v1/gpu/leases/{id}/renew:
+    post:
+      security: [{ bearerAuth: [] }]
+      summary: 续期 GPU 租约
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: 续期后的租约
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/GPULease' }
+  /api/v1/gpu/leases/{id}/release:
+    post:
+      security: [{ bearerAuth: [] }]
+      summary: 释放或尝试抢占 GPU 租约
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: 更新后的租约
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/GPULease' }
+  /api/v1/gpu/leases/reclaim:
+    post:
+      security: [{ bearerAuth: [] }]
+      summary: 立即回收全部超期 GPU 租约
+      responses:
+        "200":
+          description: 回收数量
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [reclaimed]
+                properties:
+                  reclaimed: { type: integer }
+  /api/v1/gpu/telemetry:
+    get:
+      security: [{ bearerAuth: [] }]
+      summary: 查询 GPU 遥测采样（利用率/温度/ECC/XID）
+      responses:
+        "200":
+          description: 遥测采样列表
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/GPUTelemetrySample' } }
+  /api/v1/gpu/telemetry/ingest:
+    post:
+      security: [{ bearerAuth: [] }]
+      summary: 上报 GPU 遥测采样并触发 ECC/XID 故障自动隔离
+      responses:
+        "201":
+          description: 采样对象
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/GPUTelemetrySample' }
+  /api/v1/gpu/telemetry/recommendations:
+    get:
+      security: [{ bearerAuth: [] }]
+      summary: 获取闲置 GPU 卡 FinOps 降本建议与故障隔离提示
+      responses:
+        "200":
+          description: 建议列表
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/GPUFinOpsRecommendation' } }

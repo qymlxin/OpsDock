@@ -52,8 +52,8 @@ func TestBundledEditionConfigsLoadCleanly(t *testing.T) {
 		mustHas string
 	}{
 		{"../../configs/editions/personal.yaml", 15, "ci.builtin"},
-		{"../../configs/editions/team.yaml", 29, "rbacconsole"},
-		{"../../configs/editions/enterprise.yaml", 34, "ecosystem"},
+		{"../../configs/editions/team.yaml", 30, "quota"},
+		{"../../configs/editions/enterprise.yaml", 38, "gpu.inventory"},
 	}
 	for _, tc := range cases {
 		cfg, err := LoadConfig(tc.file, CLIOverrides{})

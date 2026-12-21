@@ -13,11 +13,21 @@ import (
 )
 
 type Service struct {
-	core  ports.Store
-	store ports.RbacConsoleStore
-	iam   ports.EnterpriseIAMStore
-	authz kernel.Authorizer
-	audit ports.AuditWriter
+	core        ports.Store
+	store       ports.RbacConsoleStore
+	iam         ports.EnterpriseIAMStore
+	authz       kernel.Authorizer
+	audit       ports.AuditWriter
+	quotas      ports.QuotaEnforcer
+	jobExecutor func(id string) (ports.JobExecutor, bool)
+}
+
+func (s *Service) SetQuotaEnforcer(q ports.QuotaEnforcer) {
+	s.quotas = q
+}
+
+func (s *Service) SetJobExecutorLookup(fn func(id string) (ports.JobExecutor, bool)) {
+	s.jobExecutor = fn
 }
 
 func NewService(core ports.Store, store ports.RbacConsoleStore, authz kernel.Authorizer, audit ports.AuditWriter) *Service {
@@ -35,8 +45,8 @@ func builtinRoles(ws string) []ports.RBACRole {
 	return []ports.RBACRole{
 		{ID: ws + ":owner", WorkspaceID: ws, Name: "owner", Description: "Workspace full administrator", Actions: []string{"*"}, Builtin: true, CreatedAt: now},
 		{ID: ws + ":release_manager", WorkspaceID: ws, Name: "release_manager", Description: "Manage catalog, materials, templates & releases", Actions: []string{"catalog.read", "catalog.write", "target.read", "target.write", "material.read", "material.create", "material.version.create", "bundle.create", "template.read", "template.write", "release.read", "release.preview", "release.submit", "release.execute", "release.rollback"}, Builtin: true, CreatedAt: now},
-		{ID: ws + ":approver", WorkspaceID: ws, Name: "approver", Description: "Independent change reviewer and approver", Actions: []string{"catalog.read", "target.read", "release.read", "approval.read", "approval.decide"}, Builtin: true, CreatedAt: now},
-		{ID: ws + ":operator", WorkspaceID: ws, Name: "operator", Description: "On-call operations, read-only SQL & audited console", Actions: []string{"catalog.read", "target.read", "release.read", "release.rollback", "ops.host.read", "ops.job.execute", "db.query", "console.exec", "governance.topology"}, Builtin: true, CreatedAt: now},
+		{ID: ws + ":approver", WorkspaceID: ws, Name: "approver", Description: "Independent change reviewer and approver", Actions: []string{"catalog.read", "target.read", "release.read", "approval.read", "approval.decide", "db.ticket.approve"}, Builtin: true, CreatedAt: now},
+		{ID: ws + ":operator", WorkspaceID: ws, Name: "operator", Description: "On-call operations, read-only SQL & audited console", Actions: []string{"catalog.read", "target.read", "release.read", "release.rollback", "ops.host.read", "ops.job.execute", "db.query", "db.ticket.submit", "console.exec", "governance.topology"}, Builtin: true, CreatedAt: now},
 		{ID: ws + ":auditor", WorkspaceID: ws, Name: "auditor", Description: "Security & compliance read-only auditor", Actions: []string{"audit.read", "catalog.read", "target.read", "release.read", "approval.read", "ecosystem.read", "rbac.read"}, Builtin: true, CreatedAt: now},
 		{ID: ws + ":viewer", WorkspaceID: ws, Name: "viewer", Description: "Read-only observer", Actions: []string{"catalog.read", "target.read", "material.read", "release.read"}, Builtin: true, CreatedAt: now},
 	}
@@ -361,9 +371,49 @@ func (s *Service) ExecCommand(ctx context.Context, p kernel.Principal, sessionID
 		return entry, nil
 	}
 
-	// Controlled diagnostic inspection execution (reads live target metadata if registered)
+	// Delegate audited command execution to a real ports.JobExecutor when registered (v1.2 de-mocking)
+	tgt, tgtErr := s.core.GetTarget(ctx, p.WorkspaceID, sess.TargetID)
+	if s.jobExecutor != nil {
+		preferred := "job.shell"
+		if tgtErr == nil && tgt.Facts != nil {
+			if exID, ok := tgt.Facts["consoleExecutor"].(string); ok && exID != "" {
+				preferred = exID
+			} else if addr, ok := tgt.Facts["sshAddr"].(string); ok && addr != "" {
+				preferred = "job.ssh"
+			}
+		}
+		ex, ok := s.jobExecutor(preferred)
+		if !ok && preferred != "job.shell" {
+			ex, ok = s.jobExecutor("job.shell")
+		}
+		if ok {
+			execTarget := tgt
+			if tgtErr != nil {
+				execTarget = ports.Target{ID: sess.TargetID, Name: sess.TargetID, WorkspaceID: p.WorkspaceID}
+			}
+			opID := fmt.Sprintf("console-%s-%d", sessionID, seq)
+			res, execErr := ex.Execute(ctx, opID, execTarget, command, nil)
+			if execErr != nil {
+				entry.Outcome = "failed"
+				entry.Output = fmt.Sprintf("[EXEC_ERROR:%s] %s", ex.ID(), execErr.Error())
+			} else if res.Status == "unknown" {
+				entry.Outcome = "unknown"
+				entry.Output = fmt.Sprintf("[RESULT_UNKNOWN:%s] %s", ex.ID(), res.Evidence)
+			} else {
+				entry.Outcome = "executed"
+				entry.Output = fmt.Sprintf("[%s] %s", ex.ID(), res.Evidence)
+			}
+			if err := s.store.AppendConsoleTranscript(ctx, entry); err != nil {
+				return ports.ConsoleTranscriptEntry{}, err
+			}
+			s.recordAudit(ctx, p, "console.exec", sessionID, "allow", fmt.Sprintf("target=%s executor=%s seq=%d outcome=%s", sess.TargetID, ex.ID(), seq, entry.Outcome))
+			return entry, nil
+		}
+	}
+
+	// Fallback when no job executor plugin (ops/job.shell/job.ssh) is enabled in minimal setups
 	tgtSummary := fmt.Sprintf("target=%s (ad-hoc diagnostic context)", sess.TargetID)
-	if tgt, err := s.core.GetTarget(ctx, p.WorkspaceID, sess.TargetID); err == nil {
+	if tgtErr == nil {
 		tgtSummary = fmt.Sprintf("target=%s env=%s deployer=%s rev=%d prod=%v", tgt.ID, tgt.Environment, tgt.Deployer, tgt.BindingRevision, tgt.IsProduction)
 	}
 	entry.Outcome = "executed"

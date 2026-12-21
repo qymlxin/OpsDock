@@ -90,6 +90,13 @@ export type RBACBinding = components["schemas"]["RBACBinding"];
 export type PermissionCheckResult = components["schemas"]["PermissionCheckResult"];
 export type ConsoleSession = components["schemas"]["ConsoleSession"];
 export type ConsoleTranscriptEntry = components["schemas"]["ConsoleTranscriptEntry"];
+export type ResourceQuota = components["schemas"]["ResourceQuota"];
+export type QuotaStatus = components["schemas"]["QuotaStatus"];
+export type GPUDevice = components["schemas"]["GPUDevice"];
+export type GPUQuota = components["schemas"]["GPUQuota"];
+export type GPULease = components["schemas"]["GPULease"];
+export type GPUTelemetrySample = components["schemas"]["GPUTelemetrySample"];
+export type GPUFinOpsRecommendation = components["schemas"]["GPUFinOpsRecommendation"];
 export type ActionGroup = components["schemas"]["ActionGroup"];
 export type IAMUser = components["schemas"]["IAMUser"];
 export type IAMGroup = components["schemas"]["IAMGroup"];
@@ -751,5 +758,66 @@ export class OpsDockClient {
   }
   listConsoleTranscript(sessionId: string) {
     return this.request<{ items: ConsoleTranscriptEntry[] }>(`/api/v1/console/sessions/${encodeURIComponent(sessionId)}/transcript`);
+  }
+  listQuotas() {
+    return this.request<{ items: ResourceQuota[] }>("/api/v1/quotas");
+  }
+  upsertQuota(body: { scopeType: "workspace" | "project" | "principal"; scopeId: string; resource: "targets" | "users" | "concurrent_jobs" | "concurrent_releases" | "release_blast_radius"; limitValue: number; reason?: string }) {
+    return this.request<ResourceQuota>("/api/v1/quotas", { method: "PUT", body: JSON.stringify(body) });
+  }
+  deleteQuota(id: string) {
+    return this.request<{ deleted: boolean }>(`/api/v1/quotas/${encodeURIComponent(id)}`, { method: "DELETE" });
+  }
+  getQuotaUsage() {
+    return this.request<{ items: QuotaStatus[] }>("/api/v1/quotas/usage");
+  }
+  listGPUDevices() {
+    return this.request<{ items: GPUDevice[] }>("/api/v1/gpu/devices");
+  }
+  syncGPUDevices(body: { source: "sandbox" | "ssh-nvidia-smi" | "dcgm-http" | "k8s-labels"; nodeName?: string; targetId?: string; endpointUrl?: string; sshAddr?: string; rawOutput?: string }) {
+    return this.request<{ items: GPUDevice[] }>("/api/v1/gpu/devices/sync", { method: "POST", body: JSON.stringify(body) });
+  }
+  cordonGPUDevice(uuid: string, cordoned: boolean, reason?: string) {
+    return this.request<{ cordoned: boolean }>(`/api/v1/gpu/devices/${encodeURIComponent(uuid)}/cordon`, {
+      method: "POST",
+      body: JSON.stringify({ cordoned, reason }),
+    });
+  }
+  listGPUQuotas() {
+    return this.request<{ items: GPUQuota[] }>("/api/v1/gpu/quotas");
+  }
+  upsertGPUQuota(body: { scopeType: "workspace" | "project"; scopeId: string; maxCards: number; maxVramMiB: number; maxMigSlices: number }) {
+    return this.request<GPUQuota>("/api/v1/gpu/quotas", { method: "PUT", body: JSON.stringify(body) });
+  }
+  listGPULeases() {
+    return this.request<{ items: GPULease[] }>("/api/v1/gpu/leases");
+  }
+  requestGPULease(body: { projectId: string; deviceIds?: string[]; cards: number; vramMiB: number; migProfile?: string; migSlices?: number; ttlSeconds?: number; priority?: number; preemptionProtected?: boolean; reason?: string }) {
+    return this.request<GPULease>("/api/v1/gpu/leases", { method: "POST", body: JSON.stringify(body) });
+  }
+  renewGPULease(id: string, extendSeconds = 3600) {
+    return this.request<GPULease>(`/api/v1/gpu/leases/${encodeURIComponent(id)}/renew`, {
+      method: "POST",
+      body: JSON.stringify({ extendSeconds }),
+    });
+  }
+  releaseGPULease(id: string, preempt = false, reason = "") {
+    return this.request<GPULease>(`/api/v1/gpu/leases/${encodeURIComponent(id)}/release`, {
+      method: "POST",
+      body: JSON.stringify({ preempt, reason }),
+    });
+  }
+  reclaimGPULeases() {
+    return this.request<{ reclaimed: number }>("/api/v1/gpu/leases/reclaim", { method: "POST" });
+  }
+  listGPUTelemetry(deviceUuid?: string) {
+    const q = deviceUuid ? `?deviceUuid=${encodeURIComponent(deviceUuid)}` : "";
+    return this.request<{ items: GPUTelemetrySample[] }>(`/api/v1/gpu/telemetry${q}`);
+  }
+  ingestGPUTelemetry(body: { deviceUuid: string; nodeName: string; utilizationPct: number; memoryUsedMiB: number; memoryTotalMiB: number; temperatureC: number; eccSbe?: number; eccDbe?: number; xidCode?: number }) {
+    return this.request<GPUTelemetrySample>("/api/v1/gpu/telemetry/ingest", { method: "POST", body: JSON.stringify(body) });
+  }
+  listGPURecommendations() {
+    return this.request<{ items: GPUFinOpsRecommendation[] }>("/api/v1/gpu/telemetry/recommendations");
   }
 }

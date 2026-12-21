@@ -18,10 +18,19 @@ import (
 type Service struct {
 	mu      sync.RWMutex
 	store   ports.P1Store
+	iam     ports.EnterpriseIAMStore
+	rbac    ports.RbacConsoleStore
 	secrets ports.SecretStore
 	authz   kernel.Authorizer
 	audit   ports.AuditWriter
 	drivers map[string]ports.SQLDriverExecutor
+}
+
+func (s *Service) SetIAMStores(iam ports.EnterpriseIAMStore, rbac ports.RbacConsoleStore) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.iam = iam
+	s.rbac = rbac
 }
 
 func NewService(store ports.P1Store, sec ports.SecretStore, authz kernel.Authorizer, audit ports.AuditWriter) *Service {
@@ -111,7 +120,19 @@ func (s *Service) CreateDataSource(ctx context.Context, p kernel.Principal, ds p
 }
 
 func (s *Service) ListDataSources(ctx context.Context, p kernel.Principal) ([]ports.DataSource, error) {
-	return s.store.ListDataSources(ctx, p.WorkspaceID)
+	all, err := s.store.ListDataSources(ctx, p.WorkspaceID)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]ports.DataSource, 0, len(all))
+	for _, ds := range all {
+		if err := kernel.EnforceAuthz(ctx, s.authz, kernel.AuthzRequest{
+			Principal: p, WorkspaceID: p.WorkspaceID, ProjectID: ds.ProjectID, TargetID: ds.ID, Action: "db.query", Resource: "datasource", ResourceID: ds.ID,
+		}); err == nil {
+			out = append(out, ds)
+		}
+	}
+	return out, nil
 }
 
 // QueryReadOnly enforces read-only SQL, table allowlist (DB-02), row limit (DB-03), sensitive column masking (DB-06), and audit (DB-07).
@@ -173,16 +194,18 @@ func (s *Service) QueryReadOnly(ctx context.Context, p kernel.Principal, dsID, s
 		return ports.SQLQueryResult{}, err
 	}
 
-	// Sensitive column masking (DB-06)
+	// Dynamic role-based SQL column masking (DB-06 + EnterpriseIAMStore FieldMaskPolicy)
+	referencedTables := extractReferencedTables(sqlText)
 	sensitive := map[string]bool{}
 	for _, sc := range ds.SensitiveCols {
 		sensitive[strings.ToLower(sc)] = true
 	}
+	maskPolicies := s.resolveFieldMaskPolicies(ctx, p)
 	var maskedCols []string
 	maskedSeen := map[string]bool{}
 	for _, row := range rows {
 		for k := range row {
-			if sensitive[strings.ToLower(k)] {
+			if shouldMaskColumn(k, referencedTables, sensitive, maskPolicies) {
 				row[k] = "***MASKED***"
 				if !maskedSeen[k] {
 					maskedSeen[k] = true
@@ -204,6 +227,15 @@ func (s *Service) QueryReadOnly(ctx context.Context, p kernel.Principal, dsID, s
 func (s *Service) SubmitSQLTicket(ctx context.Context, p kernel.Principal, dsID, sqlText string) (ports.SQLTicket, error) {
 	ds, err := s.store.GetDataSource(ctx, p.WorkspaceID, dsID)
 	if err != nil {
+		return ports.SQLTicket{}, err
+	}
+	if err := kernel.EnforceAuthz(ctx, s.authz, kernel.AuthzRequest{
+		Principal: p, WorkspaceID: p.WorkspaceID, ProjectID: ds.ProjectID, TargetID: ds.ID, Action: "db.ticket.submit", Resource: "sql_ticket", ResourceID: ds.ID,
+	}); err != nil {
+		_ = s.audit.Record(ctx, ports.AuditEvent{
+			WorkspaceID: p.WorkspaceID, ProjectID: ds.ProjectID, TargetID: ds.ID, ActorID: p.ID,
+			Action: "db.ticket.submit", Resource: "sql_ticket", ResourceID: ds.ID, Outcome: "deny", Reason: err.Error(),
+		})
 		return ports.SQLTicket{}, err
 	}
 	_, risk, rev, reason := ClassifySQL(sqlText)
@@ -252,6 +284,15 @@ func (s *Service) ApproveAndExecuteSQLTicket(ctx context.Context, approver kerne
 	if err != nil {
 		return ports.SQLTicket{}, err
 	}
+	if err := kernel.EnforceAuthz(ctx, s.authz, kernel.AuthzRequest{
+		Principal: approver, WorkspaceID: approver.WorkspaceID, ProjectID: ds.ProjectID, TargetID: ds.ID, Action: "db.ticket.approve", Resource: "sql_ticket", ResourceID: t.ID,
+	}); err != nil {
+		_ = s.audit.Record(ctx, ports.AuditEvent{
+			WorkspaceID: approver.WorkspaceID, ProjectID: ds.ProjectID, TargetID: ds.ID, ChangeID: t.ID, ActorID: approver.ID,
+			Action: "db.ticket.approve", Resource: "sql_ticket", ResourceID: t.ID, Outcome: "deny", Reason: err.Error(),
+		})
+		return ports.SQLTicket{}, err
+	}
 	s.mu.RLock()
 	drv, ok := s.drivers[ds.Engine]
 	s.mu.RUnlock()
@@ -280,5 +321,165 @@ func (s *Service) ApproveAndExecuteSQLTicket(ctx context.Context, approver kerne
 }
 
 func (s *Service) ListSQLTickets(ctx context.Context, p kernel.Principal) ([]ports.SQLTicket, error) {
-	return s.store.ListSQLTickets(ctx, p.WorkspaceID)
+	all, err := s.store.ListSQLTickets(ctx, p.WorkspaceID)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]ports.SQLTicket, 0, len(all))
+	for _, t := range all {
+		if kernel.EnforceAuthz(ctx, s.authz, kernel.AuthzRequest{
+			Principal: p, WorkspaceID: p.WorkspaceID, ProjectID: t.ProjectID, TargetID: t.DataSourceID, Action: "db.query", Resource: "sql_ticket", ResourceID: t.ID,
+		}) == nil || kernel.EnforceAuthz(ctx, s.authz, kernel.AuthzRequest{
+			Principal: p, WorkspaceID: p.WorkspaceID, ProjectID: t.ProjectID, TargetID: t.DataSourceID, Action: "db.ticket.submit", Resource: "sql_ticket", ResourceID: t.ID,
+		}) == nil || kernel.EnforceAuthz(ctx, s.authz, kernel.AuthzRequest{
+			Principal: p, WorkspaceID: p.WorkspaceID, ProjectID: t.ProjectID, TargetID: t.DataSourceID, Action: "db.ticket.approve", Resource: "sql_ticket", ResourceID: t.ID,
+		}) == nil {
+			out = append(out, t)
+		}
+	}
+	return out, nil
+}
+
+func extractReferencedTables(sqlText string) []string {
+	matches := tableRefRe.FindAllStringSubmatch(sqlText, -1)
+	seen := map[string]bool{}
+	var out []string
+	for _, m := range matches {
+		tbl := strings.ToLower(strings.Trim(m[1], `"`))
+		if idx := strings.LastIndex(tbl, "."); idx >= 0 {
+			tbl = tbl[idx+1:]
+		}
+		if tbl != "" && !seen[tbl] {
+			seen[tbl] = true
+			out = append(out, tbl)
+		}
+	}
+	return out
+}
+
+func (s *Service) resolveFieldMaskPolicies(ctx context.Context, p kernel.Principal) []ports.FieldMaskPolicy {
+	s.mu.RLock()
+	iam := s.iam
+	rbac := s.rbac
+	s.mu.RUnlock()
+	if iam == nil {
+		return nil
+	}
+	policies, err := iam.ListFieldMaskPolicies(ctx, p.WorkspaceID)
+	if err != nil || len(policies) == 0 {
+		return nil
+	}
+	roles := map[string]bool{}
+	for _, r := range p.Roles {
+		if t := strings.ToLower(strings.TrimSpace(r)); t != "" {
+			roles[t] = true
+		}
+	}
+	if p.IsAdmin {
+		roles["owner"] = true
+		roles["admin"] = true
+	}
+	// Resolve workspace RBAC role bindings for direct principal and inherited nested IAM groups.
+	subjects := map[string]bool{p.ID: true}
+	if groups, err := iam.ListUserGroups(ctx, p.WorkspaceID, p.ID); err == nil {
+		allGroups, _ := iam.ListIAMGroups(ctx, p.WorkspaceID)
+		byID := make(map[string]ports.IAMGroup, len(allGroups))
+		for _, g := range allGroups {
+			byID[g.ID] = g
+		}
+		queue := append([]ports.IAMGroup(nil), groups...)
+		seenG := map[string]bool{}
+		for len(queue) > 0 {
+			g := queue[0]
+			queue = queue[1:]
+			if seenG[g.ID] {
+				continue
+			}
+			seenG[g.ID] = true
+			subjects["group:"+g.Name] = true
+			subjects["group:"+g.ID] = true
+			if g.ParentGroupID != "" {
+				if parent, ok := byID[g.ParentGroupID]; ok {
+					queue = append(queue, parent)
+				}
+			}
+		}
+	}
+	if rbac != nil {
+		if bindings, err := rbac.ListRBACBindings(ctx, p.WorkspaceID); err == nil {
+			for _, b := range bindings {
+				if subjects[b.Subject] {
+					rname := strings.ToLower(strings.TrimSpace(b.RoleID))
+					if idx := strings.LastIndex(rname, ":"); idx >= 0 {
+						rname = rname[idx+1:]
+					}
+					if rname != "" {
+						roles[rname] = true
+					}
+				}
+			}
+		}
+	}
+	var matched []ports.FieldMaskPolicy
+	for _, pol := range policies {
+		rn := strings.ToLower(strings.TrimSpace(pol.RoleName))
+		if rn == "*" || roles[rn] {
+			matched = append(matched, pol)
+		}
+	}
+	return matched
+}
+
+func matchSimplePattern(pattern, value string) bool {
+	p := strings.ToLower(strings.TrimSpace(pattern))
+	v := strings.ToLower(strings.TrimSpace(value))
+	if p == "" || p == "*" {
+		return true
+	}
+	if strings.HasSuffix(p, "*") && strings.HasPrefix(p, "*") && len(p) > 2 {
+		return strings.Contains(v, p[1:len(p)-1])
+	}
+	if strings.HasSuffix(p, "*") {
+		return strings.HasPrefix(v, strings.TrimSuffix(p, "*"))
+	}
+	if strings.HasPrefix(p, "*") {
+		return strings.HasSuffix(v, strings.TrimPrefix(p, "*"))
+	}
+	return p == v
+}
+
+func shouldMaskColumn(col string, tables []string, baseSensitive map[string]bool, policies []ports.FieldMaskPolicy) bool {
+	masked := baseSensitive[strings.ToLower(col)]
+	hasMask := false
+	hasUnmask := false
+	for _, pol := range policies {
+		if !matchSimplePattern(pol.ColumnPattern, col) {
+			continue
+		}
+		tableHit := len(tables) == 0 || strings.TrimSpace(pol.TablePattern) == "" || strings.TrimSpace(pol.TablePattern) == "*"
+		if !tableHit {
+			for _, t := range tables {
+				if matchSimplePattern(pol.TablePattern, t) {
+					tableHit = true
+					break
+				}
+			}
+		}
+		if !tableHit {
+			continue
+		}
+		switch strings.ToLower(strings.TrimSpace(pol.MaskMode)) {
+		case "mask":
+			hasMask = true
+		case "unmask":
+			hasUnmask = true
+		}
+	}
+	if hasMask {
+		return true
+	}
+	if hasUnmask {
+		return false
+	}
+	return masked
 }

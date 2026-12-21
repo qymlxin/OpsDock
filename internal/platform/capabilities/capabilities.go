@@ -16,6 +16,13 @@ type FeatureFilter interface {
 	IsPluginAllowed(ctx context.Context, pluginID string) bool
 }
 
+// WorkspaceFeatureFilter refines edition and feature visibility per workspace edition override.
+type WorkspaceFeatureFilter interface {
+	ActiveEditionForWorkspace(ctx context.Context, workspaceID string) (edition string, revision int64)
+	IsFeatureAllowedForWorkspace(ctx context.Context, workspaceID, featureKey string) bool
+	IsPluginAllowedForWorkspace(ctx context.Context, workspaceID, pluginID string) bool
+}
+
 // Response matches GET /api/v1/capabilities (A2 / examples/capabilities.json).
 type Response struct {
 	APIVersion    string                  `json:"apiVersion"`
@@ -28,6 +35,7 @@ type Response struct {
 	Features      []string                `json:"features"`
 	MaterialTypes []string                `json:"materialTypes"`
 	UI            []kernel.UIContribution `json:"ui,omitempty"`
+	Quotas        []ports.QuotaStatus     `json:"quotas,omitempty"`
 	Events        EventCaps               `json:"events"`
 }
 
@@ -42,6 +50,7 @@ type Service struct {
 	authz         kernel.Authorizer
 	store         ports.Store
 	featureFilter FeatureFilter
+	quotaEnforcer ports.QuotaEnforcer
 }
 
 func NewService(cfg kernel.Config, plugins *kernel.Manager, authz kernel.Authorizer, store ports.Store) *Service {
@@ -52,57 +61,12 @@ func (s *Service) SetFeatureFilter(f FeatureFilter) {
 	s.featureFilter = f
 }
 
+func (s *Service) SetQuotaEnforcer(q ports.QuotaEnforcer) {
+	s.quotaEnforcer = q
+}
+
 func (s *Service) Resolve(ctx context.Context, p kernel.Principal, targetID string) Response {
-	candidateActions := []struct {
-		action string
-		plugin string
-	}{
-		{"catalog.read", "catalog"},
-		{"catalog.write", "catalog"},
-		{"target.read", "catalog"},
-		{"target.write", "catalog"},
-		{"material.read", "materials"},
-		{"material.create", "materials"},
-		{"material.version.create", "materials"},
-		{"bundle.create", "materials"},
-		{"template.read", "templates"},
-		{"template.write", "templates"},
-		{"release.read", "releases"},
-		{"release.preview", "releases"},
-		{"release.submit", "releases"},
-		{"release.execute", "releases"},
-		{"release.sandbox.execute", "deploy.sandbox"},
-		{"release.kubernetes.execute", "deploy.kubernetes"},
-		{"release.rollback", "releases"},
-		{"approval.read", "approvals"},
-		{"approval.decide", "approvals"},
-		{"ops.host.read", "ops"},
-		{"ops.host.write", "ops"},
-		{"ops.job.execute", "ops"},
-		{"db.query", "database"},
-		{"db.datasource.write", "database"},
-		{"access.temp_grant", "access"},
-		{"gateway.read", "gateway"},
-		{"gateway.write", "gateway"},
-		{"ci.builtin.run", "ci.builtin"},
-		{"governance.topology", "governance"},
-		{"insights.dora", "insights"},
-		{"cloud.read", "cloudops"},
-		{"cloud.write", "cloudops"},
-		{"opsgov.read", "opsgov"},
-		{"opsgov.write", "opsgov"},
-		{"edgeauto.read", "edgeauto"},
-		{"edgeauto.write", "edgeauto"},
-		{"ecosystem.read", "ecosystem"},
-		{"ecosystem.write", "ecosystem"},
-		{"admin.edition.read", "edition"},
-		{"admin.edition.write", "edition"},
-		{"rbac.read", "rbacconsole"},
-		{"rbac.write", "rbacconsole"},
-		{"console.exec", "rbacconsole"},
-		{"audit.read", ""},
-		{"admin.plugins.read", ""},
-	}
+	canonical := ports.CanonicalActions()
 
 	var projectID string
 	if targetID != "" && s.store != nil {
@@ -111,15 +75,34 @@ func (s *Service) Resolve(ctx context.Context, p kernel.Principal, targetID stri
 		}
 	}
 
+	pluginAllowed := func(pluginID string) bool {
+		if pluginID == "" || s.featureFilter == nil {
+			return true
+		}
+		if wf, ok := s.featureFilter.(WorkspaceFeatureFilter); ok && p.WorkspaceID != "" {
+			return wf.IsPluginAllowedForWorkspace(ctx, p.WorkspaceID, pluginID)
+		}
+		return s.featureFilter.IsPluginAllowed(ctx, pluginID)
+	}
+	featureAllowed := func(featureKey string) bool {
+		if s.featureFilter == nil {
+			return true
+		}
+		if wf, ok := s.featureFilter.(WorkspaceFeatureFilter); ok && p.WorkspaceID != "" {
+			return wf.IsFeatureAllowedForWorkspace(ctx, p.WorkspaceID, featureKey)
+		}
+		return s.featureFilter.IsFeatureAllowed(ctx, featureKey)
+	}
+
 	var allowedActions []string
-	for _, ca := range candidateActions {
-		if ca.plugin != "" && !s.plugins.IsEnabled(ca.plugin) {
+	for _, ca := range canonical {
+		if ca.PluginID != "" && !s.plugins.IsEnabled(ca.PluginID) {
 			continue
 		}
-		if ca.plugin != "" && s.featureFilter != nil && !s.featureFilter.IsPluginAllowed(ctx, ca.plugin) {
+		if ca.PluginID != "" && !pluginAllowed(ca.PluginID) {
 			continue
 		}
-		if (ca.action == "admin.plugins.read" || ca.action == "admin.edition.read" || ca.action == "admin.edition.write") && !p.IsAdmin {
+		if ca.AdminOnly && !p.IsAdmin {
 			continue
 		}
 		dec, err := s.authz.Authorize(ctx, kernel.AuthzRequest{
@@ -127,10 +110,10 @@ func (s *Service) Resolve(ctx context.Context, p kernel.Principal, targetID stri
 			WorkspaceID: p.WorkspaceID,
 			ProjectID:   projectID,
 			TargetID:    targetID,
-			Action:      ca.action,
+			Action:      ca.Action,
 		})
 		if err == nil && dec.Allowed {
-			allowedActions = append(allowedActions, ca.action)
+			allowedActions = append(allowedActions, ca.Action)
 		}
 	}
 	sort.Strings(allowedActions)
@@ -208,14 +191,30 @@ func (s *Service) Resolve(ctx context.Context, p kernel.Principal, targetID stri
 	if s.plugins.IsEnabled("rbacconsole") {
 		features = append(features, "rbac.console")
 	}
+	if s.plugins.IsEnabled("quota") {
+		features = append(features, "quota.control")
+	}
+	if s.plugins.IsEnabled("gpu.inventory") {
+		features = append(features, "gpu.inventory")
+	}
+	if s.plugins.IsEnabled("gpu.quota") {
+		features = append(features, "gpu.quota")
+	}
+	if s.plugins.IsEnabled("gpu.telemetry") {
+		features = append(features, "gpu.telemetry")
+	}
 
 	editionName := s.cfg.Edition
 	var editionRev int64
 	if s.featureFilter != nil {
-		editionName, editionRev = s.featureFilter.ActiveEdition(ctx)
+		if wf, ok := s.featureFilter.(WorkspaceFeatureFilter); ok && p.WorkspaceID != "" {
+			editionName, editionRev = wf.ActiveEditionForWorkspace(ctx, p.WorkspaceID)
+		} else {
+			editionName, editionRev = s.featureFilter.ActiveEdition(ctx)
+		}
 		filtered := make([]string, 0, len(features))
 		for _, f := range features {
-			if s.featureFilter.IsFeatureAllowed(ctx, f) {
+			if featureAllowed(f) {
 				filtered = append(filtered, f)
 			}
 		}
@@ -251,6 +250,13 @@ func (s *Service) Resolve(ctx context.Context, p kernel.Principal, targetID stri
 		rev = fmt.Sprintf("%s.ed-%s-%d", rev, editionName, editionRev)
 	}
 
+	var quotas []ports.QuotaStatus
+	if s.quotaEnforcer != nil && s.plugins.IsEnabled("quota") && featureAllowed("quota.control") {
+		if qlist, err := s.quotaEnforcer.WorkspaceQuotaSummary(ctx, p.WorkspaceID); err == nil {
+			quotas = qlist
+		}
+	}
+
 	return Response{
 		APIVersion:    "v1",
 		InstanceID:    s.cfg.InstanceID,
@@ -262,6 +268,7 @@ func (s *Service) Resolve(ctx context.Context, p kernel.Principal, targetID stri
 		Features:      features,
 		MaterialTypes: s.plugins.EnabledMaterialTypes(),
 		UI:            uiContribs,
+		Quotas:        quotas,
 		Events: EventCaps{
 			SSE:     true,
 			Polling: true,

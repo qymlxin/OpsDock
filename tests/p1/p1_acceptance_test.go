@@ -330,6 +330,11 @@ func runP1FullSuite(t *testing.T, driver string, dsnEnv string) {
 		t.Fatalf("expected 403 for DROP TABLE in read-only query, got %d", resp.StatusCode)
 	}
 
+	// Grant op-user-1 db.ticket.submit so SQL ticket submission is explicitly RBAC-authorized (v1.2)
+	_ = app.Store.AddPolicyRule(ctx, ports.PolicyRule{
+		ID: "pol-p1-op-sqlticket", WorkspaceID: "default", Subject: "op-user-1", ProjectID: "*", TargetID: "*", Action: "db.ticket.submit", Effect: "allow",
+	})
+
 	// DELETE without WHERE rejected at ticket submission (DB-04/08)
 	resp, _ = doJSON(t, http.MethodPost, ts.URL+"/api/v1/sql-tickets", opTok, map[string]any{
 		"dataSourceId": "ds-sqlite-1", "sqlText": "DELETE FROM users",

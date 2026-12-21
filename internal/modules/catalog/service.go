@@ -13,13 +13,18 @@ import (
 
 // Service implements service catalog, deployment unit, and target binding use cases (CAT-01..03).
 type Service struct {
-	store ports.Store
-	authz kernel.Authorizer
-	audit ports.AuditWriter
+	store  ports.Store
+	authz  kernel.Authorizer
+	audit  ports.AuditWriter
+	quotas ports.QuotaEnforcer
 }
 
 func NewService(store ports.Store, authz kernel.Authorizer, audit ports.AuditWriter) *Service {
 	return &Service{store: store, authz: authz, audit: audit}
+}
+
+func (s *Service) SetQuotaEnforcer(q ports.QuotaEnforcer) {
+	s.quotas = q
 }
 
 func (s *Service) CreateProject(ctx context.Context, p kernel.Principal, proj ports.Project) (ports.Project, error) {
@@ -205,6 +210,13 @@ func (s *Service) CreateTarget(ctx context.Context, p kernel.Principal, tgt port
 	}); err != nil {
 		s.recordDeny(ctx, p, tgt.WorkspaceID, tgt.ProjectID, tgt.ID, "target.write", "target", tgt.ID, err.Error())
 		return ports.Target{}, err
+	}
+	if s.quotas != nil {
+		if err := s.quotas.CheckQuota(ctx, ports.QuotaCheckRequest{
+			WorkspaceID: tgt.WorkspaceID, ProjectID: tgt.ProjectID, PrincipalID: p.ID, Resource: "targets", Requested: 1,
+		}); err != nil {
+			return ports.Target{}, err
+		}
 	}
 	now := time.Now().UTC()
 	tgt.CreatedAt = now

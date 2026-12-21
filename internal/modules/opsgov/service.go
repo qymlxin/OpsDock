@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"path"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/google/uuid"
@@ -30,6 +31,8 @@ type Service struct {
 	audit          ports.AuditWriter
 	sqlDriver      func(engine string) (ports.SQLDriverExecutor, bool)
 	jobExecutor    func(id string) (ports.JobExecutor, bool)
+	cronMu         sync.Mutex
+	lastFiredMin   map[string]time.Time
 }
 
 func NewService(
@@ -43,14 +46,15 @@ func NewService(
 	jobExecutor func(id string) (ports.JobExecutor, bool),
 ) *Service {
 	return &Service{
-		extStore:    extStore,
-		p1Store:     p1Store,
-		govStore:    govStore,
-		secrets:     secrets,
-		authz:       authz,
-		audit:       audit,
-		sqlDriver:   sqlDriver,
-		jobExecutor: jobExecutor,
+		extStore:     extStore,
+		p1Store:      p1Store,
+		govStore:     govStore,
+		secrets:      secrets,
+		authz:        authz,
+		audit:        audit,
+		sqlDriver:    sqlDriver,
+		jobExecutor:  jobExecutor,
+		lastFiredMin: map[string]time.Time{},
 	}
 }
 
@@ -207,6 +211,9 @@ func (s *Service) UpsertScheduledJob(ctx context.Context, p kernel.Principal, j 
 	if j.Name == "" || j.CronExpr == "" || j.TemplateID == "" {
 		return ports.ScheduledJob{}, kernel.NewError(kernel.ErrCodeSchemaInvalid, "name, cronExpr, and templateId are required")
 	}
+	if err := ValidateCronExpr(j.CronExpr); err != nil {
+		return ports.ScheduledJob{}, kernel.NewError(kernel.ErrCodeSchemaInvalid, "invalid cronExpr: "+err.Error())
+	}
 	if j.ID == "" {
 		j.ID = "cron-" + uuid.NewString()[:8]
 	}
@@ -268,6 +275,103 @@ func (s *Service) ReportMissedScheduledJob(ctx context.Context, p kernel.Princip
 		}
 	}
 	return ports.ScheduledJob{}, kernel.NewError(kernel.ErrCodeNotFound, "scheduled job not found")
+}
+
+// RunScheduledJobsOnce evaluates all scheduled jobs across workspaces for the given tick instant.
+// Matching jobs are dispatched through the registered JobExecutor (with minute-scoped idempotency),
+// while dangerous jobs that missed an earlier fire window are held in pending_confirmation instead of auto-catching up.
+func (s *Service) RunScheduledJobsOnce(ctx context.Context, now time.Time) (int, error) {
+	ext, ok := s.extStore.(ports.ScheduledJobStoreExtension)
+	if !ok {
+		return 0, nil
+	}
+	jobs, err := ext.ListAllScheduledJobs(ctx)
+	if err != nil {
+		return 0, err
+	}
+	executed := 0
+	for _, j := range jobs {
+		if j.Status != "scheduled" {
+			continue
+		}
+		loc := time.UTC
+		if tz := strings.TrimSpace(j.Timezone); tz != "" {
+			if loaded, err := time.LoadLocation(tz); err == nil {
+				loc = loaded
+			}
+		}
+		localNow := now.In(loc)
+		curMin := localNow.Truncate(time.Minute)
+
+		s.cronMu.Lock()
+		prevMin, seen := s.lastFiredMin[j.ID]
+		if seen && prevMin.Equal(curMin) {
+			s.cronMu.Unlock()
+			continue
+		}
+		s.cronMu.Unlock()
+
+		matched, err := MatchesCron(j.CronExpr, localNow)
+		if err != nil {
+			continue
+		}
+
+		if j.Dangerous && !j.UpdatedAt.IsZero() && now.Sub(j.UpdatedAt) >= 2*time.Minute {
+			missed, _ := MissedSince(j.CronExpr, j.UpdatedAt.In(loc), localNow)
+			if missed {
+				j.Status = "pending_confirmation"
+				j.UpdatedAt = now.UTC()
+				_ = s.extStore.UpsertScheduledJob(ctx, j)
+				_ = s.audit.Record(ctx, ports.AuditEvent{
+					WorkspaceID: j.WorkspaceID, ActorID: "system:scheduler", Action: "scheduled_job.missed_hold",
+					Resource: "scheduled_job", ResourceID: j.ID, Outcome: "deny",
+					Reason: "missed fire window on dangerous scheduled job; held for human confirmation",
+				})
+				continue
+			}
+		}
+
+		if !matched {
+			continue
+		}
+
+		s.cronMu.Lock()
+		s.lastFiredMin[j.ID] = curMin
+		s.cronMu.Unlock()
+
+		execID := "job.shell"
+		script := j.TemplateID
+		if strings.HasPrefix(script, "ssh:") {
+			execID = "job.ssh"
+			script = strings.TrimPrefix(script, "ssh:")
+		}
+		outcome := "ok"
+		evidence := "dispatched (no job executor registered)"
+		if s.jobExecutor != nil {
+			if ex, ok := s.jobExecutor(execID); ok {
+				idemKey := fmt.Sprintf("cron-%s-%s", j.ID, curMin.UTC().Format("200601021504"))
+				res, execErr := ex.Execute(ctx, idemKey, ports.Target{ID: "scheduler-local", Name: "scheduler-local"}, script, map[string]string{
+					"jobId":       j.ID,
+					"scheduledAt": curMin.UTC().Format(time.RFC3339),
+				})
+				if execErr != nil {
+					outcome = "error"
+					evidence = execErr.Error()
+				} else {
+					evidence = res.Evidence
+				}
+			}
+		}
+		j.UpdatedAt = now.UTC()
+		_ = s.extStore.UpsertScheduledJob(ctx, j)
+		_ = s.audit.Record(ctx, ports.AuditEvent{
+			WorkspaceID: j.WorkspaceID, ActorID: "system:scheduler", Action: "scheduled_job.execute",
+			Resource: "scheduled_job", ResourceID: j.ID, Outcome: outcome,
+			DetailsJSON: fmt.Sprintf(`{"cronExpr":%q,"executor":%q,"evidence":%q}`, j.CronExpr, execID, evidence),
+		})
+		executed++
+	}
+	return executed, nil
 }
 
 // --- OPS-08: Controlled File Distribution with Path Traversal Guard & SHA-256 Verification ---
