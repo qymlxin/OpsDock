@@ -9,7 +9,9 @@ import (
 	"example.com/opsdock/internal/kernel"
 	"example.com/opsdock/internal/modules/ci"
 	"example.com/opsdock/internal/modules/governance"
+	"example.com/opsdock/internal/modules/ops"
 	"example.com/opsdock/internal/modules/quota"
+	"example.com/opsdock/internal/modules/rbacconsole"
 	"example.com/opsdock/internal/modules/releases"
 	"example.com/opsdock/internal/ports"
 )
@@ -19,6 +21,23 @@ func init() {
 }
 
 func wireV12GovernanceHooks(_ context.Context, app *App) error {
+	// Wire QuotaEnforcer into capabilities, catalog, ops, and rbacconsole when quota plugin is enabled.
+	if qRaw, ok := app.Ports.Lookup("quota.enforcer"); ok && app.Plugins.IsEnabled("quota") {
+		qe := qRaw.(ports.QuotaEnforcer)
+		if app.Caps != nil {
+			app.Caps.SetQuotaEnforcer(qe)
+		}
+		if app.Catalog != nil {
+			app.Catalog.SetQuotaEnforcer(qe)
+		}
+		if opsRaw, ok := app.Ports.Lookup("ops.service"); ok {
+			opsRaw.(*ops.Service).SetQuotaEnforcer(qe)
+		}
+		if rbacRaw, ok := app.Ports.Lookup("rbacconsole.service"); ok {
+			rbacRaw.(*rbacconsole.Service).SetQuotaEnforcer(qe)
+		}
+	}
+
 	relRaw, ok := app.Ports.Lookup("releases.service")
 	if !ok || !app.Plugins.IsEnabled("releases") {
 		return nil

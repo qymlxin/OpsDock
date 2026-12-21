@@ -128,6 +128,11 @@ func (p *databaseModulePlugin) Register(_ context.Context, host kernel.PluginHos
 	authzRaw, _ := host.LookupService("authz")
 	auditRaw, _ := host.LookupService("audit")
 	svc := database.NewService(p1Store, secRaw.(ports.SecretStore), authzRaw.(kernel.Authorizer), auditRaw.(ports.AuditWriter))
+	iamStore, _ := stRaw.(ports.EnterpriseIAMStore)
+	rbacStore, _ := stRaw.(ports.RbacConsoleStore)
+	if iamStore != nil || rbacStore != nil {
+		svc.SetIAMStores(iamStore, rbacStore)
+	}
 	return host.RegisterService("database.service", svc)
 }
 func (p *databaseModulePlugin) Start(context.Context) error  { return nil }
@@ -257,8 +262,8 @@ func (p *ciBuiltinModulePlugin) Stop(context.Context) error   { return nil }
 // --- HTTP Routes & Background Expiry Reclaimer ---
 
 func wireP1App(_ context.Context, app *App) error {
-	// Background expiry reclaimer when access module is enabled (IAM-07)
-	if raw, ok := app.Ports.Lookup("access.service"); ok && app.Plugins.IsEnabled("access") {
+	// Background expiry reclaimer across ALL workspaces when access module is enabled on scheduler nodes (IAM-07)
+	if raw, ok := app.Ports.Lookup("access.service"); ok && app.Plugins.IsEnabled("access") && app.Config.HasRole("scheduler") {
 		accSvc := raw.(*access.Service)
 		app.BackgroundLoops = append(app.BackgroundLoops, func(ctx context.Context) {
 			ticker := time.NewTicker(10 * time.Second)
@@ -268,7 +273,7 @@ func wireP1App(_ context.Context, app *App) error {
 				case <-ctx.Done():
 					return
 				case <-ticker.C:
-					_, _ = accSvc.ReclaimExpired(ctx, "default", time.Now().UTC())
+					_, _ = accSvc.ReclaimAllExpired(ctx, time.Now().UTC())
 				}
 			}
 		})
@@ -545,6 +550,14 @@ func wireP1App(_ context.Context, app *App) error {
 				return
 			}
 			p, _ := kernel.PrincipalFromContext(req.Context())
+			if !p.IsAdmin {
+				if err := kernel.EnforceAuthz(req.Context(), app.Authz, kernel.AuthzRequest{
+					Principal: p, WorkspaceID: p.WorkspaceID, Action: "access.temp_grant", Resource: "temp_grant",
+				}); err != nil {
+					httpapi.WriteError(w, req, err)
+					return
+				}
+			}
 			n, err := raw.(*access.Service).ReclaimExpired(req.Context(), p.WorkspaceID, time.Now().UTC())
 			if err != nil {
 				httpapi.WriteError(w, req, err)

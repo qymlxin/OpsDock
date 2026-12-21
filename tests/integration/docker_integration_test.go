@@ -192,6 +192,9 @@ func TestDockerStack_RealContainers_EndToEnd(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	_ = app.Store.AddPolicyRule(ctx, ports.PolicyRule{
+		ID: "pol-it-op-sqlticket", WorkspaceID: "default", Subject: "it-operator", ProjectID: "*", TargetID: "*", Action: "db.ticket.submit", Effect: "allow",
+	})
 
 	// =========================================================================
 	// 1. REAL MYSQL 8.4 & REAL POSTGRESQL 18 CONTAINERS (DB-01..08)
