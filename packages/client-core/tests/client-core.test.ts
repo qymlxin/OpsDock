@@ -70,8 +70,8 @@ describe("client-core ARC-34 / ARC-15 / ARC-36", () => {
     expect(DEFAULT_LOCALE).toBe("zh-CN");
     expect(normalizeLocale(undefined)).toBe("zh-CN");
     expect(normalizeLocale("en-GB")).toBe("en-US");
-    expect(t("zh-CN", "nav.workbench")).toBe("工作台");
-    expect(t("en-US", "nav.workbench")).toBe("Workbench");
+    expect(t("zh-CN", "nav.workbench")).toBe("交付总览");
+    expect(t("en-US", "nav.workbench")).toBe("Overview");
     const zhKeys = Object.keys(MESSAGES["zh-CN"]).sort();
     const enKeys = Object.keys(MESSAGES["en-US"]).sort();
     expect(enKeys).toEqual(zhKeys);
