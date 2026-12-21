@@ -66,13 +66,13 @@ test("Full P1 / P2 / P3 lazy module navigation, onboarding, Demo Seeder, Cmd+K &
     await page.keyboard.press("Enter");
     await expect(page.getByText("SLO 错误预算").first()).toBeVisible({ timeout: 10_000 });
 
-    // 4. Verify all P1/P2/P3 lazy capability-gated tabs load cleanly in zh-CN default
+    // 4. Verify all lazy capability-gated CD modules load cleanly in zh-CN default
     for (const [navId, expectedText] of [
       ["nav-governance", "依赖拓扑"],
       ["nav-insights", "DORA"],
-      ["nav-cloudops", "多云成本分摊"],
-      ["nav-opsgov", "生命周期阻断"],
-      ["nav-edgeauto", "边缘节点"],
+      ["nav-cloudops", "多云成本 FinOps"],
+      ["nav-opsgov", "应用生命周期"],
+      ["nav-edgeauto", "边缘离线集群"],
       ["nav-ecosystem", "SLO 错误预算"],
     ] as const) {
       await page.getByTestId(navId).click();
